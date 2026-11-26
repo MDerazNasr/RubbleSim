@@ -39,6 +39,29 @@ include(FetchContent)
 find_program(RUBBLESIM_PYTHON_EXECUTABLE NAMES python3 REQUIRED)
 set(Python_EXECUTABLE "${RUBBLESIM_PYTHON_EXECUTABLE}")
 
+# GLAD runs a Python script that imports jinja2. Check for it now, so a missing
+# module stops the configure step with a clear message.
+execute_process(
+    # Run: <our python> -c "import jinja2"
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}" -c "import jinja2"
+    # Save the exit code. 0 means the import worked.
+    RESULT_VARIABLE RUBBLESIM_JINJA2_RESULT
+    # Hide Python's own output and error text.
+    OUTPUT_QUIET
+    ERROR_QUIET
+)
+
+# Anything other than 0 means the check failed.
+if(NOT RUBBLESIM_JINJA2_RESULT EQUAL 0)
+    # Stop configuring and tell the user how to fix it.
+    message(FATAL_ERROR
+        "RubbleSim needs the Python module 'jinja2' to generate GLAD.\n"
+        "Python checked: ${RUBBLESIM_PYTHON_EXECUTABLE}\n"
+        "Install jinja2 for that Python, or choose another one with\n"
+        "-DRUBBLESIM_PYTHON_EXECUTABLE=/path/to/python3"
+    )
+endif()
+
 FetchContent_Declare(
     glfw
     GIT_REPOSITORY https://github.com/glfw/glfw.git 
