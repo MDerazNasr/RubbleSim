@@ -3,6 +3,19 @@ cmake_minimum_required(VERSION 3.20)
 #names the project
 project(RubbleSim VERSION 0.1.0 LANGUAGES C CXX)
 
+#CMAKE_BUILD_TYPE - cmake built in variable for the build type. Empty counts as false
+#CMAKE_CONFIGURATION_TYPES - set by tools as Xcode that chopose the type at build time, so we leave them alone
+#Debug is the new value
+# FORCE - overwrite the exisiting cache memory --> without force, set won't overwrite
+
+
+#Build debig unless the dev chose a type   
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    #FORCE replaces empty chache entry that project created()
+    set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type: Debug or Release" FORCE)
+    message(STATUS "No build type chosen; using Debug")
+endif()
+
 #include loads additional Cmake fucntionaliyty
 #FetchContent is a cmake module for downloading and adding extermal libraries 
 # FetchContent_Declare describes a dependency that CMake may
@@ -38,7 +51,6 @@ include(FetchContent)
 # from the command line so its installed modules are used during the build.
 find_program(RUBBLESIM_PYTHON_EXECUTABLE NAMES python3 REQUIRED)
 set(Python_EXECUTABLE "${RUBBLESIM_PYTHON_EXECUTABLE}")
-
 # GLAD runs a Python script that imports jinja2. Check for it now, so a missing
 # module stops the configure step with a clear message.
 execute_process(
