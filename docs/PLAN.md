@@ -165,7 +165,7 @@ Goal: a clean base that is easy to extend and test.
 - [x] **P0.3 Split core and app** — create `rubblesim_core` and make `rubblesim` link it.
 - [x] **P0.4 Add test harness** — fetch doctest, add `tests/`, `enable_testing()`, and one test for `Transform` defaults.
 - [x] **P0.5 Add formatting** — install clang-format, add `.clang-format`, format all sources.
-- [ ] **P0.6 Tidy the repo** — untrack both `.DS_Store` files; ignore `output/` and `.herdr/output/`.
+- [x] **P0.6 Tidy the repo** — untrack both `.DS_Store` files; ignore `output/` and `.herdr/output/`.
 - [ ] **P0.7 Add build script** — `scripts/build.sh` configures, builds and runs tests.
 - [ ] **P0.8 Update README status** — say what works today and list `jinja2` as a prerequisite.
 

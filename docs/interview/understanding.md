@@ -14,3 +14,4 @@ the column order.
 | P0.3 | plumbing | L2 | — | Done by Claude; gate quiz skipped (Phase 0 delegated), revisit before interviews |
 | P0.4 | plumbing | L2 | — | Done by Claude; gate quiz skipped (Phase 0 delegated), revisit before interviews |
 | P0.5 | plumbing | L2 | — | Done by Claude; gate quiz skipped (Phase 0 delegated), revisit before interviews |
+| P0.6 | plumbing | L2 | — | Done by Claude; gate quiz skipped (Phase 0 delegated), revisit before interviews |
