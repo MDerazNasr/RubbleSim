@@ -30,9 +30,26 @@ they can explain it, defend it and change it without help.**
 | L3 Why | Explain the alternatives and trade-offs | "Why a spatial hash and not a BVH?" |
 | L4 Change | Modify or debug it without help | "How would you add rotation?" |
 
-- **Plumbing** tasks must reach **L2** before moving on.
-- **Core** tasks (marked `[core]` in `docs/PLAN.md`) must reach **L4**.
+- **Core** tasks (marked `[core]` in `docs/PLAN.md`) must reach **L4** through
+  the full loop below.
+- **Plumbing** tasks are fast-forwarded (decided 2026-12-02): Claude builds
+  them, skips the teach-back and gate quiz, and commits each verified step.
+  Their target stays L2, to reach later in review sessions.
 - Record each task's level in `docs/interview/understanding.md`.
+
+## Fast-forward rule
+
+The learner's words: "fast forward through anything interviewers would never
+ask me". For plumbing:
+
+- Don't explain what no interviewer would ask (exact CMake syntax, GL call
+  argument lists, flag spellings). A one-line summary is enough.
+- Do pull out anything interview-relevant the plumbing touches (RAII, move
+  semantics, the GPU pipeline, why a design was chosen) into a short
+  **Interview nuggets** section of the lesson, and add a question per nugget to
+  `docs/interview/questions.md`.
+- Plumbing lessons are short: what was built, why, interview nuggets, how to
+  check it.
 
 ## Who writes the code
 
@@ -48,6 +65,9 @@ they can explain it, defend it and change it without help.**
 
 Follow `docs/PLAN.md`: the first unchecked task in the lowest unfinished phase.
 One task at a time. Split big tasks into small steps that each build.
+
+This loop is for `[core]` tasks. Plumbing tasks follow the fast-forward rule
+above: Claude builds, verifies, commits, and writes a short lesson.
 
 1. **Concept first.** Teach the idea from first principles before any code: the
    problem, how real engines/robotics stacks solve it, the simplest version that
