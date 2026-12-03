@@ -176,7 +176,7 @@ Goal: a clean base that is easy to extend and test.
 Goal: look around a 3D arena. Concepts: model/view/projection matrices, depth testing, indexed meshes.
 
 - [x] **P1.1 Shader class** — move compile and link code into `rendering/Shader`; load `shaders/basic.vert` and `basic.frag` from files.
-- [ ] **P1.2 Mesh class** — own the vertex array, vertex buffer and index buffer; delete copy, allow move.
+- [x] **P1.2 Mesh class** — own the vertex array, vertex buffer and index buffer; delete copy, allow move.
 - [ ] **P1.3 Box primitive** — generate a cube with per-face normals in `PrimitiveFactory`.
 - [ ] **P1.4 Model matrix** — [core] build it from `Transform`; unit test translation, rotation and scale order.
 - [ ] **P1.5 Camera** — [core] view and perspective matrices; use framebuffer size for aspect ratio.

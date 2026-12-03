@@ -28,3 +28,6 @@ Status: `open` (not answered yet), `shaky` (partly right or unsure), `confident`
 | C3 | What is the rule of five? | open | |
 | C4 | Why mark a move constructor `noexcept`? | open | |
 | C5 | `std::optional` vs exceptions vs an "invalid" object for reporting failure: trade-offs? | open | |
+| R3 | What are a VBO, an EBO and a VAO? Which one stores the vertex layout? | open | |
+| R4 | Why draw with indices? Why does a cube with flat faces still need 24 vertices? | open | |
+| R5 | What are stride and offset in a vertex layout? | open | |
