@@ -1,6 +1,7 @@
 #include "rubblesim/sim/Transform.h"
 
 #include <doctest/doctest.h>
+#include <glm/geometric.hpp>
 #include <glm/gtc/constants.hpp>
 #include <glm/vec4.hpp>
 
@@ -99,4 +100,32 @@ TEST_CASE("Model matrix scales, then rotates, then translates") {
 
   checkNear(modelMatrix(transform) * glm::vec4(1.0F, 0.0F, 0.0F, 1.0F),
             glm::vec4(1.0F, 2.0F, 1.0F, 1.0F));
+}
+
+// The slope x + y = const has normal (1,1,0) and runs along (1,-1,0). After
+// stretching X the normal must still be perpendicular to the slope.
+TEST_CASE("Normal matrix keeps normals perpendicular under uneven scale") {
+  Transform transform;
+  transform.rotationRadians = {0.3F, 0.5F, 0.7F};
+  transform.scale = {4.0F, 1.0F, 1.0F};
+  const glm::mat4 model = modelMatrix(transform);
+  const glm::vec3 normal{1.0F, 1.0F, 0.0F};
+  const glm::vec3 slope = glm::mat3(model) * glm::vec3(1.0F, -1.0F, 0.0F);
+
+  CHECK(glm::dot(rubblesim::normalMatrix(model) * normal, slope) ==
+        doctest::Approx(0.0F));
+  // Using the model matrix directly gets it wrong, so this test means
+  // something.
+  CHECK(glm::dot(glm::mat3(model) * normal, slope) == doctest::Approx(15.0F));
+}
+
+TEST_CASE("Normal matrix is the rotation when nothing is scaled or moved") {
+  Transform transform;
+  transform.position = {5.0F, 6.0F, 7.0F};
+  transform.rotationRadians = {0.0F, kQuarterTurn, 0.0F};
+
+  checkNear(glm::vec4(rubblesim::normalMatrix(modelMatrix(transform)) *
+                          glm::vec3(1.0F, 0.0F, 0.0F),
+                      0.0F),
+            glm::vec4(0.0F, 0.0F, -1.0F, 0.0F));
 }

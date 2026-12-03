@@ -49,6 +49,9 @@ private:
   void tick();
   void shutdown();
 
+  // Draws the unit cube with this transform and colour. The shader must be in
+  // use.
+  void drawBox(const Transform &transform, const glm::vec3 &color);
   void updateCamera();
   void update(double deltaTimeSeconds);
   // Draws the scene into the current framebuffer, whose size is in pixels.
@@ -80,6 +83,7 @@ private:
   Input input;
   OrbitCamera camera;
   Transform cubeTransform;
+  Transform plankTransform;
 };
 
 } // namespace rubblesim

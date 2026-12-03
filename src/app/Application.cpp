@@ -5,6 +5,7 @@
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 #include <glad/gl.h>
+#include <glm/geometric.hpp>
 
 #include <chrono>
 #include <cstddef>
@@ -176,6 +177,11 @@ bool Application::createSceneResources() {
 
   cube.emplace(makeBox());
 
+  // The same mesh, stretched and turned into a plank.
+  plankTransform.position = {-1.3F, -0.3F, 0.9F};
+  plankTransform.rotationRadians = {0.0F, 0.5F, 0.4F};
+  plankTransform.scale = {1.6F, 0.2F, 0.5F};
+
   return true;
 }
 
@@ -246,10 +252,21 @@ void Application::render(int framebufferWidth, int framebufferHeight) {
 
   const Camera view = camera.toCamera();
   shader->use();
-  shader->setMat4("model", modelMatrix(cubeTransform));
   shader->setMat4("view", viewMatrix(view));
   shader->setMat4("projection",
                   projectionMatrix(view, framebufferWidth, framebufferHeight));
+  shader->setVec3("directionToLight",
+                  glm::normalize(glm::vec3(0.4F, 1.0F, 0.6F)));
+
+  drawBox(cubeTransform, {0.85F, 0.45F, 0.20F});
+  drawBox(plankTransform, {0.35F, 0.55F, 0.75F});
+}
+
+void Application::drawBox(const Transform &transform, const glm::vec3 &color) {
+  const glm::mat4 model = modelMatrix(transform);
+  shader->setMat4("model", model);
+  shader->setMat3("normalMatrix", normalMatrix(model));
+  shader->setVec3("objectColor", color);
   cube->draw();
 }
 

@@ -20,4 +20,8 @@ glm::mat4 modelMatrix(const Transform &transform) {
   return matrix;
 }
 
+glm::mat3 normalMatrix(const glm::mat4 &model) {
+  return glm::transpose(glm::inverse(glm::mat3(model)));
+}
+
 } // namespace rubblesim
