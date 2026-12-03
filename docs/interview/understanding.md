@@ -9,5 +9,5 @@ the column order.
 
 | Task | Type | Target | Reached | Notes |
 | --- | --- | --- | --- | --- |
-| P0.1 | plumbing | L2 | — | Code passed review; gate questions not answered yet |
-| P0.2 | plumbing | L2 | — | Step A committed; step B next |
+| P0.1 | plumbing | L2 | — | Done; gate quiz skipped at learner's request (2026-12-02), revisit before interviews |
+| P0.2 | plumbing | L2 | — | Done; gate quiz skipped at learner's request (2026-12-02), revisit before interviews |
