@@ -109,3 +109,12 @@ records the reasoning in a form you can say out loud.
 - **Why:** it is enough to read shapes and contacts clearly, which is what the
   simulation needs. Inverting per vertex repeats the same work. Cost: without
   shadows it is harder to see whether an object touches the floor.
+
+## D12. Grid as real line geometry with its own shader (P1.9)
+
+- **Chose:** generate the lines in the core and draw them with `GL_LINES`.
+- **Alternatives:** one big floor quad whose fragment shader draws an
+  anti-aliased, endless grid; a textured floor.
+- **Why:** simplest, unit tested, and the line shader can be reused for the debug
+  lines (bounds, contacts) later. Cost: one-pixel lines that look jagged, and a
+  grid with a visible edge.

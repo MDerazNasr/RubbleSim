@@ -41,3 +41,14 @@ There is also a blue plank: it is the same cube shape, stretched and tilted.
 ![Clip: circling the scene (open it from Artifacts if it doesn't move here)](demos/P1.8-lighting.gif)
 ![With the light: every face has its own shade](demos/P1.8-lighting.png)
 ![Without the directional light: the shapes turn into flat blobs](demos/P1.8-ambient-only.png)
+
+## P1.9 Floor grid
+
+There is now a floor: a grid of lines, one metre apart, 20 metres across. The
+cube sits on it, so you can judge where things are and how big they are. The plank
+still hangs in the air because there is no gravity until Phase 3.
+
+**Try it:** `./build/rubblesim`, then drag to circle and scroll to zoom.
+
+![Clip: circling the scene (open it from Artifacts if it doesn't move here)](demos/P1.9-floor-grid.gif)
+![The cube on the floor grid; each square is one metre](demos/P1.9-floor-grid.png)

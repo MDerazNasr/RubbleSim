@@ -10,7 +10,8 @@ Lessons: [P1.1](../lessons/P1.1-shader-class.md) ·
 [P1.5](../lessons/P1.5-camera.md) ·
 [P1.6](../lessons/P1.6-draw-3d-cube.md) ·
 [P1.7](../lessons/P1.7-camera-controls.md) ·
-[P1.8](../lessons/P1.8-basic-lighting.md) · Concept notes:
+[P1.8](../lessons/P1.8-basic-lighting.md) ·
+[P1.9](../lessons/P1.9-floor-grid.md) · Concept notes:
 [transforms-and-matrices.md](../concepts/transforms-and-matrices.md),
 [camera-and-projection.md](../concepts/camera-and-projection.md),
 [lighting.md](../concepts/lighting.md)
@@ -453,5 +454,45 @@ You:
 > Use instancing: put matrices and colours in a per-instance buffer and draw
 > them in one call. Then cull what is off screen. Measure in a Release build
 > first.
+
+You:
+
+## P1.9 Floor grid
+
+**Q1.9a** How does the GPU know whether indices mean lines or triangles?
+
+> From the mode in the draw call: `GL_LINES` takes two indices per line and
+> `GL_TRIANGLES` three per triangle. The buffers are the same.
+
+You:
+
+**Q1.9b** Why does the grid have its own shader?
+
+> Lines have no surface normal, so lighting makes no sense, and the grid is
+> already in world space, so it needs no model matrix. Separate simple shaders
+> beat one shader with branches.
+
+You:
+
+**Q1.9c** *Interview:* Why do thin lines look jagged, and what helps?
+
+> Aliasing: each pixel is either covered or not. Multisampling tests several
+> points per pixel and averages. Other options are supersampling, post-process
+> filters such as FXAA, or fading line edges in the shader.
+
+You:
+
+**Q1.9d** *Interview:* Startup loads two GPU resources and the second fails.
+What must you do?
+
+> Release the first while the OpenGL context still exists, then shut down.
+> Relying on destructors alone would run them after the context is gone.
+
+You:
+
+**Q1.9e** Why does the picture test repeat the camera formulas in Python?
+
+> It is an independent calculation. If it shared the C++ code, a bug there would
+> move both the line and the expected pixel, and the test would still pass.
 
 You:
