@@ -11,7 +11,8 @@ Lessons: [P1.1](../lessons/P1.1-shader-class.md) ·
 [P1.6](../lessons/P1.6-draw-3d-cube.md) ·
 [P1.7](../lessons/P1.7-camera-controls.md) ·
 [P1.8](../lessons/P1.8-basic-lighting.md) ·
-[P1.9](../lessons/P1.9-floor-grid.md) · Concept notes:
+[P1.9](../lessons/P1.9-floor-grid.md) ·
+[P1.10](../lessons/P1.10-cylinder-primitive.md) · Concept notes:
 [transforms-and-matrices.md](../concepts/transforms-and-matrices.md),
 [camera-and-projection.md](../concepts/camera-and-projection.md),
 [lighting.md](../concepts/lighting.md)
@@ -494,5 +495,48 @@ You:
 
 > It is an independent calculation. If it shared the C++ code, a bug there would
 > move both the line and the expected pixel, and the test would still pass.
+
+You:
+
+## P1.10 Cylinder primitive
+
+**Q1.10a** Why does the cylinder's side look round although it is made of flat
+strips?
+
+> Neighbouring strips share vertices whose normals point straight out. The GPU
+> interpolates the normals, so the lighting changes smoothly. The outline still
+> shows the segments.
+
+You:
+
+**Q1.10b** Why do the caps need their own vertices?
+
+> The rim is a hard edge. A vertex has one normal, and the side needs an outward
+> one while the cap needs one along Y.
+
+You:
+
+**Q1.10c** *Interview:* How can you check that a generated mesh is closed and
+wound correctly?
+
+> Sum the signed tetrahedron volumes dot(a, cross(b, c)) / 6 and compare with
+> the known volume. For a convex shape around the origin, also check that each
+> part is positive. A stricter check is that every edge is used by exactly two
+> triangles, in opposite directions.
+
+You:
+
+**Q1.10d** A wrongly wound cap looks fine on screen. Why test for it?
+
+> Back-face culling is off, so both sides are drawn. Once culling is on, the cap
+> would vanish. Volume calculations would be wrong too.
+
+You:
+
+**Q1.10e** *Interview:* How do you choose the number of segments?
+
+> Balance looks and cost: enough that the outline looks round at the closest
+> distance, fewer for distant objects (level of detail). Measure with many
+> objects in a Release build.
 
 You:

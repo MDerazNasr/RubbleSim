@@ -38,7 +38,7 @@ There is also a blue plank: it is the same cube shape, stretched and tilted.
 
 **Try it:** `./build/rubblesim`, then drag to circle round and see the shaded sides.
 
-![Clip: circling the scene (open it from Artifacts if it doesn't move here)](demos/P1.8-lighting.gif)
+![Clip: circling the scene](demos/P1.8-lighting.gif)
 ![With the light: every face has its own shade](demos/P1.8-lighting.png)
 ![Without the directional light: the shapes turn into flat blobs](demos/P1.8-ambient-only.png)
 
@@ -50,5 +50,16 @@ still hangs in the air because there is no gravity until Phase 3.
 
 **Try it:** `./build/rubblesim`, then drag to circle and scroll to zoom.
 
-![Clip: circling the scene (open it from Artifacts if it doesn't move here)](demos/P1.9-floor-grid.gif)
+![Clip: circling the scene](demos/P1.9-floor-grid.gif)
 ![The cube on the floor grid; each square is one metre](demos/P1.9-floor-grid.png)
+
+## P1.10 Cylinder shape
+
+The scene can now have round things: a grey pipe lying down and a red drum
+standing up. Both are the same cylinder shape, stretched and turned. It is really
+made of 32 flat strips, but the lighting is blended so it looks smooth.
+
+**Try it:** `./build/rubblesim`, then drag to circle and scroll to zoom.
+
+![Clip: circling the boxes, pipe and drum](demos/P1.10-cylinders.gif)
+![A pipe, a plank, a cube and a drum on the floor grid](demos/P1.10-cylinders.png)

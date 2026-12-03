@@ -185,7 +185,7 @@ Goal: look around a 3D arena. Concepts: model/view/projection matrices, depth te
 - [x] **P1.7 Camera controls** — orbit, pan and zoom with the mouse through `app/Input`.
 - [x] **P1.8 Basic lighting** — one directional light plus ambient; per-object color uniform.
 - [x] **P1.9 Floor grid** — draw grid lines at y = 0 with a separate line shader.
-- [ ] **P1.10 Cylinder primitive** — generate a capped cylinder for pipes.
+- [x] **P1.10 Cylinder primitive** — generate a capped cylinder for pipes.
 - [ ] **P1.11 Renderer class** — draw a list of (mesh, transform, color); remove GL calls from `Application` apart from setup.
 
 **Done when:** a lit floor, walls, boxes and cylinders are visible and the camera orbits smoothly.
