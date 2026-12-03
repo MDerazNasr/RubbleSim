@@ -141,3 +141,10 @@ Run `python3 scripts/plan_dashboard.py` after every change to the plan, a lesson
 or `docs/interview/understanding.md`. It publishes progress, understanding levels,
 the full plan and the current lesson to `.herdr/output/`. Keep
 `.herdr/architecture.json` current when components are added, removed or renamed.
+
+The learner reads everything from the dashboard. The script lists the current
+task's reading (the lesson plus every concept note it links as
+`(../concepts/<name>.md)`) and copies README, this file (as `workflow.md`) and
+the scope PDF into `.herdr/output/`. So: link each lesson's concept notes with
+that relative path, add new notes to `docs/concepts/concepts-index.md`, and keep
+documentation inside `docs/` (the dashboard scans it) unless the script copies it.
