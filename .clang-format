@@ -1,0 +1,4 @@
+# Code style for RubbleSim, applied with clang-format (see docs/lessons/P0.5).
+# LLVM style: 2-space indent, 80 columns, `Type *name` pointers. The existing
+# code already followed it almost everywhere.
+BasedOnStyle: LLVM
