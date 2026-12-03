@@ -137,6 +137,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(rubblesim_core STATIC
     src/Version.cpp
     src/rendering/PrimitiveFactory.cpp
+    src/sim/Transform.cpp
 )
 
 # PUBLIC: rubblesim_core needs these to build, and so does anything that links to

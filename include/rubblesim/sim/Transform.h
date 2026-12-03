@@ -1,4 +1,5 @@
 #pragma once
+#include <glm/mat4x4.hpp>
 #include <glm/vec3.hpp>
 
 namespace rubblesim {
@@ -19,5 +20,10 @@ struct Transform {
   glm::vec3 rotationRadians{0.0F, 0.0F, 0.0F};
   glm::vec3 scale{1.0F, 1.0F, 1.0F};
 };
+
+// Returns the matrix that takes a point from model space to world space.
+// It scales first, then rotates about X, then Y, then Z, then translates:
+// T * Rz * Ry * Rx * S, for column vectors (matrix * point).
+glm::mat4 modelMatrix(const Transform &transform);
 
 } // namespace rubblesim
