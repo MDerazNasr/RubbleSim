@@ -1,5 +1,6 @@
 # Build output (CMake build folders)
 build/
+build-*/
 
 # macOS Finder metadata
 .DS_Store
