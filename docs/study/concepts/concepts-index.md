@@ -7,3 +7,4 @@ interview. Each note ends with "How to say it in an interview".
 | --- | --- |
 | [build-systems.md](build-systems.md) | P0.1, P0.2, every build |
 | [transforms-and-matrices.md](transforms-and-matrices.md) | P1.4, P1.5, every draw call |
+| [camera-and-projection.md](camera-and-projection.md) | P1.5, P1.7, every draw call, P8.3 |

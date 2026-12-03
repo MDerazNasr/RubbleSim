@@ -6,8 +6,10 @@ Then mark it in the **You** line: `confident` or `shaky`, plus a note.
 Lessons: [P1.1](../lessons/P1.1-shader-class.md) ·
 [P1.2](../lessons/P1.2-mesh-class.md) ·
 [P1.3](../lessons/P1.3-box-primitive.md) ·
-[P1.4](../lessons/P1.4-model-matrix.md) · Concept note:
-[transforms-and-matrices.md](../concepts/transforms-and-matrices.md)
+[P1.4](../lessons/P1.4-model-matrix.md) ·
+[P1.5](../lessons/P1.5-camera.md) · Concept notes:
+[transforms-and-matrices.md](../concepts/transforms-and-matrices.md),
+[camera-and-projection.md](../concepts/camera-and-projection.md)
 
 ## P1.1 Shader class
 
@@ -238,5 +240,82 @@ does that teach?
 > The other tests use translation or scale alone, and with the other part left
 > at identity the order makes no difference. Only a test combining non-trivial
 > parts can pin the order.
+
+You:
+
+## P1.5 Camera `[core]`
+
+**Q1.5a** What does each matrix in projection · view · model do, and what
+happens after?
+
+> Model: model → world. View: world → view (relative to the camera). Projection:
+> view → clip space. Then the GPU clips, divides by w to get normalized device
+> coordinates, and the viewport maps those to pixels.
+
+You:
+
+**Q1.5b** Why is the view matrix the inverse of the camera's model matrix?
+
+> The GPU's viewer is fixed at the origin looking down −Z. Moving the camera one
+> way looks the same as moving the whole world the opposite way, so we undo the
+> camera's pose for every point.
+
+You:
+
+**Q1.5c** *Interview:* Derive `lookAt` from eye, target and up.
+
+> f = normalize(target − eye), r = normalize(cross(f, up)), u = cross(r, f). The
+> rows are r, u and −f, and the last column holds −r·eye, −u·eye and f·eye. It
+> fails when f is parallel to up, because the cross product is zero.
+
+You:
+
+**Q1.5d** *Interview:* How does a matrix make distant things smaller, when it
+can't divide?
+
+> The projection's last row copies the view distance into w (w = −z). The GPU
+> then divides x, y and z by w: the perspective divide.
+
+You:
+
+**Q1.5e** *Interview:* Two distant surfaces flicker. What is it and how do you
+fix it?
+
+> Z-fighting: their depths round to the same value. Perspective depth depends on
+> 1/distance, so precision clusters near the near plane. Move the near plane out
+> first; also separate the surfaces, use a polygon offset, or use a reversed-Z
+> floating-point depth buffer.
+
+You:
+
+**Q1.5f** Why use the framebuffer size and not the window size?
+
+> The framebuffer is in pixels, which `glViewport` needs; the window size is in
+> screen units, and on a Retina display it is half as big each way. Using one
+> source for both keeps them consistent.
+
+You:
+
+**Q1.5g** What is 1280 / 720 in C++, and how does the code avoid the problem?
+
+> 1: dividing two ints drops the fraction. Converting with `static_cast<float>`
+> before dividing gives 1.78. Converting the result afterwards is too late.
+
+You:
+
+**Q1.5h** *Interview (robotics):* How does this relate to a real camera's
+extrinsics and intrinsics?
+
+> Extrinsics are the world → camera transform, like the view matrix. Intrinsics
+> (focal length, principal point) play the projection's role: focal length in
+> pixels = (height / 2) / tan(vertical FOV / 2). Vision convention is +Z forward
+> and y down, so converting to OpenGL flips y and z.
+
+You:
+
+**Q1.5i** A planted integer-division bug passed the first aspect test. Why?
+
+> It used 1600×800, whose ratio is a whole number, so dropping the fraction
+> changed nothing. Choose inputs where the likely bug gives a different answer.
 
 You:

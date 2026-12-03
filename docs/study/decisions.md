@@ -67,3 +67,14 @@ records the reasoning in a form you can say out loud.
   doesn't rotate bodies dynamically, so Euler angles are enough and easy to
   write in scenario files. Cost: gimbal lock, if rotation is added later. A
   cached matrix could go stale; computing it is cheap.
+
+## D8. Camera is plain data in the core: position, target, up (P1.5)
+
+- **Chose:** a `Camera` struct plus `viewMatrix` and `projectionMatrix`, which
+  takes the framebuffer size as two integers.
+- **Alternatives:** a camera class that stores yaw and pitch; reading the window
+  size from GLFW inside the camera; storing cached matrices.
+- **Why:** no OpenGL or GLFW, so it is unit tested without a window, and the
+  fixed sensor camera in Phase 8 can reuse it with its own resolution.
+  Position and target are easy to write in scenario files; the mouse controls
+  (P1.7) can convert orbit angles to a position.
