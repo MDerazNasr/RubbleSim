@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the plan, understanding levels and current lesson into .herdr/output/.
+"""Render the plan, build/study progress and current lesson into .herdr/output/.
 
 It also keeps the learner's reading material easy to reach from the dashboard's
 artifacts strip, which lists files in docs/ and .herdr/output/, newest first:
@@ -8,8 +8,9 @@ CLAUDE.md) are copied into .herdr/output/, and the documents for the current
 task are touched so they sort to the front.
 
 The checkboxes in docs/PLAN.md are the only source of task progress;
-docs/interview/understanding.md holds the understanding level per task. Run this
-after ticking a task, writing a lesson or updating a level:
+docs/study/progress.md records which tasks are built and, in the study stage,
+the level reached. Run this after ticking a task, writing a lesson or updating
+progress:
 
     python3 scripts/plan_dashboard.py
 """
@@ -23,8 +24,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PLAN = ROOT / "docs" / "PLAN.md"
-LESSONS = ROOT / "docs" / "lessons"
-UNDERSTANDING = ROOT / "docs" / "interview" / "understanding.md"
+STUDY = ROOT / "docs" / "study"
+LESSONS = STUDY / "lessons"
+CONCEPTS = STUDY / "concepts"
+QUIZZES = STUDY / "quizzes"
+PROGRESS = STUDY / "progress.md"
 
 # Root documents copied into .herdr/output/ (source, name in the dashboard).
 ROOT_DOCS = [
@@ -34,11 +38,11 @@ ROOT_DOCS = [
 ]
 # Always-useful references, listed after the current task's reading.
 STANDING_DOCS = [
-    ROOT / "docs" / "interview" / "questions.md",
-    ROOT / "docs" / "interview" / "understanding.md",
-    ROOT / "docs" / "interview" / "pitch.md",
-    ROOT / "docs" / "decisions.md",
-    ROOT / "docs" / "concepts" / "concepts-index.md",
+    STUDY / "study-guide.md",
+    STUDY / "progress.md",
+    STUDY / "decisions.md",
+    STUDY / "interview" / "pitch.md",
+    CONCEPTS / "concepts-index.md",
     ROOT / "docs" / "PLAN.md",
 ]
 CONCEPT_LINK = re.compile(r"\(\.\./concepts/([\w-]+\.md)\)")
@@ -47,7 +51,7 @@ OUTPUT = ROOT / ".herdr" / "output"
 PHASE = re.compile(r"^## Phase (\d+) — (.+?) \((\d+) h\)$")
 TASK = re.compile(r"^- \[([ xX])\] \*\*(P\d+\.\d+) (.+?)\*\* — (.+)$")
 SCHEDULE = re.compile(r"^\| (\d+) \|.*\| (\d{4}-\d{2}-\d{2}) \|$")
-LEVEL = re.compile(r"^\| (P\d+\.\d+) \| (\w+) \| (L\d) \| (L\d|—) \| (.*) \|$")
+PROGRESS_ROW = re.compile(r"^\| (P\d+\.\d+) \| (\w+) \| (yes|no) \| (L\d|—) \| (.*) \|$")
 
 
 def parse(text):
@@ -86,37 +90,22 @@ def parse(text):
     return phases, targets
 
 
-def read_levels():
-    """Map task id to (target, reached, note) from the understanding table."""
-    if not UNDERSTANDING.exists():
+def read_progress():
+    """Map task id to (type, built, studied level) from the progress table."""
+    if not PROGRESS.exists():
         return {}
-    levels = {}
-    for line in UNDERSTANDING.read_text(encoding="utf-8").splitlines():
-        if match := LEVEL.match(line):
-            levels[match[1]] = (match[3], match[4], match[5].strip())
-    return levels
+    rows = {}
+    for line in PROGRESS.read_text(encoding="utf-8").splitlines():
+        if match := PROGRESS_ROW.match(line):
+            rows[match[1]] = (match[2], match[3] == "yes", match[4])
+    return rows
 
 
 def label(task):
     return f"{task['id']} {task['title']}" + (" [core]" if task["core"] else "")
 
 
-def understanding_block(levels):
-    """Checklist of assessed tasks: ok when the reached level meets the target."""
-    items = []
-    for task_id, (target, reached, note) in levels.items():
-        met = reached != "—" and int(reached[1]) >= int(target[1])
-        items.append(
-            {
-                "text": f"{task_id}: {reached} of {target}",
-                "status": "ok" if met else "warn" if reached != "—" else "pending",
-                "note": note,
-            }
-        )
-    return {"type": "checklist", "title": "Understanding (target L2 plumbing, L4 core)", "items": items}
-
-
-def dashboard(phases, targets, levels):
+def dashboard(phases, targets, progress):
     tasks = [task for phase in phases for task in phase["tasks"]]
     done = sum(task["done"] for task in tasks)
     hours_left = sum(
@@ -166,8 +155,8 @@ def dashboard(phases, targets, levels):
                 },
                 {"label": "Est. hours left", "value": f"{hours_left:.0f}", "status": "info"},
                 {
-                    "label": "At target level",
-                    "value": f"{sum(r != '—' and int(r[1]) >= int(g[1]) for g, r, _ in levels.values())}/{len(levels)}",
+                    "label": "Studied (after build)",
+                    "value": f"{sum(s != '—' for _, _, s in progress.values())}/{len(progress)}",
                     "status": "info",
                 },
                 {
@@ -196,8 +185,6 @@ def dashboard(phases, targets, levels):
         blocks.append(
             {"type": "markdown", "text": f"**Done when:** {active['done_when']}"}
         )
-    if levels:
-        blocks.append(understanding_block(levels))
     blocks.append({"type": "jobs", "title": "All phases (click to expand)", "items": jobs})
     return {"title": "RubbleSim plan", "blocks": blocks}
 
@@ -209,14 +196,16 @@ def current_lesson(phases):
     return matches[0] if matches else None
 
 
-def reading_list(lesson):
-    """Documents to read now: the lesson, the concept notes it links, then the
-    standing references. Only files that exist."""
+def reading_list(lesson, phase):
+    """Documents for the current task: the lesson, the concept notes it links,
+    the phase quiz, then the standing references. Only files that exist."""
     docs = []
     if lesson:
         docs.append(lesson)
         for name in dict.fromkeys(CONCEPT_LINK.findall(lesson.read_text(encoding="utf-8"))):
-            docs.append(ROOT / "docs" / "concepts" / name)
+            docs.append(CONCEPTS / name)
+    if phase is not None:
+        docs.append(QUIZZES / f"phase-{phase}.md")
     docs += STANDING_DOCS
     return [d for d in dict.fromkeys(docs) if d.exists()]
 
@@ -224,7 +213,7 @@ def reading_list(lesson):
 def reading_block(docs):
     return {
         "type": "checklist",
-        "title": "Reading (open from Artifacts below)",
+        "title": "Study material for this task (open from Artifacts below)",
         "items": [
             {"text": d.name, "status": "info", "note": str(d.relative_to(ROOT))}
             for d in docs
@@ -270,8 +259,9 @@ def main():
     full_plan = OUTPUT / "plan.md"
     write(full_plan, text)
     source = current_lesson(phases)
-    reading = reading_list(source)
-    status = dashboard(phases, targets, read_levels())
+    active = next((p for p in phases if not all(t["done"] for t in p["tasks"])), None)
+    reading = reading_list(source, active["number"] if active else None)
+    status = dashboard(phases, targets, read_progress())
     status["blocks"].insert(1, reading_block(reading))
     write(OUTPUT / "status.json", json.dumps(status, indent=2, ensure_ascii=False) + "\n")
     lesson = publish_lesson(source)
