@@ -49,9 +49,10 @@ private:
   void tick();
   void shutdown();
 
-  // Draws the unit cube with this transform and colour. The shader must be in
+  // Draws a unit mesh with this transform and colour. The shader must be in
   // use.
-  void drawBox(const Transform &transform, const glm::vec3 &color);
+  void drawMesh(const Mesh &mesh, const Transform &transform,
+                const glm::vec3 &color);
   void updateCamera();
   void update(double deltaTimeSeconds);
   // Draws the scene into the current framebuffer, whose size is in pixels.
@@ -80,6 +81,7 @@ private:
   // The unit cube's geometry on the GPU. Same lifetime rules as shader.
   std::optional<Mesh> cube;
 
+  std::optional<Mesh> cylinder;
   std::optional<Shader> lineShader;
   std::optional<Mesh> floorGrid;
 
@@ -87,6 +89,8 @@ private:
   OrbitCamera camera;
   Transform cubeTransform;
   Transform plankTransform;
+  Transform pipeTransform;
+  Transform drumTransform;
 };
 
 } // namespace rubblesim

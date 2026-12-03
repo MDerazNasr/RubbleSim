@@ -6,6 +6,7 @@
 #include <GLFW/glfw3.h>
 #include <glad/gl.h>
 #include <glm/geometric.hpp>
+#include <glm/gtc/constants.hpp>
 
 #include <chrono>
 #include <cstddef>
@@ -189,6 +190,7 @@ bool Application::createSceneResources() {
   }
 
   cube.emplace(makeBox());
+  cylinder.emplace(makeCylinder(32));
   floorGrid.emplace(makeFloorGrid(10));
 
   // Centred half a metre up, so the 1 m cube rests on the floor.
@@ -199,12 +201,21 @@ bool Application::createSceneResources() {
   plankTransform.rotationRadians = {0.0F, 0.5F, 0.4F};
   plankTransform.scale = {1.6F, 0.2F, 0.5F};
 
+  // Cylinders stand along Y, so a quarter turn about X lays the pipe down.
+  pipeTransform.position = {-2.6F, 0.2F, -1.0F};
+  pipeTransform.rotationRadians = {glm::half_pi<float>(), 0.6F, 0.0F};
+  pipeTransform.scale = {0.4F, 1.8F, 0.4F};
+
+  drumTransform.position = {1.3F, 0.4F, -2.3F};
+  drumTransform.scale = {0.6F, 0.8F, 0.6F};
+
   return true;
 }
 
 void Application::destroySceneResources() {
   // Delete GPU objects while the OpenGL context still exists.
   floorGrid.reset();
+  cylinder.reset();
   cube.reset();
   lineShader.reset();
   shader.reset();
@@ -277,8 +288,10 @@ void Application::render(int framebufferWidth, int framebufferHeight) {
   shader->setVec3("directionToLight",
                   glm::normalize(glm::vec3(0.4F, 1.0F, 0.6F)));
 
-  drawBox(cubeTransform, {0.85F, 0.45F, 0.20F});
-  drawBox(plankTransform, {0.35F, 0.55F, 0.75F});
+  drawMesh(*cube, cubeTransform, {0.85F, 0.45F, 0.20F});
+  drawMesh(*cube, plankTransform, {0.35F, 0.55F, 0.75F});
+  drawMesh(*cylinder, pipeTransform, {0.55F, 0.60F, 0.62F});
+  drawMesh(*cylinder, drumTransform, {0.75F, 0.25F, 0.22F});
 
   lineShader->use();
   lineShader->setMat4("view", viewMatrix(view));
@@ -288,12 +301,13 @@ void Application::render(int framebufferWidth, int framebufferHeight) {
   floorGrid->drawLines();
 }
 
-void Application::drawBox(const Transform &transform, const glm::vec3 &color) {
+void Application::drawMesh(const Mesh &mesh, const Transform &transform,
+                           const glm::vec3 &color) {
   const glm::mat4 model = modelMatrix(transform);
   shader->setMat4("model", model);
   shader->setMat3("normalMatrix", normalMatrix(model));
   shader->setVec3("objectColor", color);
-  cube->draw();
+  mesh.draw();
 }
 
 } // namespace rubblesim

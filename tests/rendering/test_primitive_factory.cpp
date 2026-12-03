@@ -6,6 +6,7 @@
 #include <cmath>
 
 using rubblesim::makeBox;
+using rubblesim::makeCylinder;
 using rubblesim::makeFloorGrid;
 using rubblesim::MeshData;
 
@@ -64,4 +65,47 @@ TEST_CASE("Floor grid has a line per metre in both directions, all on y = 0") {
     CHECK(glm::distance(from, to) == 4.0F);
     CHECK((from.x == to.x || from.z == to.z));
   }
+}
+
+TEST_CASE("Cylinder has the expected size and unit outward normals") {
+  const MeshData cylinder = makeCylinder(16);
+  // Side: 2 per segment. Caps: 2 x (1 centre + 1 per segment).
+  CHECK(cylinder.vertices.size() == 66);
+  // Side: 2 triangles per segment. Caps: 2 x 1.
+  CHECK(cylinder.indices.size() == 16 * 4 * 3);
+
+  for (const rubblesim::Vertex &vertex : cylinder.vertices) {
+    CHECK(std::abs(vertex.position.y) == 0.5F);
+    CHECK(std::hypot(vertex.position.x, vertex.position.z) <= 0.50001F);
+    CHECK(glm::length(vertex.normal) == doctest::Approx(1.0F));
+    CHECK(glm::dot(vertex.normal, vertex.position) == doctest::Approx(0.5F));
+  }
+}
+
+// Adding up the signed volumes of the tetrahedra from the origin to every
+// triangle gives the solid's volume only if the surface has no holes and every
+// triangle winds the same way.
+TEST_CASE("Cylinder is closed and winds counter-clockwise") {
+  constexpr int segments = 32;
+  const MeshData cylinder = makeCylinder(segments);
+  REQUIRE(cylinder.indices.size() % 3 == 0);
+
+  float volume = 0.0F;
+  for (std::size_t i = 0; i < cylinder.indices.size(); i += 3) {
+    const glm::vec3 a = cylinder.vertices[cylinder.indices[i]].position;
+    const glm::vec3 b = cylinder.vertices[cylinder.indices[i + 1]].position;
+    const glm::vec3 c = cylinder.vertices[cylinder.indices[i + 2]].position;
+    const float part = glm::dot(a, glm::cross(b, c)) / 6.0F;
+    CHECK(part > 0.0F);
+    volume += part;
+  }
+
+  // A prism of height 1 over a regular polygon of radius 0.5.
+  const float expected =
+      0.5F * segments * 0.25F * std::sin(6.2831853F / segments);
+  CHECK(volume == doctest::Approx(expected).epsilon(0.0001));
+}
+
+TEST_CASE("Cylinder never has fewer than three segments") {
+  CHECK(makeCylinder(0).indices.size() == makeCylinder(3).indices.size());
 }
