@@ -177,7 +177,7 @@ Goal: look around a 3D arena. Concepts: model/view/projection matrices, depth te
 
 - [x] **P1.1 Shader class** — move compile and link code into `rendering/Shader`; load `shaders/basic.vert` and `basic.frag` from files.
 - [x] **P1.2 Mesh class** — own the vertex array, vertex buffer and index buffer; delete copy, allow move.
-- [ ] **P1.3 Box primitive** — generate a cube with per-face normals in `PrimitiveFactory`.
+- [x] **P1.3 Box primitive** — generate a cube with per-face normals in `PrimitiveFactory`.
 - [ ] **P1.4 Model matrix** — [core] build it from `Transform`; unit test translation, rotation and scale order.
 - [ ] **P1.5 Camera** — [core] view and perspective matrices; use framebuffer size for aspect ratio.
 - [ ] **P1.6 Draw a 3D cube** — enable depth testing and clear the depth buffer (viewport resizing already works).

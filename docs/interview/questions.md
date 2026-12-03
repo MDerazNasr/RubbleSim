@@ -31,3 +31,6 @@ Status: `open` (not answered yet), `shaky` (partly right or unsure), `confident`
 | R3 | What are a VBO, an EBO and a VAO? Which one stores the vertex layout? | open | |
 | R4 | Why draw with indices? Why does a cube with flat faces still need 24 vertices? | open | |
 | R5 | What are stride and offset in a vertex layout? | open | |
+| R6 | Why do all boxes share one unit-cube mesh? | open | |
+| R7 | What is a normal? Why can't a flat-shaded cube share its 8 corners? | open | |
+| R8 | What is winding order, how does the cross product reveal it, and what is back-face culling? | open | |
