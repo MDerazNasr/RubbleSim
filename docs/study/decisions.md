@@ -128,3 +128,13 @@ records the reasoning in a form you can say out loud.
 - **Why:** the simulation stays free of OpenGL and data flows one way. A flat list
   is enough because rubble pieces aren't attached to each other. Cost: the list is
   walked every frame with one draw call per item; instancing can come later.
+
+## D14. Objects are plain, trivially copyable structs (P2.1)
+
+- **Chose:** `Object` with value fields only; other objects referred to by id;
+  enforced by a `static_assert`.
+- **Alternatives:** a class hierarchy (`Box`, `Cylinder` with virtual methods);
+  objects holding pointers or containers.
+- **Why:** snapshots, replay and hashing (Phase 5) can copy and compare bytes,
+  and systems loop over arrays of objects quickly. Cost: per-object data that
+  varies in size (contact lists) must live elsewhere, in the world.

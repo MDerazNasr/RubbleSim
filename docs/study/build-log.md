@@ -74,3 +74,20 @@ a solid floor and four walls, so it looks like an arena.
 
 ![Clip: circling the arena](demos/P1.11-arena.gif)
 ![The arena: floor, walls, crate, plank, pipe and drum](demos/P1.11-arena.png)
+
+## P2.1 Object state
+
+Each object in the simulation now has a record of the facts physics will need:
+what shape it is, where it is, how fast it moves, how heavy, slippery and bouncy
+it is, whether it is fixed in place (like a wall), and whether it is resting.
+Nothing changes on screen yet; the next tasks use these records to build the world.
+
+**Example:** a wall is marked "fixed", so later pushes can't move it, however
+hard. The new checks running:
+
+```text
+TEST CASE:  A new object is a dynamic, awake 1 kg box at rest
+TEST CASE:  Inverse mass is 1 / mass for dynamic objects
+TEST CASE:  Static objects and objects without mass can't be moved
+TEST CASE:  Copying an object's bytes gives an identical object
+```
