@@ -9,8 +9,8 @@
 
 ## Project status
 
-RubbleSim is **in development**. Phase 0 (foundation) of the
-[implementation plan](docs/PLAN.md) is complete.
+RubbleSim is **in development**. Phases 0 (foundation) and 1 (3D
+scene) of the [implementation plan](docs/PLAN.md) are built.
 
 Working today:
 
@@ -25,7 +25,7 @@ Working today:
 - clang-format (LLVM style) and `scripts/build.sh`, which checks formatting,
   builds and runs the tests
 
-Not built yet: the 3D scene, simulation, collision, replay, profiling and
+Not built yet: the simulation, collision, replay, profiling and
 exports. Everything below marked *planned* describes the target design. The
 source of truth for the intended scope is
 [RubbleSim Project Scope.pdf](./RubbleSim%20Project%20Scope.pdf).
