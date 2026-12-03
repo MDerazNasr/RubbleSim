@@ -46,3 +46,13 @@ records the reasoning in a form you can say out loud.
   (similar style, slower to compile); hand-written `assert` programs.
 - **Why:** single header, fast to compile, readable `CHECK` output. Linking only
   the core proves the simulation runs without a GPU.
+
+## D6. Shapes generated in code, one unit mesh per shape (P1.3)
+
+- **Chose:** `makeBox()` (and later a cylinder) generates a unit-sized mesh; each
+  object's `Transform` scales and places it.
+- **Alternatives:** load models from files (OBJ via tinyobjloader); a separate
+  mesh per object size.
+- **Why:** RubbleSim only needs boxes and cylinders. Generated geometry needs no
+  asset pipeline, is unit tested, and one shared mesh per shape keeps uploads
+  and memory small and allows instancing later.

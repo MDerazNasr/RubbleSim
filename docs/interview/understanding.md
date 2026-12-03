@@ -20,3 +20,4 @@ the column order.
 | P1.1 | plumbing | L2 | — | Fast-forwarded (plumbing); nuggets R1-R2, C1-C5 in questions.md |
 | P1.2 | plumbing | L2 | — | Fast-forwarded (plumbing); nuggets R3-R5 |
 | P1.3 | plumbing | L2 | — | Fast-forwarded (plumbing); nuggets R6-R8 |
+| P1.4 | core | L4 | — | Lesson ready; waiting for design answers (step 1) |
