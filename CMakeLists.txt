@@ -11,7 +11,6 @@ project(RubbleSim VERSION 0.1.0 LANGUAGES C CXX)
 
 #Build debig unless the dev chose a type   
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
-    #FORCE replaces empty chache entry that project created()
     set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type: Debug or Release" FORCE)
     message(STATUS "No build type chosen; using Debug")
 endif()
@@ -139,3 +138,9 @@ target_link_libraries(rubblesim
         glad_gl_core_33
         glm::glm
 )
+
+# Warn about suspicious code in our own target only. MSVC (Microsoft's compiler)
+# is skipped because it spells these flags differently.
+if(NOT MSVC)
+    target_compile_options(rubblesim PRIVATE -Wall -Wextra)
+endif()
