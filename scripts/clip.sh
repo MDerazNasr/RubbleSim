@@ -5,6 +5,7 @@
 #   scripts/clip.sh <name> [pitch distance]            circle the scene
 #   scripts/clip.sh --sim <name> [yaw pitch distance]  run the simulation for 3 s
 #                                                      from a fixed camera
+# Set SCENARIO=configs/<file>.json to film a scenario instead of the demo scene.
 # Writes docs/study/demos/<name>.gif. Build first with scripts/build.sh.
 # Needs ffmpeg (brew install ffmpeg).
 set -euo pipefail
@@ -25,11 +26,11 @@ for i in $(seq 0 35); do
   frame="$frames/$(printf %02d "$i").ppm"
   if [[ "$mode" == orbit ]]; then
     # One picture every 10 degrees around the scene.
-    ./build/rubblesim --screenshot "$frame" "$((i * 10))" "${2:-27}" \
+    ./build/rubblesim ${SCENARIO:+--scenario "$SCENARIO"} --screenshot "$frame" "$((i * 10))" "${2:-27}" \
       "${3:-3.8}" >/dev/null
   else
     # 10 ticks (1/12 s) apart, so the clip plays at real speed.
-    ./build/rubblesim --screenshot "$frame" "${2:-37}" "${3:-27}" \
+    ./build/rubblesim ${SCENARIO:+--scenario "$SCENARIO"} --screenshot "$frame" "${2:-37}" "${3:-27}" \
       "${4:-6}" "$((i * 10))" >/dev/null
   fi
 done

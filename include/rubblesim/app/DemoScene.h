@@ -2,6 +2,7 @@
 
 #include "rubblesim/rendering/DrawItem.h"
 #include "rubblesim/sim/InputSource.h"
+#include "rubblesim/sim/SceneBuilder.h"
 #include "rubblesim/sim/World.h"
 
 #include <glm/vec3.hpp>
@@ -11,14 +12,9 @@
 namespace rubblesim {
 
 // A fixed scene to look at: a floor, four walls and one of each kind of object,
-// some of them sliding. Colours are only for drawing, so they live beside the
-// world, one per object id. P2.8 loads scenes from files instead.
-struct DemoScene {
-  World world;
-  std::vector<glm::vec3> colors;
-};
-
-DemoScene makeDemoScene();
+// some of them sliding, and the pusher. Used when no scenario file is given,
+// and by the screenshot test.
+Scene makeDemoScene();
 
 // A short drive around the arena for screenshots and clips: forward, right,
 // forward, then diagonally back.

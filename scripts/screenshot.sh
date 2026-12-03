@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Draw one frame without opening a window and save it as a demo picture.
 #
-# Usage: scripts/screenshot.sh [name [yaw pitch distance]]
+# Usage: scripts/screenshot.sh [name [yaw pitch distance [ticks]]]
+# Set SCENARIO=configs/<file>.json to draw a scenario instead of the demo scene.
 # Writes docs/study/demos/<name>.png. Angles are in degrees, distance in metres.
 # Build first with scripts/build.sh. Uses macOS's sips to convert to PNG.
 set -euo pipefail
@@ -12,6 +13,6 @@ mkdir -p docs/study/demos
 image="$(mktemp -d)/frame.ppm"
 trap 'rm -rf "$(dirname "$image")"' EXIT
 
-./build/rubblesim --screenshot "$image" "${@:2}"
+./build/rubblesim ${SCENARIO:+--scenario "$SCENARIO"} --screenshot "$image" "${@:2}"
 sips -s format png "$image" --out "docs/study/demos/$name.png" >/dev/null
 echo "Saved docs/study/demos/$name.png"

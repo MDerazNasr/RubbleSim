@@ -1,0 +1,96 @@
+#pragma once
+
+#include "rubblesim/sim/Shape.h"
+
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
+
+#include <cstdint>
+#include <filesystem>
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace rubblesim {
+
+// Everything needed to set up one run, as read from a scenario file (JSON).
+// Units are metres, kilograms, seconds and, in the file, degrees.
+// See configs/blocked_doorway.json for an example of every setting.
+
+struct ArenaSpec {
+  float width = 10.0F; // inside the walls, along x
+  float depth = 10.0F; // inside the walls, along z
+  float wallHeight = 1.0F;
+  float wallThickness = 0.2F;
+};
+
+struct PusherSpec {
+  glm::vec2 position{0.0F, 3.5F}; // x and z on the floor
+  float width = 1.4F;
+  float height = 0.5F;
+  float thickness = 0.15F;
+  float maxSpeed = 2.0F; // metres per second
+};
+
+struct ObjectSpec {
+  Shape shape = Shape::Box;
+  glm::vec3 position{0.0F, 0.0F, 0.0F};
+  glm::vec3 rotationRadians{0.0F, 0.0F, 0.0F};
+  glm::vec3 size{1.0F, 1.0F, 1.0F}; // full extent along each axis
+  float mass = 1.0F;
+  float friction = 0.5F;
+  float restitution = 0.1F;
+  bool isStatic = false;
+  std::optional<glm::vec3> color; // a default per shape if not given
+};
+
+// "Put `count` objects of this kind somewhere in this area": the seed decides
+// where (P2.9).
+struct GenerationRule {
+  std::string kind; // box, plank, pipe, rubble, crate or barrier
+  int count = 0;
+  glm::vec2 areaMin{0.0F, 0.0F}; // x and z
+  glm::vec2 areaMax{0.0F, 0.0F};
+};
+
+struct CameraSpec {
+  std::string name;
+  glm::vec3 target{0.0F, 0.5F, 0.0F};
+  float yawRadians = 0.0F;
+  float pitchRadians = 0.5F;
+  float distance = 10.0F;
+};
+
+struct Scenario {
+  std::string name;
+  std::uint64_t seed = 0;
+  int stepsPerSecond = 120;
+  glm::vec3 gravity{0.0F, -9.81F, 0.0F}; // used from Phase 3
+  float linearDamping = 0.05F;           // used from Phase 3
+  float angularDamping = 0.05F;          // used from Phase 3
+  float cellSize = 1.0F;                 // spatial hash cell, used from Phase 3
+  ArenaSpec arena;
+  std::optional<PusherSpec> pusher;
+  std::vector<ObjectSpec> objects;
+  std::vector<GenerationRule> generate;
+  std::vector<CameraSpec> cameras;
+  std::string outputDirectory = "out";
+};
+
+// A problem in a scenario file. The message says which file, where in it (a
+// JSON pointer such as /objects/2/size) and what is wrong.
+class ScenarioError : public std::runtime_error {
+public:
+  using std::runtime_error::runtime_error;
+};
+
+// Reads a scenario from JSON text. sourceName starts error messages (usually
+// the file's path). Throws ScenarioError.
+Scenario parseScenario(std::string_view json, std::string_view sourceName);
+
+// Reads a scenario file. Throws ScenarioError.
+Scenario loadScenario(const std::filesystem::path &path);
+
+} // namespace rubblesim

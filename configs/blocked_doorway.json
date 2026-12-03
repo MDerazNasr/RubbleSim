@@ -1,0 +1,50 @@
+// Blocked doorway: a wall splits the arena in two, and rubble fills the only
+// doorway. The pusher starts in the near half and must clear a way through.
+// Units: metres, kilograms, seconds; angles in degrees. Comments are allowed.
+{
+  "name": "Blocked doorway",
+  "seed": 42,
+  "steps_per_second": 120,
+  "gravity": [0, -9.81, 0],
+  "damping": { "linear": 0.05, "angular": 0.05 },
+  "cell_size": 1.0,
+
+  "arena": { "width": 10, "depth": 10, "wall_height": 1.0, "wall_thickness": 0.2 },
+
+  "pusher": { "position": [0, 3.5], "width": 1.4, "height": 0.5,
+              "thickness": 0.15, "max_speed": 2.0 },
+
+  "objects": [
+    // The dividing wall along z = 0, with a 1.6 m doorway in the middle.
+    { "shape": "box", "position": [-2.9, 0.5, 0], "size": [4.2, 1.0, 0.2], "static": true },
+    { "shape": "box", "position": [2.9, 0.5, 0], "size": [4.2, 1.0, 0.2], "static": true },
+
+    // Rubble in and in front of the doorway.
+    { "shape": "box", "position": [0.1, 0.3, 0.05], "size": [0.6, 0.6, 0.6],
+      "mass": 25, "rotation_degrees": [0, 12, 0] },
+    { "shape": "box", "position": [-0.45, 0.2, 0.75], "size": [0.4, 0.4, 0.4],
+      "mass": 10, "rotation_degrees": [0, -20, 0], "color": [0.78, 0.40, 0.18] },
+    { "shape": "box", "position": [0.4, 0.06, 0.9], "size": [1.4, 0.12, 0.3],
+      "mass": 8, "rotation_degrees": [0, 35, 0], "color": [0.35, 0.55, 0.75] },
+    { "shape": "cylinder", "position": [-0.1, 0.12, 1.45], "size": [0.24, 1.2, 0.24],
+      "mass": 12, "rotation_degrees": [90, 70, 0] },
+    { "shape": "cylinder", "position": [1.4, 0.35, 1.1], "size": [0.5, 0.7, 0.5],
+      "mass": 30, "color": [0.75, 0.25, 0.22] },
+    { "shape": "box", "position": [-0.9, 0.15, 0.4], "size": [0.3, 0.3, 0.3],
+      "mass": 5, "rotation_degrees": [0, 40, 0], "color": [0.60, 0.58, 0.52] }
+  ],
+
+  // Extra rubble placed from the seed (P2.9).
+  "generate": [
+    { "kind": "rubble", "count": 12, "area": { "min": [-1.5, 0.3], "max": [1.5, 2.0] } }
+  ],
+
+  "cameras": [
+    { "name": "overview", "target": [0, 0.3, 0.5], "yaw_degrees": 25,
+      "pitch_degrees": 40, "distance": 10 },
+    { "name": "doorway", "target": [0, 0.3, 0.6], "yaw_degrees": 20,
+      "pitch_degrees": 28, "distance": 4 }
+  ],
+
+  "outputs": { "directory": "out/blocked_doorway" }
+}

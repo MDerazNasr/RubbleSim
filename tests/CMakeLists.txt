@@ -11,6 +11,7 @@ add_executable(rubblesim_tests
     sim/test_object.cpp
     sim/test_pause_control.cpp
     sim/test_pusher.cpp
+    sim/test_scenario.cpp
     sim/test_transform.cpp
     sim/test_world.cpp
 )
@@ -19,6 +20,12 @@ target_link_libraries(rubblesim_tests
     PRIVATE
         rubblesim_core
         doctest::doctest
+)
+
+# Where the tests find the example scenario files.
+target_compile_definitions(rubblesim_tests
+    PRIVATE
+        "RUBBLESIM_CONFIG_DIR=\"${CMAKE_SOURCE_DIR}/configs\""
 )
 
 if(NOT MSVC)

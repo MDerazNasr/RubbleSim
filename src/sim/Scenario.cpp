@@ -1,0 +1,359 @@
+#include "rubblesim/sim/Scenario.h"
+
+#include <nlohmann/json.hpp>
+
+#include <glm/gtc/constants.hpp>
+
+#include <fstream>
+#include <initializer_list>
+#include <limits>
+#include <sstream>
+
+namespace rubblesim {
+
+namespace {
+
+using nlohmann::json;
+
+// Errors found while reading carry only the location; parseScenario adds the
+// file name.
+[[noreturn]] void fail(const std::string &where, const std::string &message) {
+  throw ScenarioError(where + ": " + message);
+}
+
+std::string describe(const json &value) {
+  if (value.is_null()) {
+    return "null";
+  }
+  return std::string(value.type_name()) + " " + value.dump();
+}
+
+// Checks that `node` is an object holding only the allowed keys. Unknown keys
+// are errors, so a typo such as "gravty" is caught instead of silently ignored.
+void checkObject(const json &node, const std::string &where,
+                 std::initializer_list<std::string_view> allowed) {
+  if (!node.is_object()) {
+    fail(where.empty() ? "/" : where,
+         "expected an object { ... }, got " + describe(node));
+  }
+  for (const auto &item : node.items()) {
+    bool known = false;
+    for (const std::string_view key : allowed) {
+      known = known || item.key() == key;
+    }
+    if (!known) {
+      std::string list;
+      for (const std::string_view key : allowed) {
+        list += (list.empty() ? "" : ", ") + std::string(key);
+      }
+      fail(where + "/" + item.key(), "unknown setting (allowed: " + list + ")");
+    }
+  }
+}
+
+float number(const json &value, const std::string &where, float min,
+             float max) {
+  if (!value.is_number()) {
+    fail(where, "expected a number, got " + describe(value));
+  }
+  const double result = value.get<double>();
+  if (result < min || result > max) {
+    std::ostringstream range;
+    range << "must be between " << min << " and " << max << ", got " << result;
+    fail(where, range.str());
+  }
+  return static_cast<float>(result);
+}
+
+constexpr float kHuge = std::numeric_limits<float>::max();
+
+// Reads parent[key] into `out` if present, checked against [min, max].
+void read(const json &parent, const char *key, const std::string &where,
+          float &out, float min = -kHuge, float max = kHuge) {
+  if (parent.contains(key)) {
+    out = number(parent.at(key), where + "/" + key, min, max);
+  }
+}
+
+template <int N>
+glm::vec<N, float> vector(const json &value, const std::string &where,
+                          float min = -kHuge, float max = kHuge) {
+  if (!value.is_array() || value.size() != N) {
+    fail(where, "expected " + std::to_string(N) + " numbers [..], got " +
+                    describe(value));
+  }
+  glm::vec<N, float> result{};
+  for (int i = 0; i < N; ++i) {
+    result[i] = number(value[i], where + "/" + std::to_string(i), min, max);
+  }
+  return result;
+}
+
+template <int N>
+void read(const json &parent, const char *key, const std::string &where,
+          glm::vec<N, float> &out, float min = -kHuge, float max = kHuge) {
+  if (parent.contains(key)) {
+    out = vector<N>(parent.at(key), where + "/" + key, min, max);
+  }
+}
+
+void read(const json &parent, const char *key, const std::string &where,
+          bool &out) {
+  if (parent.contains(key)) {
+    const json &value = parent.at(key);
+    if (!value.is_boolean()) {
+      fail(where + "/" + key, "expected true or false, got " + describe(value));
+    }
+    out = value.get<bool>();
+  }
+}
+
+void read(const json &parent, const char *key, const std::string &where,
+          std::string &out) {
+  if (parent.contains(key)) {
+    const json &value = parent.at(key);
+    if (!value.is_string()) {
+      fail(where + "/" + key, "expected text \"...\", got " + describe(value));
+    }
+    out = value.get<std::string>();
+  }
+}
+
+void readWhole(const json &parent, const char *key, const std::string &where,
+               std::int64_t &out, std::int64_t min, std::int64_t max) {
+  if (parent.contains(key)) {
+    const json &value = parent.at(key);
+    if (!value.is_number_integer()) {
+      fail(where + "/" + key,
+           "expected a whole number, got " + describe(value));
+    }
+    const std::int64_t result = value.get<std::int64_t>();
+    if (result < min || result > max) {
+      fail(where + "/" + key, "must be between " + std::to_string(min) +
+                                  " and " + std::to_string(max) + ", got " +
+                                  std::to_string(result));
+    }
+    out = result;
+  }
+}
+
+const json &arrayAt(const json &parent, const char *key,
+                    const std::string &where) {
+  const json &value = parent.at(key);
+  if (!value.is_array()) {
+    fail(where + "/" + key, "expected a list [ ... ], got " + describe(value));
+  }
+  return value;
+}
+
+glm::vec3 degreesToRadians(const glm::vec3 &degrees) {
+  return degrees * (glm::pi<float>() / 180.0F);
+}
+
+constexpr float kMinSize = 0.01F; // 1 cm: anything smaller is a mistake
+
+ArenaSpec readArena(const json &node, const std::string &where) {
+  checkObject(node, where, {"width", "depth", "wall_height", "wall_thickness"});
+  ArenaSpec arena;
+  read(node, "width", where, arena.width, 1.0F, 1000.0F);
+  read(node, "depth", where, arena.depth, 1.0F, 1000.0F);
+  read(node, "wall_height", where, arena.wallHeight, kMinSize, 100.0F);
+  read(node, "wall_thickness", where, arena.wallThickness, kMinSize, 10.0F);
+  return arena;
+}
+
+PusherSpec readPusher(const json &node, const std::string &where) {
+  checkObject(node, where,
+              {"position", "width", "height", "thickness", "max_speed"});
+  PusherSpec pusher;
+  read(node, "position", where, pusher.position);
+  read(node, "width", where, pusher.width, kMinSize, 100.0F);
+  read(node, "height", where, pusher.height, kMinSize, 100.0F);
+  read(node, "thickness", where, pusher.thickness, kMinSize, 100.0F);
+  read(node, "max_speed", where, pusher.maxSpeed, 0.0F, 100.0F);
+  return pusher;
+}
+
+Shape readShape(const json &node, const std::string &where) {
+  std::string name;
+  read(node, "shape", where, name);
+  if (name == "box") {
+    return Shape::Box;
+  }
+  if (name == "cylinder") {
+    return Shape::Cylinder;
+  }
+  fail(where + "/shape",
+       "expected \"box\" or \"cylinder\", got \"" + name + "\"");
+}
+
+ObjectSpec readObject(const json &node, const std::string &where) {
+  checkObject(node, where,
+              {"shape", "position", "rotation_degrees", "size", "mass",
+               "friction", "restitution", "static", "color"});
+  if (!node.contains("shape") || !node.contains("position") ||
+      !node.contains("size")) {
+    fail(where, "every object needs \"shape\", \"position\" and \"size\"");
+  }
+  ObjectSpec object;
+  object.shape = readShape(node, where);
+  read(node, "position", where, object.position);
+  glm::vec3 degrees{0.0F, 0.0F, 0.0F};
+  read(node, "rotation_degrees", where, degrees, -360.0F, 360.0F);
+  object.rotationRadians = degreesToRadians(degrees);
+  read(node, "size", where, object.size, kMinSize, 100.0F);
+  read(node, "mass", where, object.mass, 0.001F, 1.0e6F);
+  read(node, "friction", where, object.friction, 0.0F, 2.0F);
+  read(node, "restitution", where, object.restitution, 0.0F, 1.0F);
+  read(node, "static", where, object.isStatic);
+  if (node.contains("color")) {
+    object.color = vector<3>(node.at("color"), where + "/color", 0.0F, 1.0F);
+  }
+  return object;
+}
+
+GenerationRule readRule(const json &node, const std::string &where) {
+  checkObject(node, where, {"kind", "count", "area"});
+  GenerationRule rule;
+  read(node, "kind", where, rule.kind);
+  const std::initializer_list<std::string_view> kinds = {
+      "box", "plank", "pipe", "rubble", "crate", "barrier"};
+  bool known = false;
+  for (const std::string_view kind : kinds) {
+    known = known || rule.kind == kind;
+  }
+  if (!known) {
+    fail(where + "/kind", "expected one of box, plank, pipe, rubble, crate, "
+                          "barrier, got \"" +
+                              rule.kind + "\"");
+  }
+  std::int64_t count = 0;
+  readWhole(node, "count", where, count, 1, 10000);
+  rule.count = static_cast<int>(count);
+  if (!node.contains("area")) {
+    fail(where, "a generation rule needs an \"area\"");
+  }
+  const json &area = node.at("area");
+  checkObject(area, where + "/area", {"min", "max"});
+  read(area, "min", where + "/area", rule.areaMin);
+  read(area, "max", where + "/area", rule.areaMax);
+  if (rule.areaMin.x >= rule.areaMax.x || rule.areaMin.y >= rule.areaMax.y) {
+    fail(where + "/area", "min must be below max on both axes");
+  }
+  return rule;
+}
+
+CameraSpec readCamera(const json &node, const std::string &where) {
+  checkObject(node, where,
+              {"name", "target", "yaw_degrees", "pitch_degrees", "distance"});
+  CameraSpec camera;
+  read(node, "name", where, camera.name);
+  read(node, "target", where, camera.target);
+  float yaw = 0.0F;
+  float pitch = 30.0F;
+  read(node, "yaw_degrees", where, yaw, -360.0F, 360.0F);
+  read(node, "pitch_degrees", where, pitch, -89.0F, 89.0F);
+  camera.yawRadians = yaw * (glm::pi<float>() / 180.0F);
+  camera.pitchRadians = pitch * (glm::pi<float>() / 180.0F);
+  read(node, "distance", where, camera.distance, 0.5F, 50.0F);
+  return camera;
+}
+
+Scenario readScenario(const json &root) {
+  checkObject(root, "",
+              {"name", "seed", "steps_per_second", "gravity", "damping",
+               "cell_size", "arena", "pusher", "objects", "generate", "cameras",
+               "outputs"});
+  Scenario scenario;
+  if (!root.contains("name")) {
+    fail("/", "a scenario needs a \"name\"");
+  }
+  read(root, "name", "", scenario.name);
+
+  std::int64_t seed = 0;
+  readWhole(root, "seed", "", seed, 0,
+            std::numeric_limits<std::int64_t>::max());
+  scenario.seed = static_cast<std::uint64_t>(seed);
+  std::int64_t rate = scenario.stepsPerSecond;
+  readWhole(root, "steps_per_second", "", rate, 10, 10000);
+  scenario.stepsPerSecond = static_cast<int>(rate);
+
+  read(root, "gravity", "", scenario.gravity);
+  if (root.contains("damping")) {
+    const json &damping = root.at("damping");
+    checkObject(damping, "/damping", {"linear", "angular"});
+    read(damping, "linear", "/damping", scenario.linearDamping, 0.0F, 1.0F);
+    read(damping, "angular", "/damping", scenario.angularDamping, 0.0F, 1.0F);
+  }
+  read(root, "cell_size", "", scenario.cellSize, 0.05F, 100.0F);
+
+  if (root.contains("arena")) {
+    scenario.arena = readArena(root.at("arena"), "/arena");
+  }
+  if (root.contains("pusher")) {
+    scenario.pusher = readPusher(root.at("pusher"), "/pusher");
+  }
+  if (root.contains("objects")) {
+    const json &list = arrayAt(root, "objects", "");
+    for (std::size_t i = 0; i < list.size(); ++i) {
+      scenario.objects.push_back(
+          readObject(list[i], "/objects/" + std::to_string(i)));
+    }
+  }
+  if (root.contains("generate")) {
+    const json &list = arrayAt(root, "generate", "");
+    for (std::size_t i = 0; i < list.size(); ++i) {
+      scenario.generate.push_back(
+          readRule(list[i], "/generate/" + std::to_string(i)));
+    }
+  }
+  if (root.contains("cameras")) {
+    const json &list = arrayAt(root, "cameras", "");
+    for (std::size_t i = 0; i < list.size(); ++i) {
+      scenario.cameras.push_back(
+          readCamera(list[i], "/cameras/" + std::to_string(i)));
+    }
+  }
+  if (root.contains("outputs")) {
+    const json &outputs = root.at("outputs");
+    checkObject(outputs, "/outputs", {"directory"});
+    read(outputs, "directory", "/outputs", scenario.outputDirectory);
+  }
+  return scenario;
+}
+
+} // namespace
+
+Scenario parseScenario(std::string_view text, std::string_view sourceName) {
+  const std::string source(sourceName);
+  json root;
+  try {
+    // Comments (// and /* */) are allowed, so files can explain themselves.
+    root = json::parse(text, nullptr, true, true);
+  } catch (const json::parse_error &error) {
+    // nlohmann's message starts with "[json.exception.parse_error.101] ";
+    // the rest says where and what.
+    const std::string message = error.what();
+    const std::size_t start = message.find("] ");
+    throw ScenarioError(
+        source + ": not valid JSON: " +
+        message.substr(start == std::string::npos ? 0 : start + 2));
+  }
+  try {
+    return readScenario(root);
+  } catch (const ScenarioError &error) {
+    throw ScenarioError(source + ": " + error.what());
+  }
+}
+
+Scenario loadScenario(const std::filesystem::path &path) {
+  std::ifstream file(path);
+  if (!file) {
+    throw ScenarioError(path.string() + ": can't open the file");
+  }
+  std::ostringstream text;
+  text << file.rdbuf();
+  return parseScenario(text.str(), path.string());
+}
+
+} // namespace rubblesim

@@ -127,6 +127,16 @@ set(DOCTEST_WITH_MAIN_IN_STATIC_LIB OFF CACHE BOOL "" FORCE)
 set(DOCTEST_NO_INSTALL ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(doctest)
 
+# nlohmann/json: reads scenario files. Header-only; the release archive holds
+# just what is needed.
+FetchContent_Declare(
+    json
+    URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz
+    URL_HASH SHA256=d6c65aca6b1ed68e7a182f4757257b107ae403032760ed6ef121c9d55e81757d
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+)
+FetchContent_MakeAvailable(json)
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -144,6 +154,8 @@ add_library(rubblesim_core STATIC
     src/sim/Object.cpp
     src/sim/PauseControl.cpp
     src/sim/Pusher.cpp
+    src/sim/Scenario.cpp
+    src/sim/SceneBuilder.cpp
     src/sim/Transform.cpp
     src/sim/World.cpp
 )
@@ -158,6 +170,9 @@ target_include_directories(rubblesim_core
 target_link_libraries(rubblesim_core
     PUBLIC
         glm::glm
+    # PRIVATE: only Scenario.cpp uses it; no core header includes it.
+    PRIVATE
+        nlohmann_json::nlohmann_json
 )
 
 # Pass the version from project() into the code as a string literal.

@@ -4,8 +4,8 @@
 
 namespace rubblesim {
 
-DemoScene makeDemoScene() {
-  DemoScene scene;
+Scene makeDemoScene() {
+  Scene scene;
   const auto add = [&scene](Shape shape, const Transform &transform,
                             const glm::vec3 &color, bool isStatic,
                             const glm::vec3 &velocity = {0.0F, 0.0F, 0.0F}) {

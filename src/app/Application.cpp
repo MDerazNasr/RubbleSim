@@ -28,6 +28,25 @@ void Application::setView(float yawRadians, float pitchRadians,
   camera.distance = distance;
 }
 
+bool Application::loadScenario(const std::filesystem::path &path) {
+  try {
+    const Scenario scenario = rubblesim::loadScenario(path);
+    scene = buildScene(scenario);
+    clock = FixedStepClock(scene.world.timestepSeconds());
+    if (!scenario.cameras.empty()) {
+      const CameraSpec &start = scenario.cameras.front();
+      camera.target = start.target;
+      setView(start.yawRadians, start.pitchRadians, start.distance);
+    }
+    std::cout << "Loaded scenario \"" << scenario.name << "\" ("
+              << scene.world.objects().size() << " objects)\n";
+    return true;
+  } catch (const ScenarioError &error) {
+    std::cerr << error.what() << "\n";
+    return false;
+  }
+}
+
 int Application::run() {
   if (!startup(true)) {
     return 1;

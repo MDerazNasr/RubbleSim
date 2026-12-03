@@ -38,6 +38,10 @@ public:
   // Where the camera starts, around its usual target.
   void setView(float yawRadians, float pitchRadians, float distance);
 
+  // Replaces the demo scene with a scenario file's, and starts at its first
+  // camera. Prints the problem and returns false if the file has an error.
+  bool loadScenario(const std::filesystem::path &path);
+
   // Draws one frame without showing a window, saves it as a PPM image and
   // returns the exit code (0 on success). For checking rendering automatically.
   // ticks: how many simulation steps to run before drawing.
@@ -72,7 +76,7 @@ private:
   // OpenGL context is destroyed.
   std::optional<Renderer> renderer;
   // The simulation and how to colour it.
-  DemoScene scene;
+  Scene scene;
   // Decides how many simulation steps each frame runs.
   FixedStepClock clock;
   // Space pauses and resumes; N runs one tick while paused.

@@ -1,0 +1,78 @@
+#include "rubblesim/sim/SceneBuilder.h"
+
+namespace rubblesim {
+
+namespace {
+
+const glm::vec3 kFloorColor{0.16F, 0.18F, 0.20F};
+const glm::vec3 kWallColor{0.34F, 0.36F, 0.40F};
+const glm::vec3 kBoxColor{0.85F, 0.45F, 0.20F};
+const glm::vec3 kCylinderColor{0.55F, 0.60F, 0.62F};
+const glm::vec3 kPusherColor{0.95F, 0.75F, 0.15F};
+
+void addStaticBox(Scene &scene, const glm::vec3 &position,
+                  const glm::vec3 &size, const glm::vec3 &color) {
+  Object object;
+  object.transform.position = position;
+  object.transform.scale = size;
+  object.isStatic = true;
+  scene.world.addObject(object);
+  scene.colors.push_back(color);
+}
+
+} // namespace
+
+Scene buildScene(const Scenario &scenario) {
+  Scene scene{World(1.0F / static_cast<float>(scenario.stepsPerSecond)), {}};
+  const ArenaSpec &arena = scenario.arena;
+  const float halfWidth = arena.width / 2.0F;
+  const float halfDepth = arena.depth / 2.0F;
+  const float thickness = arena.wallThickness;
+  const float wallY = arena.wallHeight / 2.0F;
+  // Walls stand 1 cm outside the area so the floor grid's edge lines don't
+  // flicker against them; the floor reaches under them. Its top is 1 cm below
+  // the grid at y = 0.
+  const float wallX = halfWidth + 0.01F + thickness / 2.0F;
+  const float wallZ = halfDepth + 0.01F + thickness / 2.0F;
+
+  addStaticBox(
+      scene, {0.0F, -0.06F, 0.0F},
+      {arena.width + 2.0F * thickness, 0.1F, arena.depth + 2.0F * thickness},
+      kFloorColor);
+  const glm::vec3 alongX{arena.width + 2.0F * thickness + 0.02F,
+                         arena.wallHeight, thickness};
+  const glm::vec3 alongZ{thickness, arena.wallHeight, arena.depth + 0.02F};
+  addStaticBox(scene, {0.0F, wallY, -wallZ}, alongX, kWallColor);
+  addStaticBox(scene, {0.0F, wallY, wallZ}, alongX, kWallColor);
+  addStaticBox(scene, {-wallX, wallY, 0.0F}, alongZ, kWallColor);
+  addStaticBox(scene, {wallX, wallY, 0.0F}, alongZ, kWallColor);
+
+  for (const ObjectSpec &spec : scenario.objects) {
+    Object object;
+    object.shape = spec.shape;
+    object.transform = {spec.position, spec.rotationRadians, spec.size};
+    object.mass = spec.mass;
+    object.friction = spec.friction;
+    object.restitution = spec.restitution;
+    object.isStatic = spec.isStatic;
+    scene.world.addObject(object);
+    const glm::vec3 fallback = spec.isStatic              ? kWallColor
+                               : spec.shape == Shape::Box ? kBoxColor
+                                                          : kCylinderColor;
+    scene.colors.push_back(spec.color.value_or(fallback));
+  }
+
+  if (scenario.pusher) {
+    const PusherSpec &spec = *scenario.pusher;
+    Object blade;
+    blade.transform.position = {spec.position.x, spec.height / 2.0F,
+                                spec.position.y};
+    blade.transform.scale = {spec.width, spec.height, spec.thickness};
+    const std::uint32_t id = scene.world.addObject(blade);
+    scene.colors.push_back(kPusherColor);
+    scene.world.setPusher(id, spec.maxSpeed);
+  }
+  return scene;
+}
+
+} // namespace rubblesim
