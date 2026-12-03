@@ -7,10 +7,12 @@ add_executable(rubblesim_tests
     rendering/test_primitive_factory.cpp
     sim/test_fixed_step_clock.cpp
     sim/test_frame_snapshot.cpp
+    sim/test_generator.cpp
     sim/test_input_source.cpp
     sim/test_object.cpp
     sim/test_pause_control.cpp
     sim/test_pusher.cpp
+    sim/test_random.cpp
     sim/test_scenario.cpp
     sim/test_transform.cpp
     sim/test_world.cpp

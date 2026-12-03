@@ -38,6 +38,9 @@ bool Application::loadScenario(const std::filesystem::path &path) {
       camera.target = start.target;
       setView(start.yawRadians, start.pitchRadians, start.distance);
     }
+    for (const std::string &warning : scene.warnings) {
+      std::cerr << path.string() << ": warning: " << warning << "\n";
+    }
     std::cout << "Loaded scenario \"" << scenario.name << "\" ("
               << scene.world.objects().size() << " objects)\n";
     return true;

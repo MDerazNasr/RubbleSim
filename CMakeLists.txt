@@ -150,10 +150,12 @@ add_library(rubblesim_core STATIC
     src/rendering/OrbitCamera.cpp
     src/rendering/PrimitiveFactory.cpp
     src/sim/FixedStepClock.cpp
+    src/sim/Generator.cpp
     src/sim/InputSource.cpp
     src/sim/Object.cpp
     src/sim/PauseControl.cpp
     src/sim/Pusher.cpp
+    src/sim/Random.cpp
     src/sim/Scenario.cpp
     src/sim/SceneBuilder.cpp
     src/sim/Transform.cpp

@@ -1,5 +1,7 @@
 #include "rubblesim/sim/SceneBuilder.h"
 
+#include "rubblesim/sim/Generator.h"
+
 namespace rubblesim {
 
 namespace {
@@ -23,7 +25,8 @@ void addStaticBox(Scene &scene, const glm::vec3 &position,
 } // namespace
 
 Scene buildScene(const Scenario &scenario) {
-  Scene scene{World(1.0F / static_cast<float>(scenario.stepsPerSecond)), {}};
+  Scene scene{
+      World(1.0F / static_cast<float>(scenario.stepsPerSecond)), {}, {}};
   const ArenaSpec &arena = scenario.arena;
   const float halfWidth = arena.width / 2.0F;
   const float halfDepth = arena.depth / 2.0F;
@@ -47,7 +50,33 @@ Scene buildScene(const Scenario &scenario) {
   addStaticBox(scene, {-wallX, wallY, 0.0F}, alongZ, kWallColor);
   addStaticBox(scene, {wallX, wallY, 0.0F}, alongZ, kWallColor);
 
+  // Generated objects keep clear of the listed ones and of the pusher's
+  // starting spot.
+  std::vector<Footprint> occupied;
   for (const ObjectSpec &spec : scenario.objects) {
+    occupied.push_back(
+        footprintOf(spec.position, spec.rotationRadians, spec.size));
+  }
+  if (scenario.pusher) {
+    const PusherSpec &pusher = *scenario.pusher;
+    occupied.push_back(footprintOf(
+        {pusher.position.x, 0.0F, pusher.position.y}, {0.0F, 0.0F, 0.0F},
+        {pusher.width, pusher.height, pusher.thickness}));
+  }
+  std::vector<ObjectSpec> objects = scenario.objects;
+  Random random(scenario.seed);
+  for (const GenerationRule &rule : scenario.generate) {
+    const std::vector<ObjectSpec> placed =
+        generateObjects(rule, random, occupied);
+    objects.insert(objects.end(), placed.begin(), placed.end());
+    if (static_cast<int>(placed.size()) < rule.count) {
+      scene.warnings.push_back("placed " + std::to_string(placed.size()) +
+                               " of " + std::to_string(rule.count) + " " +
+                               rule.kind + ": no room left in the area");
+    }
+  }
+
+  for (const ObjectSpec &spec : objects) {
     Object object;
     object.shape = spec.shape;
     object.transform = {spec.position, spec.rotationRadians, spec.size};

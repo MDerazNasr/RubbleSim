@@ -108,12 +108,17 @@ TEST_CASE("The blocked doorway scenario loads and builds") {
   CHECK(scenario.name == "Blocked doorway");
   CHECK(scenario.seed == 42);
   REQUIRE(scenario.pusher.has_value());
-  CHECK(scenario.generate.size() == 1);
+  CHECK(scenario.generate.size() == 3);
   CHECK(scenario.cameras.size() == 2);
 
   const rubblesim::Scene scene = rubblesim::buildScene(scenario);
-  // Floor and 4 walls, the listed objects, then the pusher.
-  const std::size_t expected = 5 + scenario.objects.size() + 1;
+  CHECK(scene.warnings.empty()); // every generated object found room
+  // Floor and 4 walls, the listed objects, the generated ones, then the pusher.
+  std::size_t generated = 0;
+  for (const rubblesim::GenerationRule &rule : scenario.generate) {
+    generated += static_cast<std::size_t>(rule.count);
+  }
+  const std::size_t expected = 5 + scenario.objects.size() + generated + 1;
   CHECK(scene.world.objects().size() == expected);
   CHECK(scene.colors.size() == expected);
   REQUIRE(scene.world.pusher().has_value());

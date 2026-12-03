@@ -5,6 +5,7 @@
 
 #include <glm/vec3.hpp>
 
+#include <string>
 #include <vector>
 
 namespace rubblesim {
@@ -14,10 +15,13 @@ namespace rubblesim {
 struct Scene {
   World world;
   std::vector<glm::vec3> colors;
+  // Problems worth telling the user, such as rubble that found no room.
+  std::vector<std::string> warnings;
 };
 
 // Builds the world a scenario describes: floor, four walls, the listed objects,
-// then the pusher. Generation rules are added in P2.9.
+// the generated objects (placed from the seed), then the pusher. The same
+// scenario always builds the same world.
 Scene buildScene(const Scenario &scenario);
 
 } // namespace rubblesim
