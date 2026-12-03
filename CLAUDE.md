@@ -41,7 +41,8 @@ is done we will start studying for interview prep."
   `scripts/screenshot.sh <task id>-<name>` saved in `docs/study/demos/`. The
   dashboard shows the newest entry at the top. For things you can't see (maths,
   tests), show a small real example or test output instead. For things that
-  move, give the command to try live; don't open the window unasked.
+  move, also record a short GIF with `scripts/clip.sh <task id>-<name>` (keep it
+  well under 1 MB) and give the command to try live; don't open the window unasked.
 - **The message to the learner** is brief plain English: what was added and why
   it matters, the demo, what passed or went wrong, what is next. No jargon.
 - Ask only when a decision is genuinely the learner's; otherwise pick the

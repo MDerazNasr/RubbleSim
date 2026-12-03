@@ -38,5 +38,6 @@ There is also a blue plank: it is the same cube shape, stretched and tilted.
 
 **Try it:** `./build/rubblesim`, then drag to circle round and see the shaded sides.
 
+![Clip: circling the scene (open it from Artifacts if it doesn't move here)](demos/P1.8-lighting.gif)
 ![With the light: every face has its own shade](demos/P1.8-lighting.png)
 ![Without the directional light: the shapes turn into flat blobs](demos/P1.8-ambient-only.png)
