@@ -211,3 +211,14 @@ records the reasoning in a form you can say out loud.
   (never fails but looks regular).
 - **Why:** a seed must mean the same scene on every machine. SplitMix64 is tiny,
   fast and has published reference values to test against.
+
+## D22. Dear ImGui for the control panel (P2.10)
+
+- **Chose:** Dear ImGui with its GLFW and OpenGL 3 backends, built from source
+  as a static library; default dark style for now (restyling can wait for the
+  visual checkpoint after Phase 3).
+- **Alternatives:** Qt (heavy, retained mode, takes over the main loop);
+  nanogui or a hand-made overlay; text in the window title only.
+- **Why:** the standard debug UI in engines and robotics tools, tiny to add,
+  works with our existing loop and OpenGL context, and well known to
+  interviewers. The panel reports actions; the app applies them.

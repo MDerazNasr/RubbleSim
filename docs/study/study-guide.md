@@ -50,7 +50,7 @@ dig into), **L2** for the rest.
 | --- | --- | --- | --- |
 | 0 Foundation | P0.1–P0.8 | [phase-0.md](quizzes/phase-0.md) | [build-systems](concepts/build-systems.md) |
 | 1 3D scene | P1.1–P1.11 | [phase-1.md](quizzes/phase-1.md) | [transforms-and-matrices](concepts/transforms-and-matrices.md), [camera-and-projection](concepts/camera-and-projection.md), [lighting](concepts/lighting.md) |
-| 2 World and pusher (in progress) | P2.1–P2.9 | [phase-2.md](quizzes/phase-2.md) | [simulation-loop](concepts/simulation-loop.md), [randomness-and-seeds](concepts/randomness-and-seeds.md) |
+| 2 World and pusher (in progress) | P2.1–P2.10 | [phase-2.md](quizzes/phase-2.md) | [simulation-loop](concepts/simulation-loop.md), [randomness-and-seeds](concepts/randomness-and-seeds.md) |
 
 **Note on Phase 0:** P0.1 and P0.2 lessons were written for the old workflow,
 where you typed the code yourself; read them as explanations of what's in

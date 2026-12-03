@@ -264,3 +264,20 @@ configs/blocked_doorway.json: warning: placed 11 of 12 rubble: no room left in t
 ```
 
 Try it live: `./build/rubblesim --scenario configs/blocked_doorway.json`
+
+## P2.10 Control panel
+
+There's now a small panel in the top-left of the window. It shows the scene's
+name, the tick, the simulated time, how many objects there are and the frame
+rate. Buttons pause, step and reset the scene (reset rebuilds it exactly as it
+started), and camera buttons jump to the views saved in the scene file, plus a
+view from straight above. A reminder of the keys sits at the bottom.
+
+![The control panel over the blocked doorway](demos/P2.10-panel.png)
+![The panel counting ticks while the pusher drives](demos/P2.10-panel-running.gif)
+
+(In these pictures the frame rate is a placeholder, about 118, because no real
+frames ran; live it shows your screen's real rate.)
+
+Try it live: `./build/rubblesim --scenario configs/blocked_doorway.json`, then
+click the buttons. **R** also resets.

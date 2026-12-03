@@ -102,7 +102,8 @@
       "label": "Debug UI",
       "paths": [
         "src/ui/**",
-        "include/rubblesim/ui/**"
+        "include/rubblesim/ui/**",
+        "**/ControlPanel.*"
       ]
     }
   ],

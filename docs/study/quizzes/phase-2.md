@@ -11,7 +11,8 @@ Lessons: [P2.1](../lessons/P2.1-object-state.md) ·
 [P2.6](../lessons/P2.6-robot-pusher.md) ·
 [P2.7](../lessons/P2.7-frame-snapshot.md) ·
 [P2.8](../lessons/P2.8-scenario-loader.md) ·
-[P2.9](../lessons/P2.9-seeded-generation.md) · Concept notes:
+[P2.9](../lessons/P2.9-seeded-generation.md) ·
+[P2.10](../lessons/P2.10-imgui-panel.md) · Concept notes:
 [simulation-loop.md](../concepts/simulation-loop.md),
 [randomness-and-seeds.md](../concepts/randomness-and-seeds.md)
 
@@ -445,5 +446,50 @@ You:
 > Rules share one generator and one occupied list. Earlier rules take space
 > first (big pieces should go first), and changing the order changes every later
 > random draw and the layout.
+
+You:
+
+## P2.10 ImGui panel
+
+**Q2.10a** *Interview:* What is the difference between immediate-mode and
+retained-mode GUIs?
+
+> Retained mode keeps widget objects between frames and sends events to
+> callbacks (Qt, the web). Immediate mode describes the whole UI every frame
+> with function calls that draw and return what was clicked (Dear ImGui): no
+> widget state to sync, ideal for debug and tool UIs.
+
+You:
+
+**Q2.10b** Why does `drawControlPanel` return `PanelActions` instead of changing
+the world?
+
+> Separation: the panel only shows information and reports clicks; the app
+> applies them through the same paths as the keys (PauseControl, resetScene).
+> The panel can't break the simulation, and buttons and keys behave the same.
+
+You:
+
+**Q2.10c** How does the app stop a click on the panel from also orbiting the
+camera?
+
+> ImGui sets WantCaptureMouse when the mouse is over its windows; updateCamera
+> ignores the mouse then.
+
+You:
+
+**Q2.10d** How does Reset work, and why is it so simple?
+
+> It rebuilds the scene from the scenario (or the demo scene), back to tick 0.
+> Scenes are data plus a seed, so rebuilding always gives the same starting
+> world.
+
+You:
+
+**Q2.10e** Why add ImGui's include directories as SYSTEM?
+
+> Compilers don't report warnings from system headers, so warnings inside
+> ImGui's headers don't mix with ours and our zero-warning rule still means
+> something.
 
 You:
