@@ -201,7 +201,7 @@ Goal: drive a pusher around a scene loaded from a file. Concepts: fixed-step loo
 - [x] **P2.5 Input commands** — `InputCommand` struct and an input-source interface for keyboard and script.
 - [x] **P2.6 Robot pusher** — kinematic blade driven by commands, with a capped speed.
 - [x] **P2.7 Frame snapshot** — renderer reads a read-only view of the world.
-- [ ] **P2.8 Scenario loader** — JSON with name, seed, timestep, arena, pusher, objects or generation rules, gravity, damping, cell size, cameras, outputs; report errors clearly. Add a first `configs/blocked_doorway.json`.
+- [x] **P2.8 Scenario loader** — JSON with name, seed, timestep, arena, pusher, objects or generation rules, gravity, damping, cell size, cameras, outputs; report errors clearly. Add a first `configs/blocked_doorway.json`.
 - [ ] **P2.9 Seeded generation** — place boxes, planks, pipes, rubble, crates and barriers from the seed.
 - [ ] **P2.10 ImGui panel** — tick, object count, FPS, pause, step, reset and camera presets.
 - [ ] **P2.11 Command line** — `--scenario`, `--seed`, `--ticks`, `--headless`.

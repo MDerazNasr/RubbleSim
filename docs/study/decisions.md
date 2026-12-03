@@ -190,3 +190,14 @@ records the reasoning in a form you can say out loud.
 - **Why:** read-only by type and free. Simulation and rendering run one after
   the other on one thread, so a copy buys nothing yet; if they are ever split
   across threads, only this struct changes.
+
+## D20. Scenarios in JSON, read with nlohmann/json, strict validation (P2.8)
+
+- **Chose:** JSON files (comments allowed) parsed with nlohmann/json into a plain
+  `Scenario` struct, then built into a world. Unknown keys, wrong types and out
+  of range values are errors naming the JSON pointer.
+- **Alternatives:** YAML or TOML (friendlier to write, but heavier or less
+  common in C++); a hand-written parser; ignoring unknown keys.
+- **Why:** JSON is the most widely known format and nlohmann/json the most
+  common C++ library for it (header-only, easy to fetch). Strictness catches
+  typos at load time. Angles are degrees in files, radians inside.

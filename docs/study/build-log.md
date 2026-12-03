@@ -218,3 +218,26 @@ error: cannot assign to return value because function 'operator[]' returns a con
 ```
 
 Try it live: `./build/rubblesim` and watch the window title.
+
+## P2.8 Scenario loader
+
+Scenes now come from settings files instead of being written into the program.
+The first real one is a **blocked doorway**: a wall splits the arena in two, and
+the only way through is filled with rubble (crates, a plank, a pipe, a drum).
+The yellow pusher waits in front. Changing a scene now means editing a text
+file, with no rebuilding.
+
+![The blocked doorway](demos/P2.8-doorway.png)
+![Close up on the rubble](demos/P2.8-doorway-close.png)
+![Around the doorway](demos/P2.8-doorway-orbit.gif)
+
+If a file has a mistake, it says exactly what and where instead of starting:
+
+```text
+bad.json: /objects/0/size: expected 3 numbers [..], got array [1,1]
+bad2.json: /gravty: unknown setting (allowed: name, seed, steps_per_second, ...)
+bad3.json: not valid JSON: parse error at line 4, column 1: ...
+```
+
+Try it live: `./build/rubblesim --scenario configs/blocked_doorway.json`, then
+drive with W A S D (it still passes through the rubble until Phase 3).

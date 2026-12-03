@@ -9,7 +9,8 @@ Lessons: [P2.1](../lessons/P2.1-object-state.md) ·
 [P2.4](../lessons/P2.4-pause-and-step.md) ·
 [P2.5](../lessons/P2.5-input-commands.md) ·
 [P2.6](../lessons/P2.6-robot-pusher.md) ·
-[P2.7](../lessons/P2.7-frame-snapshot.md) · Concept note:
+[P2.7](../lessons/P2.7-frame-snapshot.md) ·
+[P2.8](../lessons/P2.8-scenario-loader.md) · Concept note:
 [simulation-loop.md](../concepts/simulation-loop.md)
 
 ## P2.1 Object state
@@ -338,5 +339,57 @@ You:
 
 > The picture after 300 ticks of the demo drive was compared before and after
 > the change: every pixel identical.
+
+You:
+
+## P2.8 Scenario loader
+
+**Q2.8a** *Interview:* Why load scenes from data files instead of code?
+
+> No recompiling to change a scene; non-programmers can edit them; one binary
+> runs many experiments; tests and benchmarks name a file; files can be
+> versioned and shared. It is how engines handle levels and how robotics
+> simulators handle worlds.
+
+You:
+
+**Q2.8b** Why are unknown keys errors instead of being ignored?
+
+> A typo such as "gravty" would otherwise be silently ignored and the default
+> used, so the run would quietly differ from what was intended. Rejecting it
+> with the allowed list makes the mistake obvious.
+
+You:
+
+**Q2.8c** What makes a good error message for a config file?
+
+> Which file, where in it (line and column, or a path such as /objects/1/size),
+> what was expected and what was found. Then the user can fix it without reading
+> code.
+
+You:
+
+**Q2.8d** Why separate `parseScenario` from `buildScene`?
+
+> Parsing turns text into a plain struct and can be tested from strings;
+> building turns the struct into a World. Steps in between (seeded generation,
+> command-line overrides) can change the struct without touching either.
+
+You:
+
+**Q2.8e** *Interview:* When are exceptions a good fit for error handling, and
+how are they used here?
+
+> When errors are rare and detected far from where they can be handled. The
+> reader throws ScenarioError deep inside; parseScenario adds the file name; the
+> app catches it once, prints and exits. RAII means nothing needs manual cleanup
+> on the way out.
+
+You:
+
+**Q2.8f** Why is nlohmann/json linked PRIVATE to the core?
+
+> Only Scenario.cpp includes it and no core header exposes it, so code that uses
+> the core doesn't need its headers and isn't slowed by them.
 
 You:
