@@ -8,7 +8,8 @@ Lessons: [P1.1](../lessons/P1.1-shader-class.md) ·
 [P1.3](../lessons/P1.3-box-primitive.md) ·
 [P1.4](../lessons/P1.4-model-matrix.md) ·
 [P1.5](../lessons/P1.5-camera.md) ·
-[P1.6](../lessons/P1.6-draw-3d-cube.md) · Concept notes:
+[P1.6](../lessons/P1.6-draw-3d-cube.md) ·
+[P1.7](../lessons/P1.7-camera-controls.md) · Concept notes:
 [transforms-and-matrices.md](../concepts/transforms-and-matrices.md),
 [camera-and-projection.md](../concepts/camera-and-projection.md)
 
@@ -360,5 +361,53 @@ fixed it?
 
 > The test only checked that the program exited cleanly with no OpenGL error.
 > Checking the result itself (size, corners, centre pixel) fixed it.
+
+You:
+
+## P1.7 Camera controls
+
+**Q1.7a** How do yaw, pitch and distance become a camera position?
+
+> Position = target + distance · (cos p · sin y, sin p, cos p · cos y):
+> spherical coordinates around the target.
+
+You:
+
+**Q1.7b** Why is pitch limited to 89°?
+
+> At 90° the view direction is parallel to the up vector, so `lookAt`'s cross
+> product is zero and the view is undefined. Past it, the picture would flip.
+
+You:
+
+**Q1.7c** *Interview:* How do you make panning follow the cursor exactly at any
+zoom?
+
+> Convert screen units to metres at the target's depth: 2 · distance · tan(fov /
+> 2) / window height. Then move the target along the camera's right and up
+> directions by that amount, in the opposite direction to the drag.
+
+You:
+
+**Q1.7d** Why multiply the distance when zooming instead of subtracting?
+
+> Each step changes the view by the same percentage, so it feels even at any
+> distance, never reaches zero, and zooming in then out returns to the start.
+
+You:
+
+**Q1.7e** *Interview:* How do you call a C++ object's method from a C callback?
+
+> Pass a plain function (or a lambda without captures) and get the object
+> through a user-data pointer, here GLFW's window user pointer. The object must
+> not move or be destroyed while the callback can run.
+
+You:
+
+**Q1.7f** Why is scrolling handled by a callback but the mouse buttons by
+polling?
+
+> A button has a current state to ask for. Scrolling is only reported as events,
+> so they must be collected as they arrive.
 
 You:

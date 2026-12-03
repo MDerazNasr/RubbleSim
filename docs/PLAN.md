@@ -182,7 +182,7 @@ Goal: look around a 3D arena. Concepts: model/view/projection matrices, depth te
 - [x] **P1.4 Model matrix** — [core] build it from `Transform`; unit test translation, rotation and scale order.
 - [x] **P1.5 Camera** — [core] view and perspective matrices; use framebuffer size for aspect ratio.
 - [x] **P1.6 Draw a 3D cube** — enable depth testing and clear the depth buffer (viewport resizing already works).
-- [ ] **P1.7 Camera controls** — orbit, pan and zoom with the mouse through `app/Input`.
+- [x] **P1.7 Camera controls** — orbit, pan and zoom with the mouse through `app/Input`.
 - [ ] **P1.8 Basic lighting** — one directional light plus ambient; per-object color uniform.
 - [ ] **P1.9 Floor grid** — draw grid lines at y = 0 with a separate line shader.
 - [ ] **P1.10 Cylinder primitive** — generate a capped cylinder for pipes.

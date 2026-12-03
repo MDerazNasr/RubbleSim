@@ -15,3 +15,17 @@ cube hides the back.
 
 ![The cube, seen from above and to the right](demos/P1.6-cube.png)
 ![The same cube with depth testing off: the far sides wrongly cover the near ones](demos/P1.6-depth-test-off.png)
+
+## P1.7 Camera controls
+
+You can now move around the scene with the mouse. Drag to circle the cube, drag
+with the right button to slide the view, and scroll to move closer or further
+away. The view stops before it flips over the top.
+
+**Try it:** `./build/rubblesim`. Left drag orbits, right drag (or Shift + left
+drag) pans, and scrolling zooms.
+
+Animation: [P1.7-orbit.gif](demos/P1.7-orbit.gif) circles the cube.
+
+![Circled round to another side of the cube](demos/P1.7-orbit.png)
+![Zoomed in close](demos/P1.7-zoom.png)

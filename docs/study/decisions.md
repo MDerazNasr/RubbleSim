@@ -89,3 +89,13 @@ records the reasoning in a form you can say out loud.
   machine. A few chosen pixels survive small driver differences that would break
   an exact image comparison. PPM needs no library. Cost: the test needs a GPU
   (label `gpu`), and its expected pixels change when the scene does.
+
+## D10. Orbit camera in the core, thin input layer in the app (P1.7)
+
+- **Chose:** `OrbitCamera` stores target, distance, yaw and pitch and takes mouse
+  movement as numbers; `app/Input` is the only class that asks GLFW for it.
+- **Alternatives:** a free-flying (first-person) camera; a quaternion trackball;
+  handling mouse callbacks directly in `Application`.
+- **Why:** orbiting suits inspecting one arena and keeps the horizon level. The
+  maths is unit tested without a window. Cost: it can't roll or look from exactly
+  overhead, which a top-down preset will need to handle another way.
