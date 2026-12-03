@@ -9,24 +9,34 @@
 
 ## Project status
 
-RubbleSim is **in development**. Phases 0 (foundation) and 1 (3D
-scene) of the [implementation plan](docs/PLAN.md) are built.
+RubbleSim is **in development**. Phases 0 (foundation), 1 (3D scene) and 2
+(world and pusher) of the [implementation plan](docs/PLAN.md) are built.
 
 Working today:
 
 - CMake build that fetches pinned dependencies (GLFW 3.4, GLAD 2.0.8, GLM 1.0.3,
-  doctest 2.5.3), defaults to Debug and builds our code with `-Wall -Wextra`
+  doctest 2.5.3, nlohmann/json 3.11.3, Dear ImGui 1.91.9), defaults to Debug
+  and builds our code with `-Wall -Wextra`
 - `rubblesim_core`, a static library with no window or OpenGL dependency, and
   the `rubblesim` app that links it
 - A lit 3D arena (OpenGL 3.3): floor, walls, boxes and cylinders, with a mouse
   camera (left drag orbits, right drag pans, scroll zooms)
-- `--screenshot file.ppm` draws one frame without showing a window
+- A deterministic world stepped at a fixed 120 ticks per second, with pause and
+  single step
+- Scenario files (JSON, strictly validated) with seeded rubble generation; the
+  first one is `configs/blocked_doorway.json`
+- A robot pusher driven by W A S D or by scripts
+- An ImGui control panel: tick, time, objects, FPS, pause, step, reset and
+  camera presets
+- Command line: `--scenario`, `--seed`, `--headless --ticks N`, and
+  `--screenshot file.ppm` to draw one frame without showing a window
+  (`./build/rubblesim --help` lists them all)
 - A doctest unit-test suite run through CTest
 - clang-format (LLVM style) and `scripts/build.sh`, which checks formatting,
   builds and runs the tests
 
-Not built yet: the simulation, collision, replay, profiling and
-exports. Everything below marked *planned* describes the target design. The
+Not built yet: collision and physics (the pusher passes through objects),
+replay, profiling and exports. Everything below marked *planned* describes the target design. The
 source of truth for the intended scope is
 [RubbleSim Project Scope.pdf](./RubbleSim%20Project%20Scope.pdf).
 
@@ -284,16 +294,17 @@ ctest --test-dir build --output-on-failure
 ./build/rubblesim
 ~~~
 
-Today this opens a window with a lit 3D arena and prints the version. The
-planned interface takes a scenario:
+Today this opens a window on the demo scene, with a control panel. To load a
+scenario instead:
 
 ~~~bash
 ./build/rubblesim --scenario configs/blocked_doorway.json
 ~~~
 
-The default interactive launch should open the main view with the debug panel
-available and preserve deterministic simulation ticks independently of render
-rate.
+Drive the pusher with W A S D, pause with Space, step with N and reset with R.
+Simulation ticks run at a fixed 120 per second whatever the frame rate. To run
+without a window: `./build/rubblesim --scenario configs/blocked_doorway.json
+--headless --ticks 600`.
 
 ### Run scenarios
 
@@ -303,7 +314,7 @@ rate.
 ./build/rubblesim --scenario configs/narrow_path.json
 ~~~
 
-Scenario files are planned, not currently included.
+`blocked_doorway.json` is included; the other two scenarios are planned.
 
 ### Run a benchmark
 

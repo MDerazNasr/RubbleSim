@@ -13,7 +13,8 @@ Lessons: [P2.1](../lessons/P2.1-object-state.md) ·
 [P2.8](../lessons/P2.8-scenario-loader.md) ·
 [P2.9](../lessons/P2.9-seeded-generation.md) ·
 [P2.10](../lessons/P2.10-imgui-panel.md) ·
-[P2.11](../lessons/P2.11-command-line.md) · Concept notes:
+[P2.11](../lessons/P2.11-command-line.md) ·
+[P2.12](../lessons/P2.12-phase-2-tests.md) · Concept notes:
 [simulation-loop.md](../concepts/simulation-loop.md),
 [randomness-and-seeds.md](../concepts/randomness-and-seeds.md)
 
@@ -536,5 +537,50 @@ You:
 > They measure different things: 600 ticks is always 5 simulated seconds, but
 > how long the computer took to compute them varies by machine and build. The
 > ratio is how many times faster than real time the simulation runs.
+
+You:
+
+## P2.12 Phase 2 tests
+
+**Q2.12a** *Interview:* Why can `sizeof` a struct be bigger than the sum of its
+members?
+
+> Alignment: each member sits at an offset that is a multiple of its alignment,
+> so the compiler inserts padding between members and at the end (the size is a
+> multiple of the largest alignment).
+
+You:
+
+**Q2.12b** *Interview:* Why is it dangerous to hash or memcmp a struct's raw
+bytes?
+
+> Padding bytes are never written by the constructor and hold leftover memory,
+> so two equal objects can differ byte for byte. Make padding explicit and zero
+> it (or hash member by member); floats also have two zeros (+0, -0) and NaNs to
+> think about.
+
+You:
+
+**Q2.12c** How does the padding test detect unset bytes?
+
+> It default-constructs one Object in memory filled with 0x00 and one in memory
+> filled with 0xFF. Members are set by the constructor; any byte that isn't
+> keeps 0x00 in one and 0xFF in the other, so the bytes differ.
+
+You:
+
+**Q2.12d** Why did the earlier same-seed tests pass despite the padding bug?
+
+> The leftover memory in the padding byte happened to be the same in both
+> builds. A test that passes by luck proves nothing; the integration tests built
+> worlds differently (copy vs rebuild) and exposed it.
+
+You:
+
+**Q2.12e** What does the frame-rate test prove, and why does it hold?
+
+> That 30, 60 and 144 Hz displays give byte-identical worlds after 300 ticks.
+> The world advances only in fixed ticks with one command per tick; frames only
+> decide how many ticks run at once.
 
 You:

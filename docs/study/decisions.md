@@ -222,3 +222,14 @@ records the reasoning in a form you can say out loud.
 - **Why:** the standard debug UI in engines and robotics tools, tiny to add,
   works with our existing loop and OpenGL context, and well known to
   interviewers. The panel reports actions; the app applies them.
+
+## D23. No hidden padding in `Object` (P2.12)
+
+- **Chose:** name the padding byte (`std::uint8_t reserved = 0`) and test that
+  every byte of a default `Object` is set.
+- **Alternatives:** reorder members (still leaves tail padding as the struct
+  grows); `#pragma pack` (unaligned, slower, not portable); compare and hash
+  member by member (correct but slower and easy to forget a field); zero the
+  memory before constructing (fragile: every creation path must remember).
+- **Why:** snapshots and hashes work on raw bytes (Phase 5), so every byte must
+  be defined. The test catches any future member that adds padding.

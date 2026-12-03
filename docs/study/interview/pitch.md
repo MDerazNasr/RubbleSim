@@ -3,7 +3,7 @@
 Rewritten with the learner at the end of each phase. Practise saying these out
 loud; an interviewer will interrupt, so each version should survive follow-ups.
 
-*Last updated: end of Phase 1. Draft by Claude; make it your own when you study.*
+*Last updated: end of Phase 2. Draft by Claude; make it your own when you study.*
 
 ## 30 seconds
 
@@ -11,27 +11,30 @@ RubbleSim is a real-time C++20 simulation of a robot pushing through rubble:
 boxes, planks and pipes that shift, jam and collapse. I'm building the systems
 around the physics, not just the physics: collision detection with a spatial
 hash, contact visualization, deterministic replay, profiling and export of
-robot-style sensor maps. Right now the 3D side works: a lit arena with an
-orbit camera, drawn by a renderer that is separate from the simulation.
+robot-style sensor maps. Today it runs deterministic, data-driven scenes: a
+scenario file and a seed build the world, a fixed 120 Hz loop advances it, and
+a keyboard-driven pusher moves through it, with or without a window.
 
 ## 2 minutes
 
-RubbleSim will simulate a robot pushing through rubble. I split it into two parts.
-The core library holds the maths and simulation and has no graphics in it, so it
-is unit tested without a window. The app holds the window, input and renderer.
-Data only flows from the simulation to the renderer, which will let me run it
-headless and replay it exactly.
+RubbleSim simulates a robot pushing through rubble. The core library holds the
+simulation and has no graphics in it, so it is unit tested and runs headless;
+the app adds the window, input, renderer and an ImGui control panel. Data flows
+one way: each frame the renderer gets a read-only snapshot of the world.
 
-So far I have the 3D scene. Shapes are generated in code as unit meshes, and each
-object's transform becomes a T·R·S model matrix. An orbit camera gives the view
-and perspective matrices. Lighting is one directional light with Lambert diffuse,
-using the inverse transpose for normals because objects are scaled unevenly. GPU
-resources are owned by move-only RAII classes.
+The world only changes in one function, `step(command)`, which advances exactly
+one tick of 1/120 s. A fixed-timestep accumulator turns real frame times into
+whole ticks, with a cap so a slow frame can't spiral. All changing state lives
+in one plain struct, objects are trivially copyable and processed in id order,
+and the only input is one command per tick, from the keyboard or a script. So
+the same scenario, seed and commands give the same bytes; I test that the run is
+identical at 30, 60 and 144 Hz, and that reset restores the exact start.
 
-I check pictures automatically: the app draws a frame offscreen and a test
-compares chosen pixels with values worked out independently. My first version of
-that test passed a broken picture because it only checked for errors, which taught
-me to test the result. Next come the simulated world, then collision and physics.
+Scenes are JSON files, validated strictly with errors that name the exact
+setting, and rubble is placed from the seed with my own SplitMix64 generator,
+because standard distributions aren't portable across standard libraries. The
+pusher is a kinematic body: driven by commands, with infinite mass so it will
+shove debris once collisions arrive in the next phase.
 
 ## 10 minutes
 

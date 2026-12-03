@@ -330,3 +330,31 @@ usage: rubblesim [options]
   --panel              draw the control panel in the screenshot
   -h, --help           show this help
 ```
+
+## P2.12 Phase 2 tests (end of Phase 2)
+
+The last Phase 2 task: tests that use everything together, the way the app does.
+They check the phase's goal: load the doorway, drive the pusher, reset, and get
+back exactly the starting scene, down to the last byte.
+
+**Same run, any screen speed:** the same driving on a slow (30 Hz), normal
+(60 Hz) and fast (144 Hz) screen ends in exactly the same place:
+
+```text
+display   frames   ticks   pusher x     pusher z
+  30 Hz      76     300   1.8333323    2.0000014
+  60 Hz     151     300   1.8333323    2.0000014
+ 144 Hz     361     300   1.8333323    2.0000014
+```
+
+**What the tests caught:** a hidden flaw. Each object had one spare byte the
+computer slipped in for alignment and never cleared, so two identical scenes
+could look different to a byte-by-byte check. Replays in Phase 5 compare exactly
+that way, so this would have caused false "replay doesn't match" errors later.
+Fixed, and a test now guards against it.
+
+**Phase 2 is complete:** scenes from files, seeded rubble, a fixed-rate
+repeatable world, a drivable pusher, pause/step/reset, a control panel and
+headless runs.
+
+Try it live: `./build/rubblesim --scenario configs/blocked_doorway.json`
