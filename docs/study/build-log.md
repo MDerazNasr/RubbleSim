@@ -281,3 +281,52 @@ frames ran; live it shows your screen's real rate.)
 
 Try it live: `./build/rubblesim --scenario configs/blocked_doorway.json`, then
 click the buttons. **R** also resets.
+
+## P2.11 Command line
+
+The program now has proper start-up options: which scenario, which seed, how
+many ticks, and **headless** mode, which runs the simulation with no window at
+all and prints a summary. That's what benchmarks and automatic checks will use
+later. Mistyped options get a clear message instead of being ignored.
+
+**Demo:** 5 simulated seconds of the doorway, with no window, take well under a
+millisecond (there are no collisions to compute yet). The pusher follows the
+demo drive, which takes it out through the front wall: walls stop nothing until
+Phase 3.
+
+```text
+$ ./build/rubblesim --scenario configs/blocked_doorway.json --headless --ticks 600
+Loaded scenario "Blocked doorway" (30 objects)
+scenario   Blocked doorway
+seed       42
+objects    30
+ticks      600 (5.00 s simulated)
+wall time  0.65 ms (916614 ticks per second)
+pusher at  (-2.743, 0.250, 5.243)
+```
+
+Mistakes are caught before anything runs:
+
+```text
+$ ./build/rubblesim --headless
+rubblesim: --headless needs --ticks N: how long to run
+exit 2
+
+$ ./build/rubblesim --seeed 4
+rubblesim: unknown option '--seeed'
+```
+
+```text
+$ ./build/rubblesim --help
+usage: rubblesim [options]
+
+  --scenario FILE      load a scenario (default: the demo scene)
+  --seed N             use this seed instead of the scenario's
+  --headless           run without a window; needs --ticks
+  --ticks N            how many ticks to run (headless), or to run
+                       before a screenshot
+  --screenshot FILE    draw one frame offscreen to FILE (.ppm)
+  --view YAW PITCH D   screenshot camera: degrees, degrees, metres
+  --panel              draw the control panel in the screenshot
+  -h, --help           show this help
+```

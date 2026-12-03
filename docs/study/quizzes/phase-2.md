@@ -12,7 +12,8 @@ Lessons: [P2.1](../lessons/P2.1-object-state.md) ·
 [P2.7](../lessons/P2.7-frame-snapshot.md) ·
 [P2.8](../lessons/P2.8-scenario-loader.md) ·
 [P2.9](../lessons/P2.9-seeded-generation.md) ·
-[P2.10](../lessons/P2.10-imgui-panel.md) · Concept notes:
+[P2.10](../lessons/P2.10-imgui-panel.md) ·
+[P2.11](../lessons/P2.11-command-line.md) · Concept notes:
 [simulation-loop.md](../concepts/simulation-loop.md),
 [randomness-and-seeds.md](../concepts/randomness-and-seeds.md)
 
@@ -491,5 +492,49 @@ You:
 > Compilers don't report warnings from system headers, so warnings inside
 > ImGui's headers don't mix with ours and our zero-warning rule still means
 > something.
+
+You:
+
+## P2.11 Command line
+
+**Q2.11a** Why is the command line parsed into an `Options` struct before
+anything runs?
+
+> Parsing becomes a pure function (words in, options or an error out) that can
+> be unit tested, and main only chooses what to do. All errors are found before
+> any work starts.
+
+You:
+
+**Q2.11b** Why must `--seed 12abc` be an error rather than 12?
+
+> Accepting part of a word hides typos: the user would silently get a different
+> run than intended. std::from_chars reports where it stopped, so the whole word
+> must be consumed.
+
+You:
+
+**Q2.11c** *Interview:* What do exit codes tell a script, and which does
+RubbleSim use?
+
+> Whether the program succeeded and why not, without reading its output: 0
+> success, 1 the run failed (bad scenario file), 2 the command line was wrong.
+> CI and shell scripts branch on them.
+
+You:
+
+**Q2.11d** *Interview:* What is a headless run and why is it valuable?
+
+> Running the simulation with no window or GPU: it works on servers and CI, runs
+> as fast as the CPU allows, and is what benchmarks and regression tests use. It
+> is possible because the simulation core never depended on graphics.
+
+You:
+
+**Q2.11e** Why report simulated time and wall time separately?
+
+> They measure different things: 600 ticks is always 5 simulated seconds, but
+> how long the computer took to compute them varies by machine and build. The
+> ratio is how many times faster than real time the simulation runs.
 
 You:

@@ -204,7 +204,7 @@ Goal: drive a pusher around a scene loaded from a file. Concepts: fixed-step loo
 - [x] **P2.8 Scenario loader** — JSON with name, seed, timestep, arena, pusher, objects or generation rules, gravity, damping, cell size, cameras, outputs; report errors clearly. Add a first `configs/blocked_doorway.json`.
 - [x] **P2.9 Seeded generation** — place boxes, planks, pipes, rubble, crates and barriers from the seed.
 - [x] **P2.10 ImGui panel** — tick, object count, FPS, pause, step, reset and camera presets.
-- [ ] **P2.11 Command line** — `--scenario`, `--seed`, `--ticks`, `--headless`.
+- [x] **P2.11 Command line** — `--scenario`, `--seed`, `--ticks`, `--headless`.
 - [ ] **P2.12 Tests** — fixed-step integration, config parsing and same-seed generation.
 
 **Done when:** `./build/rubblesim --scenario configs/blocked_doorway.json` opens an arena where the keyboard moves the pusher and reset restores the start state.
