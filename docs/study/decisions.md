@@ -158,3 +158,13 @@ records the reasoning in a form you can say out loud.
 - **Why:** fixed steps keep determinism; the cap avoids the spiral of death.
   Interpolation is not needed at 60 Hz and can be added later without touching
   the world.
+
+## D17. An `InputSource` interface for commands (P2.5)
+
+- **Chose:** a small virtual interface `commandFor(tick)`, with keyboard (app)
+  and scripted (core) sources; replay joins in Phase 5.
+- **Alternatives:** read GLFW keys inside the simulation; a `std::function`
+  callback; an `std::variant` of source types.
+- **Why:** the world sees only commands, keeping it testable and replayable. A
+  virtual call per tick costs nothing measurable, and the interface is the most
+  familiar form for readers and interviewers.

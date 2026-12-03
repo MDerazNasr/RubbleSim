@@ -159,3 +159,25 @@ frame  key     state    ticks run  tick  box x (m)
 ```
 
 Try it live: `./build/rubblesim`, then Space and N.
+
+## P2.5 Input commands
+
+The simulation now gets its controls as simple instructions ("move the pusher
+this way at this tick") rather than reading the keyboard. Instructions can come
+from the keyboard (W A S D or the arrow keys) or from a prepared script, and the
+simulation can't tell which. That is what will make replays work later: record
+the instructions, play them back, same result.
+
+Nothing moves on screen yet: the pusher those keys will drive arrives in the
+next task. Here a script says "forward for 1 s, right for 1 s, then stop", and
+the world records what it received each tick:
+
+```text
+tick   command received (x, z)
+   0   ( 0.0, -1.0)
+  60   ( 0.0, -1.0)
+ 120   ( 1.0,  0.0)
+ 180   ( 1.0,  0.0)
+ 240   ( 0.0,  0.0)
+ 300   ( 0.0,  0.0)
+```

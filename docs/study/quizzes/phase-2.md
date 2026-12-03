@@ -6,7 +6,8 @@ Then mark it in the **You** line: `confident` or `shaky`, plus a note.
 Lessons: [P2.1](../lessons/P2.1-object-state.md) ·
 [P2.2](../lessons/P2.2-world-class.md) ·
 [P2.3](../lessons/P2.3-fixed-timestep-loop.md) ·
-[P2.4](../lessons/P2.4-pause-and-step.md) · Concept note:
+[P2.4](../lessons/P2.4-pause-and-step.md) ·
+[P2.5](../lessons/P2.5-input-commands.md) · Concept note:
 [simulation-loop.md](../concepts/simulation-loop.md)
 
 ## P2.1 Object state
@@ -207,5 +208,49 @@ You:
 > Pause just before the bad moment and advance one tick at a time, watching
 > positions and contacts change, so you see the exact tick where it goes wrong.
 > Combined with determinism, the same tick misbehaves every run.
+
+You:
+
+## P2.5 Input commands
+
+**Q2.5a** *Interview:* Why does the simulation take commands instead of reading
+the keyboard?
+
+> Commands are the only input, so live play, scripted tests and replays look
+> identical to the world. Recording a live run's commands and playing them back
+> reproduces it exactly (with determinism). It also keeps the core free of
+> window code.
+
+You:
+
+**Q2.5b** *Interview:* Why must `InputSource` have a virtual destructor?
+
+> The app deletes a KeyboardInput through a pointer to InputSource
+> (unique_ptr<InputSource>). Without a virtual destructor that is undefined
+> behaviour and the subclass's destructor would not run.
+
+You:
+
+**Q2.5c** What do `= 0`, `override` and `final` mean?
+
+> = 0: pure virtual, subclasses must implement it and the base can't be created.
+> override: the compiler checks it really overrides a base function. final: no
+> further overriding or subclassing.
+
+You:
+
+**Q2.5d** How does `ScriptedInput` find the command for a tick, and how fast is
+it?
+
+> Keys are sorted by tick; std::upper_bound binary-searches for the first key
+> after the tick, and the one before it is in force (empty before the first
+> key). O(log n) per lookup.
+
+You:
+
+**Q2.5e** Why scale diagonal key moves?
+
+> W + D gives (1, -1), length 1.41, so diagonal movement would be 41% faster.
+> Dividing by the length keeps every direction at speed 1.
 
 You:
