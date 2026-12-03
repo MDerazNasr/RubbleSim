@@ -2,7 +2,7 @@
 
 One row per task. **Built** is filled in as Claude builds each task.
 **Studied** is filled in during the study stage, after the project is done: the
-level you reached (see the levels in [README.md](README.md#understanding-levels)),
+level you reached (see the levels in [study-guide.md](study-guide.md#understanding-levels)),
 or `—` if not studied yet. The dashboard reads this table, so keep the column
 order.
 

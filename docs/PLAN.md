@@ -12,7 +12,7 @@ Written 2026-11-26 against commit `0334ba9`.
 1. Take the first unchecked task in the lowest unfinished phase.
 2. Follow the build-first workflow in [CLAUDE.md](../CLAUDE.md): Claude builds
    one task at a time, tests it in the background, commits it, and records the
-   lesson, concepts and quiz in [docs/study/](study/README.md). Tasks marked
+   lesson, concepts and quiz in [docs/study/](study/study-guide.md). Tasks marked
    `[core]` are the interview-critical ones: their lessons go deepest, and they
    are studied to level L4 after the build; the rest to L2.
 3. A task is done when it builds without new warnings, its tests pass, and its
