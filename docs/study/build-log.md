@@ -129,3 +129,33 @@ through the walls after about ten seconds: collisions come in Phase 3.
 ![After 3 seconds (360 ticks)](demos/P2.3-after-3s.png)
 
 Try it live: `./build/rubblesim`
+
+## P2.4 Pause and single step
+
+You can now freeze the simulation with **Space** and, while frozen, move it
+forward one tick at a time with **N**. The camera still works while paused, so
+you can look around a frozen scene. Unpausing carries on smoothly instead of
+jumping ahead by the time spent paused. This will be our main tool for watching
+collisions closely in Phase 3.
+
+The clip runs for 1.5 seconds, then pauses: everything stops.
+
+![Running, then paused](demos/P2.4-run-then-pause.gif)
+
+A single tick moves things only a few millimetres, too small to see, so here is
+the frame loop itself with a box sliding at 1 m/s:
+
+```text
+frame  key     state    ticks run  tick  box x (m)
+    1          running          1     1     0.0083
+    2          running          2     3     0.0250
+    3  Space   paused           0     3     0.0250
+    4          paused           0     3     0.0250
+    5          paused           0     3     0.0250
+    6  N       paused           1     4     0.0333
+    7  N       paused           1     5     0.0417
+    8          paused           0     5     0.0417
+    9  Space   running          2     7     0.0583
+```
+
+Try it live: `./build/rubblesim`, then Space and N.

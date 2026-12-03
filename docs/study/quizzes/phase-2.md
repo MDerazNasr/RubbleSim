@@ -5,7 +5,8 @@ Then mark it in the **You** line: `confident` or `shaky`, plus a note.
 
 Lessons: [P2.1](../lessons/P2.1-object-state.md) ·
 [P2.2](../lessons/P2.2-world-class.md) ·
-[P2.3](../lessons/P2.3-fixed-timestep-loop.md) · Concept note:
+[P2.3](../lessons/P2.3-fixed-timestep-loop.md) ·
+[P2.4](../lessons/P2.4-pause-and-step.md) · Concept note:
 [simulation-loop.md](../concepts/simulation-loop.md)
 
 ## P2.1 Object state
@@ -172,5 +173,39 @@ You:
 > Draw a blend of the previous and current states using the leftover fraction as
 > the weight. It removes stutter when the frame rate isn't a multiple of the
 > step rate (for example 144 Hz screens).
+
+You:
+
+## P2.4 Pause and single step
+
+**Q2.4a** Why does pause act on ticks rather than stopping the whole frame loop?
+
+> The camera and drawing keep working, so you can inspect a frozen scene. Pause
+> is just running zero ticks, so the world needs no paused state and stays
+> deterministic.
+
+You:
+
+**Q2.4b** What would go wrong if the clock kept banking time while paused?
+
+> On unpause the backlog would be due at once: the scene would jump (by up to 8
+> steps a frame because of the cap) instead of continuing smoothly.
+
+You:
+
+**Q2.4c** *Interview:* Why handle key presses with a callback instead of polling
+the key state each frame?
+
+> A tap shorter than a frame can be missed by polling. The callback records
+> every press, so each tap acts exactly once. Held state, like a mouse button
+> for orbiting, is still fine to poll.
+
+You:
+
+**Q2.4d** *Interview:* How would single-step help you debug a physics bug?
+
+> Pause just before the bad moment and advance one tick at a time, watching
+> positions and contacts change, so you see the exact tick where it goes wrong.
+> Combined with determinism, the same tick misbehaves every run.
 
 You:
