@@ -30,7 +30,7 @@ records the reasoning in a form you can say out loud.
 - **Why:** day-to-day work needs debug info. Warnings on dependencies would bury
   ours in noise we cannot fix. Release is used only for measurement.
 
-## D4. Two targets: `rubblesim_core` without OpenGL, `rubblesim` app (planned, P0.3)
+## D4. Two targets: `rubblesim_core` without OpenGL, `rubblesim` app (P0.3)
 
 - **Chose:** simulation, collision, replay and CPU export in a static library
   with no graphics dependency.

@@ -162,7 +162,7 @@ Goal: a clean base that is easy to extend and test.
 
 - [x] **P0.1 Check Python at configure time** — fail in CMake with a clear message if `jinja2` is missing; GLAD needs it.
 - [x] **P0.2 Set build defaults** — default to a Debug build type when none is given; enable `-Wall -Wextra` on our targets only.
-- [ ] **P0.3 Split core and app** — create `rubblesim_core` and make `rubblesim` link it.
+- [x] **P0.3 Split core and app** — create `rubblesim_core` and make `rubblesim` link it.
 - [ ] **P0.4 Add test harness** — fetch doctest, add `tests/`, `enable_testing()`, and one test for `Transform` defaults.
 - [ ] **P0.5 Add formatting** — install clang-format, add `.clang-format`, format all sources.
 - [ ] **P0.6 Tidy the repo** — untrack both `.DS_Store` files; ignore `output/` and `.herdr/output/`.
