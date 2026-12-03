@@ -165,8 +165,11 @@ target_compile_definitions(rubblesim_core
 add_executable(rubblesim
     src/main.cpp
     src/app/Application.cpp
+    src/app/DemoScene.cpp
     src/app/Input.cpp
     src/rendering/Mesh.cpp
+    src/rendering/Renderer.cpp
+    src/rendering/Screenshot.cpp
     src/rendering/Shader.cpp
 )
 
