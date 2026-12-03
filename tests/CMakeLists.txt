@@ -45,3 +45,11 @@ add_test(NAME rubblesim_screenshot
         "$<TARGET_FILE:rubblesim>"
         "${CMAKE_CURRENT_BINARY_DIR}/screenshot.ppm")
 set_tests_properties(rubblesim_screenshot PROPERTIES LABELS gpu)
+
+# The same, with the control panel drawn on top.
+add_test(NAME rubblesim_panel_screenshot
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_panel.py"
+        "$<TARGET_FILE:rubblesim>"
+        "${CMAKE_CURRENT_BINARY_DIR}/panel.ppm")
+set_tests_properties(rubblesim_panel_screenshot PROPERTIES LABELS gpu)

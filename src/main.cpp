@@ -8,7 +8,7 @@
 namespace {
 
 int usage() {
-  std::cerr << "usage: rubblesim [--scenario file.json]\n"
+  std::cerr << "usage: rubblesim [--scenario file.json] [--panel]\n"
                "                 [--screenshot file.ppm [yaw pitch distance "
                "[ticks]]]\n";
   return 2;
@@ -27,6 +27,11 @@ int main(int argc, char **argv) {
       return 1;
     }
     args.erase(args.begin(), args.begin() + 2);
+  }
+
+  if (!args.empty() && args[0] == "--panel") {
+    app.showPanelInScreenshots();
+    args.erase(args.begin());
   }
 
   if (args.empty()) {

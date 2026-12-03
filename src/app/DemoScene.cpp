@@ -61,6 +61,21 @@ Scene makeDemoScene() {
   return scene;
 }
 
+std::vector<CameraSpec> demoCameras() {
+  CameraSpec start{"start", {0.0F, 0.5F, 0.0F}, 0.6435F, 0.4636F, 3.354F};
+  CameraSpec overview{"overview", {0.0F, 0.0F, 0.0F}, 0.44F, 0.7F, 10.0F};
+  return {start, overview, topCamera()};
+}
+
+CameraSpec topCamera() {
+  // 89 degrees: straight down would make "up" undefined for the camera.
+  return {"top",
+          {0.0F, 0.0F, 0.0F},
+          0.0F,
+          89.0F * glm::pi<float>() / 180.0F,
+          13.0F};
+}
+
 ScriptedInput demoDrive() {
   const auto move = [](float x, float z) {
     InputCommand command;

@@ -16,6 +16,11 @@ namespace rubblesim {
 // and by the screenshot test.
 Scene makeDemoScene();
 
+// Camera presets for the demo scene, and a view straight down that every
+// scene gets.
+std::vector<CameraSpec> demoCameras();
+CameraSpec topCamera();
+
 // A short drive around the arena for screenshots and clips: forward, right,
 // forward, then diagonally back.
 ScriptedInput demoDrive();

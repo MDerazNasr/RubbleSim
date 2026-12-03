@@ -1,5 +1,6 @@
 #include "rubblesim/Application.h"
 #include "rubblesim/Version.h"
+#include "rubblesim/app/ControlPanel.h"
 #include "rubblesim/app/DemoScene.h"
 #include "rubblesim/app/KeyboardInput.h"
 #include "rubblesim/rendering/Screenshot.h"
@@ -8,8 +9,13 @@
 #include <GLFW/glfw3.h>
 #include <glad/gl.h>
 
+#include <imgui.h>
+#include <imgui_impl_glfw.h>
+#include <imgui_impl_opengl3.h>
+
 #include <chrono>
 #include <cstdio>
+#include <functional>
 #include <iostream>
 
 namespace rubblesim {
@@ -19,6 +25,7 @@ Application::Application()
       previousFrameTime(std::chrono::steady_clock::now()),
       scene(makeDemoScene()), clock(scene.world.timestepSeconds()) {
   camera.target = {0.0F, 0.5F, 0.0F}; // the middle of the crate
+  cameraPresets = demoCameras();
 }
 
 void Application::setView(float yawRadians, float pitchRadians,
@@ -30,24 +37,33 @@ void Application::setView(float yawRadians, float pitchRadians,
 
 bool Application::loadScenario(const std::filesystem::path &path) {
   try {
-    const Scenario scenario = rubblesim::loadScenario(path);
-    scene = buildScene(scenario);
-    clock = FixedStepClock(scene.world.timestepSeconds());
-    if (!scenario.cameras.empty()) {
-      const CameraSpec &start = scenario.cameras.front();
-      camera.target = start.target;
-      setView(start.yawRadians, start.pitchRadians, start.distance);
-    }
-    for (const std::string &warning : scene.warnings) {
-      std::cerr << path.string() << ": warning: " << warning << "\n";
-    }
-    std::cout << "Loaded scenario \"" << scenario.name << "\" ("
-              << scene.world.objects().size() << " objects)\n";
-    return true;
+    scenario = rubblesim::loadScenario(path);
   } catch (const ScenarioError &error) {
     std::cerr << error.what() << "\n";
     return false;
   }
+  resetScene();
+  for (const std::string &warning : scene.warnings) {
+    std::cerr << path.string() << ": warning: " << warning << "\n";
+  }
+  cameraPresets = scenario->cameras;
+  cameraPresets.push_back(topCamera());
+  if (!scenario->cameras.empty()) {
+    applyCamera(scenario->cameras.front());
+  }
+  std::cout << "Loaded scenario \"" << scenario->name << "\" ("
+            << scene.world.objects().size() << " objects)\n";
+  return true;
+}
+
+void Application::resetScene() {
+  scene = scenario ? buildScene(*scenario) : makeDemoScene();
+  clock = FixedStepClock(scene.world.timestepSeconds());
+}
+
+void Application::applyCamera(const CameraSpec &view) {
+  camera.target = view.target;
+  setView(view.yawRadians, view.pitchRadians, view.distance);
 }
 
 int Application::run() {
@@ -73,9 +89,21 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
   for (int i = 0; i < ticks; ++i) {
     scene.world.step(drive.commandFor(scene.world.tick()));
   }
+  std::function<void()> overlay;
+  if (panelInScreenshots) {
+    startPanel();
+    overlay = [this] {
+      // ImGui sizes windows to fit on their first frame, so lay the panel out
+      // once without drawing, then for real.
+      updatePanel(scene.world.frame(), true);
+      ImGui::EndFrame();
+      updatePanel(scene.world.frame(), true);
+      drawPanel();
+    };
+  }
   const bool saved =
       saveFrame(*renderer, drawList(scene.world.frame(), scene.colors),
-                camera.toCamera(), path);
+                camera.toCamera(), path, overlay);
 
   shutdown();
   return saved ? 0 : 1;
@@ -137,6 +165,9 @@ bool Application::startup(bool showWindow) {
 
   glfwSwapInterval(1);
   commands = std::make_unique<KeyboardInput>(window);
+  if (showWindow) {
+    startPanel();
+  }
 
   std::cout << "RubbleSim " << versionString() << " started\n";
   return true;
@@ -166,6 +197,9 @@ void Application::tick() {
   if (input.wasPressed(GLFW_KEY_N)) {
     pause.requestSingleStep();
   }
+  if (input.wasPressed(GLFW_KEY_R)) {
+    resetScene();
+  }
 
   // Real time in, whole fixed steps out. At 60 frames a second that is two
   // steps a frame; after a hitch, up to eight. While paused, only single steps.
@@ -180,13 +214,16 @@ void Application::tick() {
   // From here on the world is only read: take this frame's view of it.
   const FrameSnapshot frame = scene.world.frame();
   showStatus(frame);
+  updatePanel(frame, false);
   renderer->draw(drawList(frame, scene.colors), camera.toCamera(),
                  framebufferWidth, framebufferHeight);
+  drawPanel(); // on top of the scene
   glfwSwapBuffers(window);
 }
 
 void Application::shutdown() {
   // Delete GPU objects while the OpenGL context still exists.
+  stopPanel();
   renderer.reset();
 
   glfwDestroyWindow(window);
@@ -212,7 +249,77 @@ void Application::showStatus(const FrameSnapshot &frame) {
   glfwSetWindowTitle(window, title);
 }
 
+void Application::startPanel() {
+  IMGUI_CHECKVERSION();
+  ImGui::CreateContext();
+  ImGui::GetIO().IniFilename = nullptr; // don't save window positions to a file
+  ImGui::StyleColorsDark();
+  // true: ImGui adds its own GLFW callbacks and passes events on to ours.
+  ImGui_ImplGlfw_InitForOpenGL(window, true);
+  ImGui_ImplOpenGL3_Init("#version 330 core");
+  panelStarted = true;
+}
+
+void Application::stopPanel() {
+  if (!panelStarted) {
+    return;
+  }
+  ImGui_ImplOpenGL3_Shutdown();
+  ImGui_ImplGlfw_Shutdown();
+  ImGui::DestroyContext();
+  panelStarted = false;
+}
+
+void Application::updatePanel(const FrameSnapshot &frame, bool fixedSize) {
+  if (!panelStarted) {
+    return;
+  }
+  ImGui_ImplOpenGL3_NewFrame();
+  ImGui_ImplGlfw_NewFrame();
+  if (fixedSize) {
+    // Screenshots are 1280 x 720 pixels whatever the screen's pixel density.
+    ImGui::GetIO().DisplaySize = {1280.0F, 720.0F};
+    ImGui::GetIO().DisplayFramebufferScale = {1.0F, 1.0F};
+  }
+  ImGui::NewFrame();
+
+  PanelInfo info;
+  info.scenarioName = scenario ? scenario->name : "Demo scene";
+  info.tick = frame.tick;
+  info.timeSeconds = frame.timeSeconds;
+  info.objectCount = frame.objects.size();
+  info.framesPerSecond = ImGui::GetIO().Framerate;
+  info.paused = pause.isPaused();
+  info.cameras = &cameraPresets;
+  const PanelActions actions = drawControlPanel(info);
+
+  if (actions.togglePause) {
+    pause.togglePause();
+  }
+  if (actions.step) {
+    pause.requestSingleStep();
+  }
+  if (actions.reset) {
+    resetScene();
+  }
+  if (actions.cameraPreset >= 0) {
+    applyCamera(cameraPresets[static_cast<std::size_t>(actions.cameraPreset)]);
+  }
+}
+
+void Application::drawPanel() {
+  if (!panelStarted) {
+    return;
+  }
+  ImGui::Render();
+  ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+}
+
 void Application::updateCamera() {
+  // Dragging or scrolling over the panel is for the panel, not the camera.
+  if (panelStarted && ImGui::GetIO().WantCaptureMouse) {
+    return;
+  }
   if (input.isPanning()) {
     // Mouse movement is in screen units, so this needs the window size, not the
     // framebuffer size.

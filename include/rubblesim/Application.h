@@ -42,6 +42,9 @@ public:
   // camera. Prints the problem and returns false if the file has an error.
   bool loadScenario(const std::filesystem::path &path);
 
+  // Draws the control panel into screenshots too (for demo pictures).
+  void showPanelInScreenshots() { panelInScreenshots = true; }
+
   // Draws one frame without showing a window, saves it as a PPM image and
   // returns the exit code (0 on success). For checking rendering automatically.
   // ticks: how many simulation steps to run before drawing.
@@ -60,6 +63,15 @@ private:
   void shutdown();
 
   void updateCamera();
+  // Rebuilds the scene from the scenario (or the demo scene), back to tick 0.
+  void resetScene();
+  void applyCamera(const CameraSpec &view);
+  // Dear ImGui: set up after the window, shut down before it goes.
+  void startPanel();
+  void stopPanel();
+  // Describes this frame's panel and acts on its clicks; then draws it.
+  void updatePanel(const FrameSnapshot &frame, bool fixedSize);
+  void drawPanel();
   // Shows the tick, simulated time and pause state in the window title.
   void showStatus(const FrameSnapshot &frame);
 
@@ -89,6 +101,12 @@ private:
 
   Input input;
   OrbitCamera camera;
+
+  // Where the scene came from, so Reset can rebuild it; empty for the demo.
+  std::optional<Scenario> scenario;
+  std::vector<CameraSpec> cameraPresets;
+  bool panelStarted = false;
+  bool panelInScreenshots = false;
 };
 
 } // namespace rubblesim
