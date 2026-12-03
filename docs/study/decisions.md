@@ -148,3 +148,13 @@ records the reasoning in a form you can say out loud.
 - **Why:** determinism (replays, bit-for-bit tests) and snapshots by copy. Cost:
   the frame loop must convert real time into whole ticks (P2.3), and copying
   state costs memory as worlds grow (keyframes are taken every 120 ticks, P5.6).
+
+## D16. Accumulator with a cap of 8 steps per frame (P2.3)
+
+- **Chose:** a `FixedStepClock` that banks frame time, runs whole 1/120 s steps,
+  carries the remainder, and drops the backlog beyond 8 steps.
+- **Alternatives:** variable timestep; one step per frame (speed tied to frame
+  rate); no cap; render interpolation now.
+- **Why:** fixed steps keep determinism; the cap avoids the spiral of death.
+  Interpolation is not needed at 60 Hz and can be added later without touching
+  the world.

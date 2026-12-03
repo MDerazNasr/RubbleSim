@@ -4,7 +4,8 @@ Answer each question out loud or on paper **before** reading the model answer.
 Then mark it in the **You** line: `confident` or `shaky`, plus a note.
 
 Lessons: [P2.1](../lessons/P2.1-object-state.md) ·
-[P2.2](../lessons/P2.2-world-class.md) · Concept note:
+[P2.2](../lessons/P2.2-world-class.md) ·
+[P2.3](../lessons/P2.3-fixed-timestep-loop.md) · Concept note:
 [simulation-loop.md](../concepts/simulation-loop.md)
 
 ## P2.1 Object state
@@ -111,5 +112,65 @@ You:
 
 > Implicit conversion from float to World, such as `World w = 0.5F;` or passing
 > a float where a World is expected.
+
+You:
+
+## P2.3 Fixed timestep loop `[core]`
+
+**Q2.3a** *Interview:* Explain the fixed-timestep game loop with an accumulator.
+
+> Each frame, add the real frame time to an accumulator. While it holds at least
+> one timestep, subtract a timestep and run one simulation step. Draw. The
+> leftover carries to the next frame, so simulation time tracks real time
+> exactly while every step is the same size.
+
+You:
+
+**Q2.3b** A frame took 20 ms and the timestep is 8.33 ms. What happens?
+
+> Two steps run (16.67 ms) and 3.33 ms stays in the accumulator for the next
+> frame.
+
+You:
+
+**Q2.3c** *Interview:* What is the spiral of death and how do you prevent it?
+
+> If steps take longer to compute than the time they represent, each frame owes
+> more steps than the last and the app freezes. Cap the steps per frame (8 here)
+> and drop the remaining backlog: the simulation briefly runs slower than real
+> time but stays responsive.
+
+You:
+
+**Q2.3d** Why subtract the timestep instead of resetting the accumulator to
+zero?
+
+> Resetting throws away the leftover part of a step every frame. At 60 Hz with a
+> 120 Hz step the simulation would run at half speed, and speed would depend on
+> frame rate.
+
+You:
+
+**Q2.3e** Why is time accumulated in `double` and measured with `steady_clock`?
+
+> double keeps precision when adding small numbers for hours; float would lose
+> them. steady_clock never jumps when the system clock is changed, unlike
+> system_clock.
+
+You:
+
+**Q2.3f** Why is `FixedStepClock` in the core and separate from `World`?
+
+> It only turns seconds into a step count, so it can be unit tested with made-up
+> frame times and no window. The world never reads a clock, which keeps it
+> deterministic.
+
+You:
+
+**Q2.3g** *Interview:* What is render interpolation and when would you add it?
+
+> Draw a blend of the previous and current states using the leftover fraction as
+> the weight. It removes stutter when the frame rate isn't a multiple of the
+> step rate (for example 144 Hz screens).
 
 You:

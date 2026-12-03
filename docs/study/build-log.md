@@ -113,3 +113,19 @@ tick   time (s)   box x (m)   wall x (m)
  300       2.50      2.5000       5.0000
  360       3.00      3.0000       5.0000
 ```
+
+## P2.3 Fixed timestep loop
+
+The arena is now drawn from the simulated world, so things move. Your screen
+redraws at its own speed (about 60 times a second), but the world always steps
+exactly 120 times per second of real time. A small "time bank" holds the leftover
+time between frames so nothing is lost, and after a long freeze the world
+catches up a little and moves on instead of locking up.
+
+The plank, pipe and drum now slide slowly (the crate stays put). They will pass
+through the walls after about ten seconds: collisions come in Phase 3.
+
+![Three seconds of the world running: plank, pipe and drum slide](demos/P2.3-sliding.gif)
+![After 3 seconds (360 ticks)](demos/P2.3-after-3s.png)
+
+Try it live: `./build/rubblesim`
