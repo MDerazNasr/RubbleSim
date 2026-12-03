@@ -37,3 +37,12 @@ records the reasoning in a form you can say out loud.
 - **Alternatives:** one executable.
 - **Why:** tests and headless benchmarks run without a window or GPU; the
   boundary also forces one-way data flow (simulation → renderer).
+
+## D5. doctest through CTest for unit tests (P0.4)
+
+- **Chose:** doctest v2.5.3, one test executable linking only `rubblesim_core`,
+  registered with CTest.
+- **Alternatives:** GoogleTest (heavier, more features such as mocks); Catch2
+  (similar style, slower to compile); hand-written `assert` programs.
+- **Why:** single header, fast to compile, readable `CHECK` output. Linking only
+  the core proves the simulation runs without a GPU.
