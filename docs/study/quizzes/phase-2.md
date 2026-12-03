@@ -7,7 +7,8 @@ Lessons: [P2.1](../lessons/P2.1-object-state.md) ·
 [P2.2](../lessons/P2.2-world-class.md) ·
 [P2.3](../lessons/P2.3-fixed-timestep-loop.md) ·
 [P2.4](../lessons/P2.4-pause-and-step.md) ·
-[P2.5](../lessons/P2.5-input-commands.md) · Concept note:
+[P2.5](../lessons/P2.5-input-commands.md) ·
+[P2.6](../lessons/P2.6-robot-pusher.md) · Concept note:
 [simulation-loop.md](../concepts/simulation-loop.md)
 
 ## P2.1 Object state
@@ -252,5 +253,45 @@ You:
 
 > W + D gives (1, -1), length 1.41, so diagonal movement would be 41% faster.
 > Dividing by the length keeps every direction at speed 1.
+
+You:
+
+## P2.6 Robot pusher
+
+**Q2.6a** *Interview:* What is the difference between static, dynamic and
+kinematic bodies?
+
+> Static never moves (walls). Dynamic is moved by forces and collisions
+> (rubble). Kinematic is moved by code, at a set velocity or position, and can't
+> be pushed back: infinite mass, inverse mass 0 (the pusher, moving platforms).
+
+You:
+
+**Q2.6b** Why does the pusher have inverse mass 0?
+
+> So the solver never changes its velocity: debris gets out of its way, like a
+> moving wall. Its motion comes only from the commands.
+
+You:
+
+**Q2.6c** How is the speed capped, and why there?
+
+> The move is shortened to length 1 before multiplying by maxSpeed, so no
+> command, script or bug can exceed the top speed. Validating at the boundary
+> protects everything after it.
+
+You:
+
+**Q2.6d** *Interview:* Why atan2 rather than atan for the heading?
+
+> atan(y/x) loses which quadrant the direction is in and divides by zero when x
+> is 0. atan2(y, x) uses both signs and returns the full -π to π range.
+
+You:
+
+**Q2.6e** Why does standing still keep the old heading?
+
+> With no move there is no direction; atan2(0, 0) would snap the blade to a
+> fixed angle. A small dead zone keeps the last heading.
 
 You:

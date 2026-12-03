@@ -168,3 +168,14 @@ records the reasoning in a form you can say out loud.
 - **Why:** the world sees only commands, keeping it testable and replayable. A
   virtual call per tick costs nothing measurable, and the interface is the most
   familiar form for readers and interviewers.
+
+## D18. The pusher is a kinematic object with a velocity set each tick (P2.6)
+
+- **Chose:** the blade is an ordinary `Object` marked kinematic (inverse mass 0);
+  each step sets its velocity from the command, capped at `maxSpeed`, and points
+  it the way it moves.
+- **Alternatives:** a dynamic body driven by forces (more realistic, harder to
+  control and tune); teleporting the blade to positions (no velocity for the
+  solver to use); a separate non-object type.
+- **Why:** predictable control, and in Phase 3 contacts can use its velocity to
+  push debris. Turning is instant for now; a turn-rate limit can be added later.

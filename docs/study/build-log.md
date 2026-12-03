@@ -181,3 +181,17 @@ tick   command received (x, z)
  240   ( 0.0,  0.0)
  300   ( 0.0,  0.0)
 ```
+
+## P2.6 Robot pusher
+
+The robot is here: a yellow blade you drive with **W A S D** or the arrow keys.
+It goes up to 2 metres per second (no command can make it faster) and turns to
+face the way it's going. Nothing can push it back, a bit like a moving wall.
+It drives straight through objects for now: collisions come in Phase 3.
+
+The clip follows a scripted drive: forward, right, forward, then diagonally back.
+
+![The pusher on a scripted drive](demos/P2.6-pusher-drive.gif)
+![After 2.5 seconds of driving](demos/P2.6-pusher.png)
+
+Try it live: `./build/rubblesim`, then drive with W A S D (Space pauses).
