@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
 """Render the plan, understanding levels and current lesson into .herdr/output/.
 
+It also keeps the learner's reading material easy to reach from the dashboard's
+artifacts strip, which lists files in docs/ and .herdr/output/, newest first:
+root documents the strip does not scan (README, the scope PDF, the workflow in
+CLAUDE.md) are copied into .herdr/output/, and the documents for the current
+task are touched so they sort to the front.
+
 The checkboxes in docs/PLAN.md are the only source of task progress;
 docs/interview/understanding.md holds the understanding level per task. Run this
 after ticking a task, writing a lesson or updating a level:
@@ -19,6 +25,23 @@ ROOT = Path(__file__).resolve().parent.parent
 PLAN = ROOT / "docs" / "PLAN.md"
 LESSONS = ROOT / "docs" / "lessons"
 UNDERSTANDING = ROOT / "docs" / "interview" / "understanding.md"
+
+# Root documents copied into .herdr/output/ (source, name in the dashboard).
+ROOT_DOCS = [
+    (ROOT / "README.md", "README.md"),
+    (ROOT / "CLAUDE.md", "workflow.md"),
+    (ROOT / "RubbleSim Project Scope.pdf", "RubbleSim Project Scope.pdf"),
+]
+# Always-useful references, listed after the current task's reading.
+STANDING_DOCS = [
+    ROOT / "docs" / "interview" / "questions.md",
+    ROOT / "docs" / "interview" / "understanding.md",
+    ROOT / "docs" / "interview" / "pitch.md",
+    ROOT / "docs" / "decisions.md",
+    ROOT / "docs" / "concepts" / "concepts-index.md",
+    ROOT / "docs" / "PLAN.md",
+]
+CONCEPT_LINK = re.compile(r"\(\.\./concepts/([\w-]+\.md)\)")
 OUTPUT = ROOT / ".herdr" / "output"
 
 PHASE = re.compile(r"^## Phase (\d+) — (.+?) \((\d+) h\)$")
@@ -179,6 +202,36 @@ def dashboard(phases, targets, levels):
     return {"title": "RubbleSim plan", "blocks": blocks}
 
 
+def current_lesson(phases):
+    """The lesson file for the next unfinished task, or None if not written."""
+    task = next((t for p in phases for t in p["tasks"] if not t["done"]), None)
+    matches = sorted(LESSONS.glob(f"{task['id']}-*.md")) if task else []
+    return matches[0] if matches else None
+
+
+def reading_list(lesson):
+    """Documents to read now: the lesson, the concept notes it links, then the
+    standing references. Only files that exist."""
+    docs = []
+    if lesson:
+        docs.append(lesson)
+        for name in dict.fromkeys(CONCEPT_LINK.findall(lesson.read_text(encoding="utf-8"))):
+            docs.append(ROOT / "docs" / "concepts" / name)
+    docs += STANDING_DOCS
+    return [d for d in dict.fromkeys(docs) if d.exists()]
+
+
+def reading_block(docs):
+    return {
+        "type": "checklist",
+        "title": "Reading (open from Artifacts below)",
+        "items": [
+            {"text": d.name, "status": "info", "note": str(d.relative_to(ROOT))}
+            for d in docs
+        ],
+    }
+
+
 def write(path, text):
     """Replace a file in one step, so the dashboard never reads half of it."""
     temporary = path.parent / f".{path.name}.tmp"
@@ -186,16 +239,27 @@ def write(path, text):
     os.replace(temporary, path)
 
 
-def publish_lesson(phases):
-    """Copy the lesson for the next unfinished task, if one has been written."""
+def publish_lesson(source):
+    """Copy the current lesson to the output panel, or remove a stale copy."""
     target = OUTPUT / "lesson.md"
-    task = next((t for p in phases for t in p["tasks"] if not t["done"]), None)
-    matches = sorted(LESSONS.glob(f"{task['id']}-*.md")) if task else []
-    if not matches:
+    if source is None:
         target.unlink(missing_ok=True)
         return None
-    write(target, matches[0].read_text(encoding="utf-8"))
+    write(target, source.read_text(encoding="utf-8"))
     return target
+
+
+def publish_root_docs():
+    """Copy root documents the artifacts strip does not scan."""
+    copies = []
+    for source, name in ROOT_DOCS:
+        if source.exists():
+            target = OUTPUT / name
+            temporary = OUTPUT / f".{name}.tmp"
+            temporary.write_bytes(source.read_bytes())
+            os.replace(temporary, target)
+            copies.append(target)
+    return copies
 
 
 def main():
@@ -205,18 +269,22 @@ def main():
 
     full_plan = OUTPUT / "plan.md"
     write(full_plan, text)
-    write(
-        OUTPUT / "status.json",
-        json.dumps(dashboard(phases, targets, read_levels()), indent=2, ensure_ascii=False) + "\n",
-    )
-    lesson = publish_lesson(phases)
+    source = current_lesson(phases)
+    reading = reading_list(source)
+    status = dashboard(phases, targets, read_levels())
+    status["blocks"].insert(1, reading_block(reading))
+    write(OUTPUT / "status.json", json.dumps(status, indent=2, ensure_ascii=False) + "\n")
+    lesson = publish_lesson(source)
+    root_docs = publish_root_docs()
 
-    # The dashboard shows the newest file by default: the current lesson if there
-    # is one, otherwise the overview.
+    # Newest first in the dashboard. The output panel shows its newest file (the
+    # lesson if there is one); the artifacts strip lists the reading next, then
+    # the root documents. Changing a file's modified time does not change git.
     newest_first = [p for p in (lesson, OUTPUT / "status.json", full_plan) if p]
+    newest_first += reading + root_docs
     now = time.time()
     for rank, path in enumerate(newest_first):
-        os.utime(path, (now - 5 * rank, now - 5 * rank))
+        os.utime(path, (now - rank, now - rank))
 
     tasks = [t for p in phases for t in p["tasks"]]
     print(f"{sum(t['done'] for t in tasks)}/{len(tasks)} tasks done across {len(phases)} phases")
