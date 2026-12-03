@@ -118,11 +118,37 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_executable(rubblesim 
+# rubblesim_core: simulation code with no window or OpenGL dependency. Tests and
+# headless benchmarks link only this library.
+# STATIC builds a .a archive that is copied into whatever links to it.
+add_library(rubblesim_core STATIC
+    src/Version.cpp
+)
+
+# PUBLIC: rubblesim_core needs these to build, and so does anything that links to
+# it, because its headers include them (Transform.h includes GLM).
+target_include_directories(rubblesim_core
+    PUBLIC
+        include
+)
+
+target_link_libraries(rubblesim_core
+    PUBLIC
+        glm::glm
+)
+
+# Pass the version from project() into the code as a string literal.
+target_compile_definitions(rubblesim_core
+    PRIVATE
+        "RUBBLESIM_VERSION=\"${PROJECT_VERSION}\""
+)
+
+# rubblesim: the app (window, input, rendering). It gets the include folder and
+# GLM through rubblesim_core.
+add_executable(rubblesim
     src/main.cpp
     src/app/Application.cpp
 )
-
 
 # target_include_directories porvides lcoation contain ing you header files
 # target_include_libraries connects compiled libraries to your executable
@@ -134,13 +160,14 @@ target_include_directories(rubblesim
 
 target_link_libraries(rubblesim
     PRIVATE
+        rubblesim_core
         glfw
         glad_gl_core_33
-        glm::glm
 )
 
-# Warn about suspicious code in our own target only. MSVC (Microsoft's compiler)
+# Warn about suspicious code in our own targets only. MSVC (Microsoft's compiler)
 # is skipped because it spells these flags differently.
 if(NOT MSVC)
+    target_compile_options(rubblesim_core PRIVATE -Wall -Wextra)
     target_compile_options(rubblesim PRIVATE -Wall -Wextra)
 endif()

@@ -1,4 +1,5 @@
 #include "rubblesim/Application.h"
+#include "rubblesim/Version.h"
 
 #define GLFW_INCLUDE_NONE
 #include <glad/gl.h>
@@ -119,7 +120,7 @@ bool Application::startup() {
             << GLAD_VERSION_MINOR(gladVersion) << "\n";
 
   glfwSwapInterval(1);
-  std::cout << "RubbleSim started\n";
+  std::cout << "RubbleSim " << versionString() << " started\n";
   return true;
 }
 
