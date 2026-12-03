@@ -3,16 +3,29 @@
 > A planned real-time C++ sandbox for robot–debris interaction, contact debugging,
 > deterministic replay, performance profiling, and synthetic sensor-map export.
 
-[![Status: specification](https://img.shields.io/badge/status-specification-orange)](#project-status)
+[![Status: in development](https://img.shields.io/badge/status-in%20development-yellow)](#project-status)
 [![Language: C++20](https://img.shields.io/badge/C%2B%2B-20-blue)](#planned-technology)
 [![Renderer: OpenGL](https://img.shields.io/badge/renderer-OpenGL-5586A4)](#planned-technology)
 
 ## Project status
 
-RubbleSim is currently in the **specification and repository setup phase**. The
-simulation executable, build system, screenshots, benchmarks, and exports
-described below are planned deliverables and are not yet present in this
-repository. The source of truth for the intended scope is
+RubbleSim is **in development**. Phase 0 (foundation) of the
+[implementation plan](docs/PLAN.md) is complete.
+
+Working today:
+
+- CMake build that fetches pinned dependencies (GLFW 3.4, GLAD 2.0.8, GLM 1.0.3,
+  doctest 2.5.3), defaults to Debug and builds our code with `-Wall -Wextra`
+- `rubblesim_core`, a static library with no window or OpenGL dependency, and
+  the `rubblesim` app that links it
+- A GLFW window with an OpenGL 3.3 core context drawing one coloured triangle
+- A doctest unit-test suite run through CTest
+- clang-format (LLVM style) and `scripts/build.sh`, which checks formatting,
+  builds and runs the tests
+
+Not built yet: the 3D scene, simulation, collision, replay, profiling and
+exports. Everything below marked *planned* describes the target design. The
+source of truth for the intended scope is
 [RubbleSim Project Scope.pdf](./RubbleSim%20Project%20Scope.pdf).
 
 ## Demo
@@ -76,9 +89,9 @@ RubbleSim focuses on the engine facilities needed to investigate such scenes.
 | Window/input | GLFW |
 | Graphics | OpenGL + GLAD + GLM |
 | Debug UI | Dear ImGui |
-| Assets/exports | tinyobjloader and stb libraries, as needed |
+| Assets/exports | Shapes generated in code; stb_image_write for PNG export |
 | Data | JSON metadata/replay and CSV benchmarks |
-| Quality | clang-format and focused unit tests |
+| Quality | clang-format, doctest unit tests through CTest |
 
 ## Architecture
 
@@ -229,35 +242,48 @@ output/scenario_0001/
 
 ## Build and run
 
-> The commands in this section describe the planned interface. They will not
-> work until the CMake application and scenario configs are implemented.
+### Prerequisites
 
-Expected prerequisites are a C++20 compiler, CMake 3.20 or newer, OpenGL
-drivers, and GLFW development files. Third-party dependency handling is still
-to be decided.
+- A C++20 compiler (Apple Clang 15+, GCC 11+ or Clang 14+)
+- CMake 3.20 or newer
+- Python 3 with the `jinja2` module (`python3 -m pip install jinja2`); GLAD uses
+  it to generate the OpenGL loader. Configuration stops with a clear message if
+  it is missing.
+- Git and an internet connection for the first configure (dependencies are
+  downloaded by CMake)
+- Optional: `clang-format` for the formatting check (`brew install clang-format`)
 
-### Configure
-
-~~~bash
-git clone <repository-url>
-cd RubbleSim
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-~~~
-
-For development builds, use `-DCMAKE_BUILD_TYPE=Debug` and enable the project’s
-test option once it is introduced.
+GLFW, GLAD, GLM and doctest are fetched automatically; nothing else needs to be
+installed.
 
 ### Build and test
 
 ~~~bash
+git clone <repository-url>
+cd RubbleSim
+scripts/build.sh            # Debug build in build/: format check, build, tests
+scripts/build.sh Release    # Release build in build-release/, for benchmarks
+~~~
+
+If your default `python3` lacks `jinja2`, point the build at one that has it:
+`RUBBLESIM_PYTHON=/path/to/python3 scripts/build.sh`.
+
+The same steps by hand:
+
+~~~bash
+cmake -S . -B build                      # Debug by default
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ~~~
 
-A successful build is expected to produce a `rubblesim` executable and focused
-collision, spatial-hash, and replay-determinism tests.
-
 ### Launch
+
+~~~bash
+./build/rubblesim
+~~~
+
+Today this opens a window with a coloured triangle and prints the version. The
+planned interface takes a scenario:
 
 ~~~bash
 ./build/rubblesim --scenario configs/blocked_doorway.json
@@ -380,14 +406,16 @@ assignment and pair deduplication, integration at a fixed timestep, sleeping
 thresholds, scenario parsing, output schemas, and replay determinism. Small
 headless fixtures are preferred over rendering-dependent tests.
 
-### Planned test commands
+### Test commands
 
 ~~~bash
-ctest --test-dir build --output-on-failure
-./build/tests/test_aabb
-./build/tests/test_spatial_hash
-./build/tests/test_replay_determinism
+ctest --test-dir build --output-on-failure   # run every test
+./build/tests/rubblesim_tests                # doctest's detailed report
+./build/tests/rubblesim_tests --test-case="*AABB*"   # filter (once AABB tests exist)
 ~~~
+
+All unit tests live in one executable, `rubblesim_tests`, which links only
+`rubblesim_core` and so runs without a window or GPU.
 
 ### Determinism check
 
