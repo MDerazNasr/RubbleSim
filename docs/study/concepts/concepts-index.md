@@ -10,3 +10,4 @@ interview. Each note ends with "How to say it in an interview".
 | [camera-and-projection.md](camera-and-projection.md) | P1.5, P1.7, every draw call, P8.3 |
 | [lighting.md](lighting.md) | P1.8, every lit object |
 | [simulation-loop.md](simulation-loop.md) | P2.2, P2.3, P2.4, Phase 5 |
+| [randomness-and-seeds.md](randomness-and-seeds.md) | P2.9, Phase 5, Phase 7 |

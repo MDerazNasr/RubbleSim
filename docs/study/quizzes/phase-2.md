@@ -10,8 +10,10 @@ Lessons: [P2.1](../lessons/P2.1-object-state.md) ·
 [P2.5](../lessons/P2.5-input-commands.md) ·
 [P2.6](../lessons/P2.6-robot-pusher.md) ·
 [P2.7](../lessons/P2.7-frame-snapshot.md) ·
-[P2.8](../lessons/P2.8-scenario-loader.md) · Concept note:
-[simulation-loop.md](../concepts/simulation-loop.md)
+[P2.8](../lessons/P2.8-scenario-loader.md) ·
+[P2.9](../lessons/P2.9-seeded-generation.md) · Concept notes:
+[simulation-loop.md](../concepts/simulation-loop.md),
+[randomness-and-seeds.md](../concepts/randomness-and-seeds.md)
 
 ## P2.1 Object state
 
@@ -391,5 +393,57 @@ You:
 
 > Only Scenario.cpp includes it and no core header exposes it, so code that uses
 > the core doesn't need its headers and isn't slowed by them.
+
+You:
+
+## P2.9 Seeded generation
+
+**Q2.9a** *Interview:* What is a seed, and why should a simulation's randomness
+be seeded?
+
+> The starting state of a pseudo-random generator; the same seed gives the same
+> sequence. Seeding makes runs reproducible (a failing seed can be rerun), gives
+> new variety by changing one number, and lets tests check exact results.
+
+You:
+
+**Q2.9b** *Interview:* Why not use `std::uniform_real_distribution` for
+generation?
+
+> The standard doesn't define exactly how distributions turn raw numbers into
+> values, so libstdc++, libc++ and MSVC can give different results for the same
+> seed. We convert bits to floats ourselves so the layout is the same
+> everywhere.
+
+You:
+
+**Q2.9c** Why take the top 24 bits to make a float in [0, 1)?
+
+> A float has 24 bits of precision, so every 24-bit value scaled by 2^-24 is
+> represented exactly, with no rounding that could differ between machines.
+
+You:
+
+**Q2.9d** What is rejection sampling, and what is its weakness?
+
+> Try a random candidate and reject it if it breaks a rule (overlap), retrying.
+> Simple, but it slows down and fails as the area fills; we cap retries at 50
+> and warn when objects don't fit.
+
+You:
+
+**Q2.9e** How do you find the floor footprint of a turned box?
+
+> Its reach along a world axis is the sum over its own axes of |that axis's
+> world component| × half-size: |R|·h. The result is a rectangle that contains
+> the box at any turn.
+
+You:
+
+**Q2.9f** Why does the order of generation rules matter?
+
+> Rules share one generator and one occupied list. Earlier rules take space
+> first (big pieces should go first), and changing the order changes every later
+> random draw and the layout.
 
 You:

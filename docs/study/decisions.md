@@ -201,3 +201,13 @@ records the reasoning in a form you can say out loud.
 - **Why:** JSON is the most widely known format and nlohmann/json the most
   common C++ library for it (header-only, easy to fetch). Strictness catches
   typos at load time. Angles are degrees in files, radians inside.
+
+## D21. Our own SplitMix64 generator and float conversion (P2.9)
+
+- **Chose:** SplitMix64 seeded from the scenario, floats from the top 24 bits,
+  rules run in file order, rejection sampling with 50 tries and a warning.
+- **Alternatives:** `std::mt19937` with standard distributions (not portable
+  across standard libraries); PCG or xoshiro (also fine); grid-based placement
+  (never fails but looks regular).
+- **Why:** a seed must mean the same scene on every machine. SplitMix64 is tiny,
+  fast and has published reference values to test against.

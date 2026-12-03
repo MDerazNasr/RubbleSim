@@ -241,3 +241,26 @@ bad3.json: not valid JSON: parse error at line 4, column 1: ...
 
 Try it live: `./build/rubblesim --scenario configs/blocked_doorway.json`, then
 drive with W A S D (it still passes through the rubble until Phase 3).
+
+## P2.9 Seeded generation
+
+A scenario can now ask for things like "12 pieces of rubble in this area", and
+a **seed** number decides their sizes, turns, colours and spots. The same seed
+always gives exactly the same scene; a different seed gives a fresh one. Pieces
+never start overlapping each other or the hand-placed rubble.
+
+The doorway now has 2 extra crates behind the wall, plus 2 planks and 12 chunks
+of rubble in front. Left: seed 42 (the file's). Right: seed 7, same file
+otherwise.
+
+![Seed 42 on the left, seed 7 on the right](demos/P2.9-two-seeds.png)
+![Around the doorway, seed 42](demos/P2.9-doorway-orbit.gif)
+
+If an area is too crowded, it places what fits and says so (seeds 3 and 99 fit
+11 of the 12 rubble pieces):
+
+```text
+configs/blocked_doorway.json: warning: placed 11 of 12 rubble: no room left in the area
+```
+
+Try it live: `./build/rubblesim --scenario configs/blocked_doorway.json`
