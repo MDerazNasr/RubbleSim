@@ -33,14 +33,16 @@ struct Object {
   float friction = 0.5F;    // how much sliding is resisted, usually 0 to 1
   float restitution = 0.1F; // bounciness: 0 stops dead, 1 bounces back fully
 
-  bool isStatic = false;   // never moves: floor, walls
-  bool isSleeping = false; // at rest and skipped until something hits it
+  bool isStatic = false;    // never moves: floor, walls
+  bool isKinematic = false; // moved by commands, not forces: the pusher
+  bool isSleeping = false;  // at rest and skipped until something hits it
 
   Bounds bounds; // kept up to date by the world each tick, from Phase 3
 };
 
-// 1 / mass, or 0 for objects that can't be moved. The solver uses this so that
-// static objects need no special case: a push on them changes nothing.
+// 1 / mass, or 0 for objects nothing can push (static or kinematic). The solver
+// uses this so that static objects need no special case: a push on them changes
+// nothing.
 float inverseMass(const Object &object);
 
 } // namespace rubblesim

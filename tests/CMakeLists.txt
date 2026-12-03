@@ -9,6 +9,7 @@ add_executable(rubblesim_tests
     sim/test_input_source.cpp
     sim/test_object.cpp
     sim/test_pause_control.cpp
+    sim/test_pusher.cpp
     sim/test_transform.cpp
     sim/test_world.cpp
 )

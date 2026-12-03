@@ -12,7 +12,24 @@ std::uint32_t World::addObject(Object object) {
   return object.id;
 }
 
+void World::setPusher(std::uint32_t objectId, float maxSpeed) {
+  Object &blade = current.objects.at(objectId); // throws if there is no such id
+  blade.isKinematic = true;
+  blade.isStatic = false;
+  current.pusher = Pusher{objectId, maxSpeed};
+}
+
 void World::step(const InputCommand &command) {
+  // The command drives the pusher. Its velocity is set, not accelerated: a
+  // kinematic body goes exactly where it is told.
+  if (current.pusher) {
+    Object &blade = current.objects[current.pusher->objectId];
+    blade.velocity =
+        pusherVelocity(command.pusherMove, current.pusher->maxSpeed);
+    blade.transform.rotationRadians.y =
+        pusherHeading(command.pusherMove, blade.transform.rotationRadians.y);
+  }
+
   // Objects are visited in id order, every tick, so the result never depends on
   // anything but the state and the command.
   for (Object &object : current.objects) {

@@ -45,8 +45,10 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
     return 1;
   }
 
+  // No one is at the keyboard: the demo drive steers the pusher.
+  ScriptedInput drive = demoDrive();
   for (int i = 0; i < ticks; ++i) {
-    scene.world.step(InputCommand{});
+    scene.world.step(drive.commandFor(scene.world.tick()));
   }
   const bool saved = saveFrame(*renderer, drawList(scene.world, scene.colors),
                                camera.toCamera(), path);

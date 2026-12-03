@@ -21,6 +21,7 @@ TEST_CASE("A new object is a dynamic, awake 1 kg box at rest") {
   CHECK(object.velocity == glm::vec3(0.0F, 0.0F, 0.0F));
   CHECK(object.mass == 1.0F);
   CHECK_FALSE(object.isStatic);
+  CHECK_FALSE(object.isKinematic);
   CHECK_FALSE(object.isSleeping);
 }
 

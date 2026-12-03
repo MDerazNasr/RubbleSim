@@ -1,6 +1,7 @@
 #pragma once
 
 #include "rubblesim/rendering/DrawItem.h"
+#include "rubblesim/sim/InputSource.h"
 #include "rubblesim/sim/World.h"
 
 #include <glm/vec3.hpp>
@@ -18,6 +19,10 @@ struct DemoScene {
 };
 
 DemoScene makeDemoScene();
+
+// A short drive around the arena for screenshots and clips: forward, right,
+// forward, then diagonally back.
+ScriptedInput demoDrive();
 
 // What to draw for the world's current state.
 std::vector<DrawItem> drawList(const World &world,

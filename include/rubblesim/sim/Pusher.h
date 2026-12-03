@@ -1,0 +1,27 @@
+#pragma once
+
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
+
+#include <cstdint>
+
+namespace rubblesim {
+
+// The robot pusher: a blade object that the commands drive. It is kinematic:
+// its motion comes from the commands, not from forces, and nothing can push it
+// back (it has infinite mass, like a wall that moves).
+struct Pusher {
+  std::uint32_t objectId = 0; // the blade, in the world's objects
+  float maxSpeed = 2.0F;      // metres per second
+};
+
+// The blade's velocity for a command's move: the move's direction at up to
+// maxSpeed. Moves longer than 1 are shortened to 1, so no command can go
+// faster.
+glm::vec3 pusherVelocity(const glm::vec2 &move, float maxSpeed);
+
+// The turn about the vertical axis that points the blade's front (-z in its
+// own space) along the move. Standing still keeps the current heading.
+float pusherHeading(const glm::vec2 &move, float currentHeading);
+
+} // namespace rubblesim

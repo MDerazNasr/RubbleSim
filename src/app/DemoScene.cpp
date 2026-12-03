@@ -51,7 +51,29 @@ DemoScene makeDemoScene() {
       {0.55F, 0.60F, 0.62F}, false, {-0.25F, 0.0F, 0.2F});
   add(Shape::Cylinder, {{1.3F, 0.4F, -2.3F}, none, {0.6F, 0.8F, 0.6F}},
       {0.75F, 0.25F, 0.22F}, false, {0.4F, 0.0F, 0.3F});
+
+  // The robot pusher: a yellow blade 1.4 m wide, 0.5 m high and 0.15 m thick,
+  // near the front wall, facing into the arena. It drives at up to 2 m/s.
+  add(Shape::Box, {{0.0F, 0.25F, 3.5F}, none, {1.4F, 0.5F, 0.15F}},
+      {0.95F, 0.75F, 0.15F}, false);
+  scene.world.setPusher(
+      static_cast<std::uint32_t>(scene.world.objects().size() - 1), 2.0F);
   return scene;
+}
+
+ScriptedInput demoDrive() {
+  const auto move = [](float x, float z) {
+    InputCommand command;
+    command.pusherMove = {x, z};
+    return ScriptKey{0, command};
+  };
+  std::vector<ScriptKey> keys{move(0.0F, -1.0F), move(1.0F, 0.0F),
+                              move(0.0F, -1.0F), move(-1.0F, 1.0F)};
+  // Forward 0.5 s, right 0.75 s, forward 0.75 s, then back and left.
+  keys[1].tick = 60;
+  keys[2].tick = 150;
+  keys[3].tick = 240;
+  return ScriptedInput(keys);
 }
 
 std::vector<DrawItem> drawList(const World &world,

@@ -2,8 +2,10 @@
 
 #include "rubblesim/sim/InputCommand.h"
 #include "rubblesim/sim/Object.h"
+#include "rubblesim/sim/Pusher.h"
 
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 namespace rubblesim {
@@ -13,7 +15,8 @@ namespace rubblesim {
 struct WorldState {
   std::uint64_t tick = 0; // steps taken since the start
   std::vector<Object> objects;
-  InputCommand lastCommand; // the command of the most recent step
+  InputCommand lastCommand;     // the command of the most recent step
+  std::optional<Pusher> pusher; // empty until setPusher is called
 };
 
 // The simulated world. It only changes in step(), by exactly one fixed
@@ -28,11 +31,17 @@ public:
   // The id field of the argument is ignored.
   std::uint32_t addObject(Object object);
 
-  // Advances the world by one timestep: moves every awake, non-static object by
-  // its velocity, then counts the tick.
+  // Makes an existing object the pusher: kinematic, driven by each step's
+  // command at up to maxSpeed metres per second.
+  void setPusher(std::uint32_t objectId, float maxSpeed);
+
+  // Advances the world by one timestep: sets the pusher's velocity and heading
+  // from the command, moves every awake, non-static object by its velocity,
+  // then counts the tick.
   void step(const InputCommand &command);
 
   const std::vector<Object> &objects() const { return current.objects; }
+  const std::optional<Pusher> &pusher() const { return current.pusher; }
   std::uint64_t tick() const { return current.tick; }
   float timestepSeconds() const { return timestep; }
 
