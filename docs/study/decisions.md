@@ -56,3 +56,14 @@ records the reasoning in a form you can say out loud.
 - **Why:** RubbleSim only needs boxes and cylinders. Generated geometry needs no
   asset pipeline, is unit tested, and one shared mesh per shape keeps uploads
   and memory small and allows instancing later.
+
+## D7. Model matrix is T·R·S, with Euler angles applied X, Y, Z (P1.4)
+
+- **Chose:** `modelMatrix(const Transform &)`, a free function in the core,
+  returning T·Rz·Ry·Rx·S for column vectors.
+- **Alternatives:** quaternions for orientation; another Euler order; a member
+  function; caching the matrix inside `Transform`.
+- **Why:** T·R·S scales along the object's own axes and spins it in place. V1
+  doesn't rotate bodies dynamically, so Euler angles are enough and easy to
+  write in scenario files. Cost: gimbal lock, if rotation is added later. A
+  cached matrix could go stale; computing it is cheap.

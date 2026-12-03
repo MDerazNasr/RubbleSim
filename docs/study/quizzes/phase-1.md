@@ -165,4 +165,78 @@ You:
 
 ## P1.4 Model matrix `[core]`
 
-*Questions and answers are added when P1.4 is built.*
+**Q1.4a** Why 4×4 matrices for 3D? What does `w` do for points and directions?
+
+> Scale and rotation fit in a 3×3 matrix, but translation is not linear (it
+> moves the origin), so it doesn't. A fourth coordinate makes it a matrix too,
+> so a whole chain collapses into one matrix. Points use w = 1 and get
+> translated; directions use w = 0 and don't.
+
+You:
+
+**Q1.4b** In what order do scale, rotation and translation act on a point, and
+why?
+
+> Scale, rotate, translate: M = T·R·S with column vectors. Scaling first
+> stretches along the object's own axes; rotating while it is still at the
+> origin spins it around its own centre; translating last just places it.
+
+You:
+
+**Q1.4c** Why does the code call `translate` first and `scale` last?
+
+> Each GLM function multiplies its matrix on the right, so the calls build T·R·S
+> from left to right. The matrix nearest the point (the last call) acts first.
+
+You:
+
+**Q1.4d** Position (1, 2, 3), 90° about Y, scale (2, 1, 1). Where does (1, 0, 0)
+go?
+
+> Scale → (2, 0, 0). Rotate → (0, 0, −2). Translate → (1, 2, 1).
+
+You:
+
+**Q1.4e** Why does `modelMatrix` live in `rubblesim_core`, not the app?
+
+> It is pure maths with no OpenGL. The core can use it for collision and export,
+> and tests can check it without a GPU.
+
+You:
+
+**Q1.4f** *Interview:* Your object orbits the world origin when you rotate it
+instead of spinning in place. What's wrong?
+
+> Translation is applied before rotation (R·T instead of T·R), so the rotation,
+> which is always about the origin, swings the moved object around. Rotate
+> first, then translate. If the order is right, check that the mesh is centred
+> on its own origin.
+
+You:
+
+**Q1.4g** *Interview:* What is gimbal lock and how would you avoid it?
+
+> With three Euler angles, when the middle rotation reaches ±90° the first and
+> last axes line up, so two angles do the same thing and one degree of freedom
+> is lost. In RubbleSim's order (X, Y, Z) that is Y = ±90°. Store orientation as
+> a quaternion to avoid it; quaternions also interpolate smoothly. RubbleSim V1
+> doesn't rotate bodies dynamically, so Euler angles are enough.
+
+You:
+
+**Q1.4h** *Interview:* Why a free function and a const reference?
+
+> The free function keeps `Transform` plain data and needs no private access; a
+> member function would also be fine. The const reference avoids copying 36
+> bytes and promises not to modify the caller's object.
+
+You:
+
+**Q1.4i** Swapping `translate` and `scale` breaks only one test. Why, and what
+does that teach?
+
+> The other tests use translation or scale alone, and with the other part left
+> at identity the order makes no difference. Only a test combining non-trivial
+> parts can pin the order.
+
+You:
