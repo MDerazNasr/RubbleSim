@@ -51,8 +51,9 @@ The learner works on the same laptop. Testing must not disturb them:
 - Every task gets automated checks: unit tests for core code, a clean build with
   no new warnings, and the formatting check.
 - **Never open the app window, take screenshots or steal focus** without asking.
-  When a stage needs a visual check (from P1.6), add a headless or hidden-window
-  check if possible; otherwise ask the learner to run the app when convenient.
+  For visual checks use `scripts/screenshot.sh <name>` (draws offscreen, saves a
+  PNG to the dashboard), look at the picture, and keep the pixel checks in
+  `tests/check_screenshot.py` current.
 - Report failures faithfully, with the output.
 
 ## Study material: `docs/study/`

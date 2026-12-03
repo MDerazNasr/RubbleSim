@@ -78,3 +78,14 @@ records the reasoning in a form you can say out loud.
   fixed sensor camera in Phase 8 can reuse it with its own resolution.
   Position and target are easy to write in scenario files; the mouse controls
   (P1.7) can convert orbit angles to a position.
+
+## D9. Check pictures with an offscreen `--screenshot` mode (P1.6)
+
+- **Chose:** draw one frame into a framebuffer object, save it as PPM, and test a
+  few pixels of it.
+- **Alternatives:** look at the window by eye; capture the screen; compare whole
+  images against a saved reference.
+- **Why:** automatic, repeatable, and doesn't interrupt whoever is using the
+  machine. A few chosen pixels survive small driver differences that would break
+  an exact image comparison. PPM needs no library. Cost: the test needs a GPU
+  (label `gpu`), and its expected pixels change when the scene does.

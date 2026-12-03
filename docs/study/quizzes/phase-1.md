@@ -7,7 +7,8 @@ Lessons: [P1.1](../lessons/P1.1-shader-class.md) ·
 [P1.2](../lessons/P1.2-mesh-class.md) ·
 [P1.3](../lessons/P1.3-box-primitive.md) ·
 [P1.4](../lessons/P1.4-model-matrix.md) ·
-[P1.5](../lessons/P1.5-camera.md) · Concept notes:
+[P1.5](../lessons/P1.5-camera.md) ·
+[P1.6](../lessons/P1.6-draw-3d-cube.md) · Concept notes:
 [transforms-and-matrices.md](../concepts/transforms-and-matrices.md),
 [camera-and-projection.md](../concepts/camera-and-projection.md)
 
@@ -317,5 +318,47 @@ You:
 
 > It used 1600×800, whose ratio is a whole number, so dropping the fraction
 > changed nothing. Choose inputs where the likely bug gives a different answer.
+
+You:
+
+## P1.6 Draw a 3D cube
+
+**Q1.6a** What is the difference between an attribute, a uniform and a varying?
+
+> An attribute differs per vertex (position, normal). A uniform is constant for
+> a whole draw call (the matrices). A varying is output by the vertex shader and
+> interpolated for each fragment.
+
+You:
+
+**Q1.6b** *Interview:* How does a depth buffer work, and why clear it every
+frame?
+
+> It stores the depth of the nearest surface so far at each pixel; a fragment is
+> kept only if it is nearer. Without clearing, last frame's depths would reject
+> this frame's fragments.
+
+You:
+
+**Q1.6c** Does the depth buffer remove the need to sort objects?
+
+> For opaque objects, yes (sorting front to back only saves work). Transparent
+> objects must still be drawn back to front, because blending depends on order.
+
+You:
+
+**Q1.6d** *Interview:* How would you render without showing a window?
+
+> Create an OpenGL context with a hidden window, then draw into a framebuffer
+> object with colour and depth attachments and read it back with `glReadPixels`.
+> Don't read the hidden window's own buffer: its pixels are undefined.
+
+You:
+
+**Q1.6e** The broken picture passed the first version of the test. Why, and what
+fixed it?
+
+> The test only checked that the program exited cleanly with no OpenGL error.
+> Checking the result itself (size, corners, centre pixel) fixed it.
 
 You:
