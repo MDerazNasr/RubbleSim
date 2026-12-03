@@ -13,9 +13,9 @@
 namespace rubblesim {
 
 Application::Application()
-    : isRunning(true), window(nullptr), frameCount(0), totalTimeSeconds(0.0),
+    : isRunning(true), window(nullptr),
       previousFrameTime(std::chrono::steady_clock::now()),
-      scene(makeDemoScene()) {
+      scene(makeDemoScene()), clock(scene.world.timestepSeconds()) {
   camera.target = {0.0F, 0.5F, 0.0F}; // the middle of the crate
 }
 
@@ -39,12 +39,16 @@ int Application::run() {
   return 0;
 }
 
-int Application::saveScreenshot(const std::filesystem::path &path) {
+int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
   if (!startup(false)) {
     return 1;
   }
 
-  const bool saved = saveFrame(*renderer, scene, camera.toCamera(), path);
+  for (int i = 0; i < ticks; ++i) {
+    scene.world.step(InputCommand{});
+  }
+  const bool saved = saveFrame(*renderer, drawList(scene.world, scene.colors),
+                               camera.toCamera(), path);
 
   shutdown();
   return saved ? 0 : 1;
@@ -126,12 +130,18 @@ void Application::tick() {
   }
 
   updateCamera();
-  update(deltaTimeSeconds);
+  // Real time in, whole fixed steps out. At 60 frames a second that is two
+  // steps a frame; after a hitch, up to eight.
+  const int steps = clock.advance(deltaTimeSeconds);
+  for (int i = 0; i < steps; ++i) {
+    scene.world.step(InputCommand{});
+  }
 
   int framebufferWidth = 0;
   int framebufferHeight = 0;
   glfwGetFramebufferSize(window, &framebufferWidth, &framebufferHeight);
-  renderer->draw(scene, camera.toCamera(), framebufferWidth, framebufferHeight);
+  renderer->draw(drawList(scene.world, scene.colors), camera.toCamera(),
+                 framebufferWidth, framebufferHeight);
   glfwSwapBuffers(window);
 }
 
@@ -158,11 +168,6 @@ void Application::updateCamera() {
     camera.orbit(input.mouseDelta());
   }
   camera.zoom(input.scrollSteps());
-}
-
-void Application::update(double deltaTimeSeconds) {
-  totalTimeSeconds = totalTimeSeconds + deltaTimeSeconds;
-  frameCount = frameCount + 1;
 }
 
 } // namespace rubblesim

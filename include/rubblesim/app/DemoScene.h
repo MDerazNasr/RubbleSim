@@ -1,13 +1,26 @@
 #pragma once
 
 #include "rubblesim/rendering/DrawItem.h"
+#include "rubblesim/sim/World.h"
+
+#include <glm/vec3.hpp>
 
 #include <vector>
 
 namespace rubblesim {
 
-// A fixed scene to look at: a floor, four walls and one of each kind of object.
-// Phase 2 replaces it with the simulated world.
-std::vector<DrawItem> makeDemoScene();
+// A fixed scene to look at: a floor, four walls and one of each kind of object,
+// some of them sliding. Colours are only for drawing, so they live beside the
+// world, one per object id. P2.8 loads scenes from files instead.
+struct DemoScene {
+  World world;
+  std::vector<glm::vec3> colors;
+};
+
+DemoScene makeDemoScene();
+
+// What to draw for the world's current state.
+std::vector<DrawItem> drawList(const World &world,
+                               const std::vector<glm::vec3> &colors);
 
 } // namespace rubblesim

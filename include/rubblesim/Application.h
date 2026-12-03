@@ -8,9 +8,11 @@
 #include <optional>
 #include <vector>
 
+#include "rubblesim/app/DemoScene.h"
 #include "rubblesim/app/Input.h"
 #include "rubblesim/rendering/OrbitCamera.h"
 #include "rubblesim/rendering/Renderer.h"
+#include "rubblesim/sim/FixedStepClock.h"
 
 // c reates a named area for our code. this avoids name comflicys with outher
 // libraries
@@ -34,7 +36,8 @@ public:
 
   // Draws one frame without showing a window, saves it as a PPM image and
   // returns the exit code (0 on success). For checking rendering automatically.
-  int saveScreenshot(const std::filesystem::path &path);
+  // ticks: how many simulation steps to run before drawing.
+  int saveScreenshot(const std::filesystem::path &path, int ticks = 0);
 
 private:
   // void = does not return value
@@ -49,13 +52,10 @@ private:
   void shutdown();
 
   void updateCamera();
-  void update(double deltaTimeSeconds);
 
   // stores whether the app should keep looping
   bool isRunning;
   GLFWwindow *window;
-  int frameCount;
-  double totalTimeSeconds;
 
   // steady_clock is a clock from the cpp library
   // time_point stores one moment in time
@@ -65,8 +65,10 @@ private:
   // Everything on the GPU. Empty until startup() creates it; reset before the
   // OpenGL context is destroyed.
   std::optional<Renderer> renderer;
-  // What to draw each frame.
-  std::vector<DrawItem> scene;
+  // The simulation and how to colour it.
+  DemoScene scene;
+  // Decides how many simulation steps each frame runs.
+  FixedStepClock clock;
 
   Input input;
   OrbitCamera camera;

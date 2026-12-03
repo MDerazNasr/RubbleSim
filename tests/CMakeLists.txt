@@ -5,6 +5,7 @@ add_executable(rubblesim_tests
     rendering/test_camera.cpp
     rendering/test_orbit_camera.cpp
     rendering/test_primitive_factory.cpp
+    sim/test_fixed_step_clock.cpp
     sim/test_object.cpp
     sim/test_transform.cpp
     sim/test_world.cpp
