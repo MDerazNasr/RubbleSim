@@ -19,8 +19,9 @@ struct Bounds {
 // Everything the simulation knows about one object. Units are metres,
 // kilograms and seconds.
 //
-// Plain data with no pointers, so a whole world of objects can be copied for a
-// snapshot, saved and hashed byte by byte (Phase 5).
+// Plain data with no pointers and no hidden padding, so a whole world of
+// objects can be copied for a snapshot, saved and hashed byte by byte (Phase
+// 5).
 struct Object {
   // Assigned in creation order and never reused; also the object's index in the
   // world's list.
@@ -36,6 +37,11 @@ struct Object {
   bool isStatic = false;    // never moves: floor, walls
   bool isKinematic = false; // moved by commands, not forces: the pusher
   bool isSleeping = false;  // at rest and skipped until something hits it
+  // Explicit padding. Without it the compiler leaves one unnamed byte here, to
+  // line `bounds` up on 4 bytes, and that byte holds whatever was in memory
+  // before: two identical objects could differ byte for byte, breaking
+  // comparisons and hashes of the raw bytes. Naming it lets us set it to 0.
+  std::uint8_t reserved = 0;
 
   Bounds bounds; // kept up to date by the world each tick, from Phase 3
 };

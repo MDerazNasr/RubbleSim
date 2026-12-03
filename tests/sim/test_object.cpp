@@ -3,6 +3,7 @@
 #include <doctest/doctest.h>
 
 #include <cstring>
+#include <new>
 #include <type_traits>
 
 using rubblesim::inverseMass;
@@ -57,4 +58,18 @@ TEST_CASE("Copying an object's bytes gives an identical object") {
   CHECK(copy.transform.position == original.transform.position);
   CHECK(copy.velocity == original.velocity);
   CHECK(copy.isSleeping);
+}
+
+// Every byte of an Object must be set by its constructor. Build one on memory
+// full of 0x00 and one on memory full of 0xFF: if any byte is padding the
+// constructor doesn't set, the two differ there.
+TEST_CASE("An object has no unset padding bytes") {
+  alignas(Object) unsigned char zeros[sizeof(Object)];
+  alignas(Object) unsigned char ones[sizeof(Object)];
+  std::memset(zeros, 0x00, sizeof(Object));
+  std::memset(ones, 0xFF, sizeof(Object));
+  new (zeros) Object; // default-initialized: only the members are set
+  new (ones) Object;
+
+  CHECK(std::memcmp(zeros, ones, sizeof(Object)) == 0);
 }
