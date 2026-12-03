@@ -12,8 +12,7 @@ namespace rubblesim {
 
 Application::Application()
     : isRunning(true), window(nullptr), frameCount(0), totalTimeSeconds(0.0),
-      previousFrameTime(std::chrono::steady_clock::now()), vertexArray(0),
-      vertexBuffer(0) {}
+      previousFrameTime(std::chrono::steady_clock::now()) {}
 
 int Application::run() {
   if (!startup()) {
@@ -84,43 +83,20 @@ bool Application::createTriangleResources() {
     return false;
   }
 
-  // Each vertex stores three position values followed by three color values.
-  // The formatter is paused so each row stays one vertex.
-  // clang-format off
-  const float vertices[] = {
-      0.0F,  0.6F,  0.0F, 0.95F, 0.35F, 0.20F,
-      -0.6F, -0.6F, 0.0F, 0.20F, 0.75F, 0.45F,
-      0.6F,  -0.6F, 0.0F, 0.20F, 0.45F, 0.95F,
-  };
-  // clang-format on
-
-  glGenVertexArrays(1, &vertexArray);
-  glGenBuffers(1, &vertexBuffer);
-
-  glBindVertexArray(vertexArray);
-  glBindBuffer(GL_ARRAY_BUFFER, vertexBuffer);
-  glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
-
-  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), nullptr);
-  glEnableVertexAttribArray(0);
-
-  glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float),
-                        reinterpret_cast<void *>(3 * sizeof(float)));
-  glEnableVertexAttribArray(1);
-
-  glBindBuffer(GL_ARRAY_BUFFER, 0);
-  glBindVertexArray(0);
+  // One triangle facing the camera (+Z), indices naming its three corners.
+  const MeshData triangleData{{{{0.0F, 0.6F, 0.0F}, {0.0F, 0.0F, 1.0F}},
+                               {{-0.6F, -0.6F, 0.0F}, {0.0F, 0.0F, 1.0F}},
+                               {{0.6F, -0.6F, 0.0F}, {0.0F, 0.0F, 1.0F}}},
+                              {0, 1, 2}};
+  triangle.emplace(triangleData);
 
   return true;
 }
 
 void Application::destroyTriangleResources() {
-  glDeleteBuffers(1, &vertexBuffer);
-  glDeleteVertexArrays(1, &vertexArray);
+  // Delete GPU objects while the OpenGL context still exists.
+  triangle.reset();
   shader.reset();
-
-  vertexBuffer = 0;
-  vertexArray = 0;
 }
 
 void Application::tick() {
@@ -166,9 +142,7 @@ void Application::render() {
   glClear(GL_COLOR_BUFFER_BIT);
 
   shader->use();
-  glBindVertexArray(vertexArray);
-  glDrawArrays(GL_TRIANGLES, 0, 3);
-  glBindVertexArray(0);
+  triangle->draw();
 
   glfwSwapBuffers(window);
 }

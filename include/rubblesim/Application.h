@@ -6,6 +6,7 @@
 #include <chrono>
 #include <optional>
 
+#include "rubblesim/rendering/Mesh.h"
 #include "rubblesim/rendering/Shader.h"
 
 // c reates a named area for our code. this avoids name comflicys with outher
@@ -54,16 +55,14 @@ private:
   // shaders
   //  unsigned means the integer cannot represnt negative values
   //  openGL represnsts resouces using numeric identifiers
-  //  vertexArray identifies the descirption of the vertex layout
-  //  vertexBuffer identifies memory containing vertex data
   //
   bool createTriangleResources();
   void destroyTriangleResources();
   // The linked GPU program. Empty until startup() loads it; reset before the
   // OpenGL context is destroyed.
   std::optional<Shader> shader;
-  unsigned int vertexArray;
-  unsigned int vertexBuffer;
+  // The triangle's geometry on the GPU. Same lifetime rules as shader.
+  std::optional<Mesh> triangle;
 };
 
 } // namespace rubblesim
