@@ -1,0 +1,39 @@
+#pragma once
+
+#include <glm/vec3.hpp>
+
+#include <cstdint>
+#include <filesystem>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+
+namespace rubblesim {
+
+// What the user asked for on the command line.
+struct Options {
+  std::optional<std::filesystem::path> scenario;   // --scenario FILE
+  std::optional<std::uint64_t> seed;               // --seed N
+  std::optional<std::int64_t> ticks;               // --ticks N
+  bool headless = false;                           // --headless
+  std::optional<std::filesystem::path> screenshot; // --screenshot FILE
+  std::optional<glm::vec3> view; // --view YAW PITCH DISTANCE (degrees, metres)
+  bool panel = false;            // --panel
+  bool help = false;             // --help or -h
+};
+
+// Either options, or the reason the command line is wrong.
+struct ParsedCommandLine {
+  Options options;
+  std::string error; // empty when the command line is fine
+};
+
+// Reads the arguments after the program's name. Unknown options, missing or
+// malformed values and combinations that make no sense are errors.
+ParsedCommandLine parseCommandLine(std::span<const std::string_view> args);
+
+// The text --help prints.
+std::string usageText();
+
+} // namespace rubblesim

@@ -170,6 +170,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # headless benchmarks link only this library.
 # STATIC builds a .a archive that is copied into whatever links to it.
 add_library(rubblesim_core STATIC
+    src/CommandLine.cpp
     src/Version.cpp
     src/rendering/Camera.cpp
     src/rendering/OrbitCamera.cpp
@@ -238,10 +239,11 @@ target_include_directories(rubblesim
         include
 )
 
+# GLFW comes through imgui (PUBLIC there). Listing it here too would put it on
+# the link line twice, which macOS's linker warns about.
 target_link_libraries(rubblesim
     PRIVATE
         rubblesim_core
-        glfw
         glad_gl_core_33
         imgui
 )

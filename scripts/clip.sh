@@ -26,12 +26,12 @@ for i in $(seq 0 35); do
   frame="$frames/$(printf %02d "$i").ppm"
   if [[ "$mode" == orbit ]]; then
     # One picture every 10 degrees around the scene.
-    ./build/rubblesim ${SCENARIO:+--scenario "$SCENARIO"} --screenshot "$frame" "$((i * 10))" "${2:-27}" \
-      "${3:-3.8}" >/dev/null
+    ./build/rubblesim ${SCENARIO:+--scenario "$SCENARIO"} --screenshot "$frame" \
+      --view "$((i * 10))" "${2:-27}" "${3:-3.8}" >/dev/null
   else
     # 10 ticks (1/12 s) apart, so the clip plays at real speed.
-    ./build/rubblesim ${SCENARIO:+--scenario "$SCENARIO"} --screenshot "$frame" "${2:-37}" "${3:-27}" \
-      "${4:-6}" "$((i * 10))" >/dev/null
+    ./build/rubblesim ${SCENARIO:+--scenario "$SCENARIO"} --screenshot "$frame" \
+      --view "${2:-37}" "${3:-27}" "${4:-6}" --ticks "$((i * 10))" >/dev/null
   fi
 done
 

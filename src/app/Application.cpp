@@ -35,12 +35,16 @@ void Application::setView(float yawRadians, float pitchRadians,
   camera.distance = distance;
 }
 
-bool Application::loadScenario(const std::filesystem::path &path) {
+bool Application::loadScenario(const std::filesystem::path &path,
+                               std::optional<std::uint64_t> seed) {
   try {
     scenario = rubblesim::loadScenario(path);
   } catch (const ScenarioError &error) {
     std::cerr << error.what() << "\n";
     return false;
+  }
+  if (seed) {
+    scenario->seed = *seed;
   }
   resetScene();
   for (const std::string &warning : scene.warnings) {
@@ -64,6 +68,35 @@ void Application::resetScene() {
 void Application::applyCamera(const CameraSpec &view) {
   camera.target = view.target;
   setView(view.yawRadians, view.pitchRadians, view.distance);
+}
+
+int Application::runHeadless(std::int64_t ticks) {
+  ScriptedInput drive = demoDrive();
+  const auto start = std::chrono::steady_clock::now();
+  for (std::int64_t i = 0; i < ticks; ++i) {
+    scene.world.step(drive.commandFor(scene.world.tick()));
+  }
+  const std::chrono::duration<double> wall =
+      std::chrono::steady_clock::now() - start;
+
+  const FrameSnapshot frame = scene.world.frame();
+  std::printf("scenario   %s\n",
+              scenario ? scenario->name.c_str() : "Demo scene");
+  if (scenario) {
+    std::printf("seed       %llu\n",
+                static_cast<unsigned long long>(scenario->seed));
+  }
+  std::printf("objects    %zu\n", frame.objects.size());
+  std::printf("ticks      %llu (%.2f s simulated)\n",
+              static_cast<unsigned long long>(frame.tick), frame.timeSeconds);
+  std::printf(
+      "wall time  %.2f ms (%.0f ticks per second)\n", wall.count() * 1000.0,
+      wall.count() > 0.0 ? static_cast<double>(ticks) / wall.count() : 0.0);
+  if (frame.pusherId) {
+    const glm::vec3 &at = frame.objects[*frame.pusherId].transform.position;
+    std::printf("pusher at  (%.3f, %.3f, %.3f)\n", at.x, at.y, at.z);
+  }
+  return 0;
 }
 
 int Application::run() {

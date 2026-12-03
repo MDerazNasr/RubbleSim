@@ -40,7 +40,13 @@ public:
 
   // Replaces the demo scene with a scenario file's, and starts at its first
   // camera. Prints the problem and returns false if the file has an error.
-  bool loadScenario(const std::filesystem::path &path);
+  // seed, if given, replaces the file's seed.
+  bool loadScenario(const std::filesystem::path &path,
+                    std::optional<std::uint64_t> seed = std::nullopt);
+
+  // Runs the simulation for `ticks` ticks with no window at all, steered by
+  // the demo drive, and prints a summary. Returns the exit code.
+  int runHeadless(std::int64_t ticks);
 
   // Draws the control panel into screenshots too (for demo pictures).
   void showPanelInScreenshots() { panelInScreenshots = true; }

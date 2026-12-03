@@ -1,0 +1,86 @@
+#include "rubblesim/CommandLine.h"
+
+#include <doctest/doctest.h>
+
+#include <initializer_list>
+#include <vector>
+
+using rubblesim::ParsedCommandLine;
+
+namespace {
+
+ParsedCommandLine parse(std::initializer_list<std::string_view> words) {
+  const std::vector<std::string_view> args(words);
+  return rubblesim::parseCommandLine(args);
+}
+
+} // namespace
+
+TEST_CASE("No arguments means a window on the demo scene") {
+  const ParsedCommandLine parsed = parse({});
+
+  CHECK(parsed.error.empty());
+  CHECK_FALSE(parsed.options.scenario);
+  CHECK_FALSE(parsed.options.headless);
+}
+
+TEST_CASE("A headless run with a scenario, seed and ticks") {
+  const ParsedCommandLine parsed =
+      parse({"--scenario", "configs/a.json", "--seed", "7", "--headless",
+             "--ticks", "600"});
+
+  REQUIRE(parsed.error.empty());
+  CHECK(parsed.options.scenario == std::filesystem::path("configs/a.json"));
+  CHECK(parsed.options.seed == 7U);
+  CHECK(parsed.options.headless);
+  CHECK(parsed.options.ticks == 600);
+}
+
+TEST_CASE("A screenshot with a view, ticks and the panel") {
+  const ParsedCommandLine parsed =
+      parse({"--screenshot", "out.ppm", "--view", "20", "-35.5", "8", "--ticks",
+             "120", "--panel"});
+
+  REQUIRE(parsed.error.empty());
+  REQUIRE(parsed.options.view);
+  CHECK(parsed.options.view->y == doctest::Approx(-35.5F));
+  CHECK(parsed.options.ticks == 120);
+  CHECK(parsed.options.panel);
+}
+
+TEST_CASE("Help can be asked for either way") {
+  CHECK(parse({"-h"}).options.help);
+  CHECK(parse({"--help"}).options.help);
+  CHECK(rubblesim::usageText().find("--headless") != std::string::npos);
+}
+
+TEST_CASE("Malformed values are errors") {
+  CHECK(parse({"--scenario", "a.json", "--seed", "12abc"}).error ==
+        "--seed needs a whole number of 0 or more");
+  CHECK(parse({"--scenario", "a.json", "--seed", "-1"}).error ==
+        "--seed needs a whole number of 0 or more");
+  CHECK(parse({"--headless", "--ticks"}).error ==
+        "--ticks needs a whole number of 0 or more");
+  CHECK(parse({"--scenario"}).error == "--scenario needs a file name");
+  CHECK(parse({"--scenario", "--headless"}).error ==
+        "--scenario needs a file name");
+  CHECK(parse({"--screenshot", "a.ppm", "--view", "1", "2"}).error ==
+        "--view needs three numbers: yaw pitch distance");
+}
+
+TEST_CASE("Unknown options are errors") {
+  CHECK(parse({"--seeed", "4"}).error == "unknown option '--seeed'");
+}
+
+TEST_CASE("Combinations that make no sense are errors") {
+  CHECK(parse({"--headless"}).error ==
+        "--headless needs --ticks N: how long to run");
+  CHECK(parse({"--ticks", "10"}).error ==
+        "--ticks needs --headless or --screenshot");
+  CHECK(parse({"--seed", "3"}).error ==
+        "--seed needs --scenario: the demo scene has no seed");
+  CHECK(parse({"--headless", "--ticks", "1", "--screenshot", "a.ppm"}).error ==
+        "--headless and --screenshot can't be used together");
+  CHECK(parse({"--panel"}).error ==
+        "--view and --panel only apply to --screenshot");
+}

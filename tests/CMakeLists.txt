@@ -2,6 +2,7 @@
 # run without a window or GPU.
 add_executable(rubblesim_tests
     test_main.cpp
+    test_command_line.cpp
     rendering/test_camera.cpp
     rendering/test_orbit_camera.cpp
     rendering/test_primitive_factory.cpp

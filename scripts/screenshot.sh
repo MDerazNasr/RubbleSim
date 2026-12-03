@@ -13,6 +13,11 @@ mkdir -p docs/study/demos
 image="$(mktemp -d)/frame.ppm"
 trap 'rm -rf "$(dirname "$image")"' EXIT
 
-./build/rubblesim ${SCENARIO:+--scenario "$SCENARIO"} --screenshot "$image" "${@:2}"
+# Optional: yaw pitch distance, then ticks.
+args=()
+if [[ $# -ge 4 ]]; then args+=(--view "$2" "$3" "$4"); fi
+if [[ $# -ge 5 ]]; then args+=(--ticks "$5"); fi
+./build/rubblesim ${SCENARIO:+--scenario "$SCENARIO"} --screenshot "$image" \
+  ${args[@]+"${args[@]}"}
 sips -s format png "$image" --out "docs/study/demos/$name.png" >/dev/null
 echo "Saved docs/study/demos/$name.png"
