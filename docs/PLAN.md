@@ -167,7 +167,7 @@ Goal: a clean base that is easy to extend and test.
 - [x] **P0.5 Add formatting** — install clang-format, add `.clang-format`, format all sources.
 - [x] **P0.6 Tidy the repo** — untrack both `.DS_Store` files; ignore `output/` and `.herdr/output/`.
 - [x] **P0.7 Add build script** — `scripts/build.sh` configures, builds and runs tests.
-- [ ] **P0.8 Update README status** — say what works today and list `jinja2` as a prerequisite.
+- [x] **P0.8 Update README status** — say what works today and list `jinja2` as a prerequisite.
 
 **Done when:** a build from an empty directory succeeds and `ctest` runs one passing test.
 
