@@ -114,6 +114,19 @@ FetchContent_Declare(
 set(GLM_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(glfw glm)
 
+# doctest: a single-header C++ test framework. We only need its library target,
+# not its own tests, its prebuilt main() or its install rules.
+FetchContent_Declare(
+    doctest
+    GIT_REPOSITORY https://github.com/doctest/doctest.git
+    GIT_TAG v2.5.3
+    GIT_SHALLOW TRUE
+)
+set(DOCTEST_WITH_TESTS OFF CACHE BOOL "" FORCE)
+set(DOCTEST_WITH_MAIN_IN_STATIC_LIB OFF CACHE BOOL "" FORCE)
+set(DOCTEST_NO_INSTALL ON CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(doctest)
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -171,3 +184,8 @@ if(NOT MSVC)
     target_compile_options(rubblesim_core PRIVATE -Wall -Wextra)
     target_compile_options(rubblesim PRIVATE -Wall -Wextra)
 endif()
+
+# Tests. enable_testing() must be in this top-level file so that running ctest
+# in build/ finds them. The test targets are defined in tests/CMakeLists.txt.
+enable_testing()
+add_subdirectory(tests)
