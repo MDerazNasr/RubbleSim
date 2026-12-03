@@ -230,6 +230,8 @@ Goal: debris reacts, stacks hold, scenes settle. Concepts: broadphase and narrow
 
 **Done when:** the pusher moves and scatters debris, a stack stands still until hit, and the scene comes to rest without jitter.
 
+**Visual checkpoint (Claude alerts the learner here):** now that things move, decide on early visual upgrades that help judge the physics: shadows (is a box touching the floor?) and multisampling for smoother edges (main view only; P8.4's ID mask must stay unsmoothed). Everything else waits for P9.1.
+
 ## Phase 4 — Debug visualization (13 h)
 
 Goal: see why anything happened. The PDF calls this the most important view.
@@ -314,7 +316,7 @@ Goal: write robot-relevant data for any chosen frame. Concepts: framebuffers, re
 
 Goal: a stranger understands the project in two minutes.
 
-- [ ] **P9.1 Visual pass** — readable colors, clear overlays, sensible default cameras.
+- [ ] **P9.1 Visual pass** — readable colors, clear overlays, sensible default cameras. Claude alerts the learner before starting: appearance and animation decisions.
 - [ ] **P9.2 Demo scripts** — `scripts/run_demo.sh` and `scripts/export_demo_frames.sh`.
 - [ ] **P9.3 Replay video** — export an image sequence and encode MP4 with ffmpeg.
 - [ ] **P9.4 Demo video** — 60–90 s following the 13 steps in section 20 of the PDF.
