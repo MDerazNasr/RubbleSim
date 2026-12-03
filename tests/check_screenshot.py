@@ -3,6 +3,7 @@
 Usage: check_screenshot.py <rubblesim executable> <output.ppm>
 """
 
+import math
 import subprocess
 import sys
 
@@ -46,4 +47,35 @@ def lit(axis):
 check("centre (+Z face)", width // 2, height // 2, lit(2))
 check("top (+Y) face", 640, 280, lit(1))
 check("right (+X) face", 710, 400, lit(0))
+
+
+# Grid lines: project points of the line x = 2 to pixels, with the same camera as
+# the app, and look for the line colour within one pixel. The other point is in
+# the middle of a grid square, where the background must show through.
+def project(point):
+    target = (0.0, 0.5, 0.0)
+    yaw, pitch, distance, fov = 0.6435, 0.4636, 3.354, 1.0471976
+    sin, cos = math.sin, math.cos
+    back = (cos(pitch) * sin(yaw), sin(pitch), cos(pitch) * cos(yaw))
+    right = (cos(yaw), 0.0, -sin(yaw))
+    up = (-sin(pitch) * sin(yaw), cos(pitch), -sin(pitch) * cos(yaw))
+    offset = [p - t for p, t in zip(point, target)]
+    x, y, z = (sum(o * a for o, a in zip(offset, axis)) for axis in (right, up, back))
+    scale = height / 2 / math.tan(fov / 2) / (distance - z)
+    return int(width / 2 + x * scale), int(height / 2 - y * scale)
+
+
+def near_line(point):
+    px, py = project(point)
+    for y in range(py - 1, py + 2):
+        for x in range(px - 1, px + 2):
+            start = (y * width + x) * 3
+            if all(abs(a - e) <= 2 for a, e in zip(data[start:], (77, 87, 97))):
+                return True
+    return False
+
+
+assert near_line((2.0, 0.0, 0.5)), "grid line x = 2 is missing"
+assert near_line((2.0, 0.0, -1.5)), "grid line x = 2 is missing further away"
+assert not near_line((1.5, 0.0, -0.5)), "grid line in the middle of a square"
 print("Screenshot looks right")

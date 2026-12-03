@@ -21,6 +21,9 @@ public:
   // Draws all triangles. The caller binds the shader first.
   void draw() const;
 
+  // Draws each pair of indices as a line, for data such as makeFloorGrid().
+  void drawLines() const;
+
 private:
   void release();
 

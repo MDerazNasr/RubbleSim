@@ -36,7 +36,16 @@ namespace rubblesim {
 
 Application::Application()
     : isRunning(true), window(nullptr), frameCount(0), totalTimeSeconds(0.0),
-      previousFrameTime(std::chrono::steady_clock::now()) {}
+      previousFrameTime(std::chrono::steady_clock::now()) {
+  camera.target = {0.0F, 0.5F, 0.0F}; // the middle of the cube on the floor
+}
+
+void Application::setView(float yawRadians, float pitchRadians,
+                          float distance) {
+  camera.yawRadians = yawRadians;
+  camera.pitchRadians = pitchRadians;
+  camera.distance = distance;
+}
 
 int Application::run() {
   if (!startup(true)) {
@@ -171,14 +180,22 @@ bool Application::createSceneResources() {
   const std::filesystem::path shaderDir = RUBBLESIM_SHADER_DIR;
   shader =
       Shader::fromFiles(shaderDir / "basic.vert", shaderDir / "basic.frag");
-  if (!shader) {
+  lineShader =
+      Shader::fromFiles(shaderDir / "line.vert", shaderDir / "line.frag");
+  if (!shader || !lineShader) {
+    // One may have loaded: delete it while the OpenGL context still exists.
+    destroySceneResources();
     return false;
   }
 
   cube.emplace(makeBox());
+  floorGrid.emplace(makeFloorGrid(10));
+
+  // Centred half a metre up, so the 1 m cube rests on the floor.
+  cubeTransform.position = {0.0F, 0.5F, 0.0F};
 
   // The same mesh, stretched and turned into a plank.
-  plankTransform.position = {-1.3F, -0.3F, 0.9F};
+  plankTransform.position = {-1.3F, 0.45F, 0.9F};
   plankTransform.rotationRadians = {0.0F, 0.5F, 0.4F};
   plankTransform.scale = {1.6F, 0.2F, 0.5F};
 
@@ -187,7 +204,9 @@ bool Application::createSceneResources() {
 
 void Application::destroySceneResources() {
   // Delete GPU objects while the OpenGL context still exists.
+  floorGrid.reset();
   cube.reset();
+  lineShader.reset();
   shader.reset();
 }
 
@@ -260,6 +279,13 @@ void Application::render(int framebufferWidth, int framebufferHeight) {
 
   drawBox(cubeTransform, {0.85F, 0.45F, 0.20F});
   drawBox(plankTransform, {0.35F, 0.55F, 0.75F});
+
+  lineShader->use();
+  lineShader->setMat4("view", viewMatrix(view));
+  lineShader->setMat4("projection", projectionMatrix(view, framebufferWidth,
+                                                     framebufferHeight));
+  lineShader->setVec3("lineColor", {0.30F, 0.34F, 0.38F});
+  floorGrid->drawLines();
 }
 
 void Application::drawBox(const Transform &transform, const glm::vec3 &color) {

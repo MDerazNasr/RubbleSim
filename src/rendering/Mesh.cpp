@@ -74,6 +74,12 @@ void Mesh::draw() const {
   glBindVertexArray(0);
 }
 
+void Mesh::drawLines() const {
+  glBindVertexArray(vertexArray);
+  glDrawElements(GL_LINES, indexCount, GL_UNSIGNED_INT, nullptr);
+  glBindVertexArray(0);
+}
+
 void Mesh::release() {
   // Deleting object 0 is ignored, so a moved-from Mesh releases nothing.
   glDeleteBuffers(1, &indexBuffer);

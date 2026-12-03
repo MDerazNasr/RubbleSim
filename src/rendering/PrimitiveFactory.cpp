@@ -53,4 +53,24 @@ MeshData makeBox() {
   return mesh;
 }
 
+MeshData makeFloorGrid(int halfExtentMetres) {
+  MeshData mesh;
+  const auto addLine = [&mesh](const glm::vec3 &from, const glm::vec3 &to) {
+    const auto first = static_cast<std::uint32_t>(mesh.vertices.size());
+    const glm::vec3 up{0.0F, 1.0F, 0.0F};
+    mesh.vertices.push_back({from, up});
+    mesh.vertices.push_back({to, up});
+    mesh.indices.push_back(first);
+    mesh.indices.push_back(first + 1);
+  };
+
+  const auto edge = static_cast<float>(halfExtentMetres);
+  for (int i = -halfExtentMetres; i <= halfExtentMetres; ++i) {
+    const auto offset = static_cast<float>(i);
+    addLine({offset, 0.0F, -edge}, {offset, 0.0F, edge}); // along Z
+    addLine({-edge, 0.0F, offset}, {edge, 0.0F, offset}); // along X
+  }
+  return mesh;
+}
+
 } // namespace rubblesim

@@ -30,8 +30,8 @@ public:
   Application();
   int run();
 
-  // Where the camera starts.
-  void setCamera(const OrbitCamera &newCamera) { camera = newCamera; }
+  // Where the camera starts, around its usual target.
+  void setView(float yawRadians, float pitchRadians, float distance);
 
   // Draws one frame without showing a window, saves it as a PPM image and
   // returns the exit code (0 on success). For checking rendering automatically.
@@ -79,6 +79,9 @@ private:
   std::optional<Shader> shader;
   // The unit cube's geometry on the GPU. Same lifetime rules as shader.
   std::optional<Mesh> cube;
+
+  std::optional<Shader> lineShader;
+  std::optional<Mesh> floorGrid;
 
   Input input;
   OrbitCamera camera;

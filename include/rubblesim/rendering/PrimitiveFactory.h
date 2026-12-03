@@ -14,4 +14,9 @@ namespace rubblesim {
 // counter-clockwise when seen from outside.
 MeshData makeBox();
 
+// A square grid of lines on the floor (y = 0), centred on the origin and one
+// metre apart, reaching halfExtentMetres each way. Already in world space. The
+// indices are pairs of line ends, so draw it with Mesh::drawLines().
+MeshData makeFloorGrid(int halfExtentMetres);
+
 } // namespace rubblesim
