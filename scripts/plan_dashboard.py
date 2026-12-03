@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Render the plan, build/study progress and current lesson into .herdr/output/.
+"""Render the plan, build/study progress and latest demo into .herdr/output/.
 
 It also keeps the learner's reading material easy to reach from the dashboard's
 artifacts strip, which lists files in docs/ and .herdr/output/, newest first:
 root documents the strip does not scan (README, the scope PDF, the workflow in
-CLAUDE.md) are copied into .herdr/output/, and the documents for the current
+CLAUDE.md) are copied into .herdr/output/, and the documents for the latest
 task are touched so they sort to the front.
 
 The checkboxes in docs/PLAN.md are the only source of task progress;
@@ -29,6 +29,7 @@ LESSONS = STUDY / "lessons"
 CONCEPTS = STUDY / "concepts"
 QUIZZES = STUDY / "quizzes"
 PROGRESS = STUDY / "progress.md"
+BUILD_LOG = STUDY / "build-log.md"
 
 # Root documents copied into .herdr/output/ (source, name in the dashboard).
 ROOT_DOCS = [
@@ -39,12 +40,14 @@ ROOT_DOCS = [
 # Always-useful references, listed after the current task's reading.
 STANDING_DOCS = [
     STUDY / "study-guide.md",
+    STUDY / "build-log.md",
     STUDY / "progress.md",
     STUDY / "decisions.md",
     STUDY / "interview" / "pitch.md",
     CONCEPTS / "concepts-index.md",
     ROOT / "docs" / "PLAN.md",
 ]
+DEMO_IMAGE = re.compile(r"^!\[(.*?)\]\((demos/[^)]+)\)$", re.M)
 CONCEPT_LINK = re.compile(r"\(\.\./concepts/([\w-]+\.md)\)")
 OUTPUT = ROOT / ".herdr" / "output"
 
@@ -189,15 +192,31 @@ def dashboard(phases, targets, progress):
     return {"title": "RubbleSim plan", "blocks": blocks}
 
 
-def current_lesson(phases):
-    """The lesson file for the next unfinished task, or None if not written."""
-    task = next((t for p in phases for t in p["tasks"] if not t["done"]), None)
-    matches = sorted(LESSONS.glob(f"{task['id']}-*.md")) if task else []
+def latest_lesson(phases):
+    """The lesson of the most recently built task, or None."""
+    done = [t for p in phases for t in p["tasks"] if t["done"]]
+    matches = sorted(LESSONS.glob(f"{done[-1]['id']}-*.md")) if done else []
     return matches[0] if matches else None
 
 
+def demo_blocks():
+    """The last build log entry: its summary, then its pictures."""
+    entries = re.split(r"^## ", BUILD_LOG.read_text(encoding="utf-8"), flags=re.M)[1:]
+    if not entries:
+        return []
+    entry = entries[-1]
+    summary = DEMO_IMAGE.sub("", entry).strip()
+    blocks = [{"type": "markdown", "text": f"## Latest: {summary}"}]
+    for caption, path in DEMO_IMAGE.findall(entry):
+        image = STUDY / path
+        if not image.exists():
+            sys.exit(f"{BUILD_LOG.name}: missing picture {path}")
+        blocks.append({"type": "image", "path": str(image), "caption": caption})
+    return blocks
+
+
 def reading_list(lesson, phase):
-    """Documents for the current task: the lesson, the concept notes it links,
+    """Documents for the latest task: the lesson, the concept notes it links,
     the phase quiz, then the standing references. Only files that exist."""
     docs = []
     if lesson:
@@ -213,7 +232,7 @@ def reading_list(lesson, phase):
 def reading_block(docs):
     return {
         "type": "checklist",
-        "title": "Study material for this task (open from Artifacts below)",
+        "title": "Study material for the latest task (open from Artifacts below)",
         "items": [
             {"text": d.name, "status": "info", "note": str(d.relative_to(ROOT))}
             for d in docs
@@ -226,16 +245,6 @@ def write(path, text):
     temporary = path.parent / f".{path.name}.tmp"
     temporary.write_text(text, encoding="utf-8")
     os.replace(temporary, path)
-
-
-def publish_lesson(source):
-    """Copy the current lesson to the output panel, or remove a stale copy."""
-    target = OUTPUT / "lesson.md"
-    if source is None:
-        target.unlink(missing_ok=True)
-        return None
-    write(target, source.read_text(encoding="utf-8"))
-    return target
 
 
 def publish_root_docs():
@@ -258,19 +267,20 @@ def main():
 
     full_plan = OUTPUT / "plan.md"
     write(full_plan, text)
-    source = current_lesson(phases)
+    source = latest_lesson(phases)
     active = next((p for p in phases if not all(t["done"] for t in p["tasks"])), None)
     reading = reading_list(source, active["number"] if active else None)
     status = dashboard(phases, targets, read_progress())
-    status["blocks"].insert(1, reading_block(reading))
+    status["blocks"][1:1] = demo_blocks() + [reading_block(reading)]
     write(OUTPUT / "status.json", json.dumps(status, indent=2, ensure_ascii=False) + "\n")
-    lesson = publish_lesson(source)
+    # Lessons are read from docs/; remove the copy older versions published.
+    (OUTPUT / "lesson.md").unlink(missing_ok=True)
     root_docs = publish_root_docs()
 
-    # Newest first in the dashboard. The output panel shows its newest file (the
-    # lesson if there is one); the artifacts strip lists the reading next, then
+    # Newest first in the dashboard. The output panel shows its newest file,
+    # so status.json comes first; the artifacts strip lists the reading next, then
     # the root documents. Changing a file's modified time does not change git.
-    newest_first = [p for p in (lesson, OUTPUT / "status.json", full_plan) if p]
+    newest_first = [OUTPUT / "status.json", full_plan]
     newest_first += reading + root_docs
     now = time.time()
     for rank, path in enumerate(newest_first):
@@ -278,7 +288,7 @@ def main():
 
     tasks = [t for p in phases for t in p["tasks"]]
     print(f"{sum(t['done'] for t in tasks)}/{len(tasks)} tasks done across {len(phases)} phases")
-    print("lesson published" if lesson else "no lesson for the next task yet")
+    print(f"latest lesson: {source.name if source else 'none'}")
 
 
 if __name__ == "__main__":

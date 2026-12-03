@@ -35,8 +35,15 @@ is done we will start studying for interview prep."
 - One task from `docs/PLAN.md` at a time (the first unchecked task in the lowest
   unfinished phase). Split big tasks into small steps that each build.
 - For each task: build → test in the background → commit → record the study
-  material → tell the learner in a few lines what was built, what passed, and
-  what is next. Then **wait for the learner's go-ahead** before the next task.
+  material → add a demo → refresh the dashboard → tell the learner. Then **wait for the learner's go-ahead** before the next task.
+- **Demo after every task** (asked for 2026-12-03). Add an entry to
+  `docs/study/build-log.md`: a brief plain-English summary plus pictures from
+  `scripts/screenshot.sh <task id>-<name>` saved in `docs/study/demos/`. The
+  dashboard shows the newest entry at the top. For things you can't see (maths,
+  tests), show a small real example or test output instead. For things that
+  move, give the command to try live; don't open the window unasked.
+- **The message to the learner** is brief plain English: what was added and why
+  it matters, the demo, what passed or went wrong, what is next. No jargon.
 - Ask only when a decision is genuinely the learner's; otherwise pick the
   sensible default and say so.
 - Don't write code ahead of the current task. Try unfamiliar code in a scratch
@@ -52,7 +59,7 @@ The learner works on the same laptop. Testing must not disturb them:
   no new warnings, and the formatting check.
 - **Never open the app window, take screenshots or steal focus** without asking.
   For visual checks use `scripts/screenshot.sh <name>` (draws offscreen, saves a
-  PNG to the dashboard), look at the picture, and keep the pixel checks in
+  PNG in `docs/study/demos/`), look at the picture, and keep the pixel checks in
   `tests/check_screenshot.py` current.
 - Report failures faithfully, with the output.
 
@@ -64,6 +71,7 @@ task is built (not later):
 | Path | Contents |
 | --- | --- |
 | `docs/study/study-guide.md` | The study guide: reading order and how to use the folder |
+| `docs/study/build-log.md` | Plain-English summary and demo per task |
 | `docs/study/progress.md` | One row per task: built, studied level (filled during study) |
 | `docs/study/concepts/` | Concept notes from first principles; index in `concepts-index.md` |
 | `docs/study/lessons/` | One lesson per task: what was built, why, how it works, how it was tested |
@@ -130,7 +138,7 @@ Targets: L4 for `[core]` tasks, L2 for plumbing.
 
 Run `python3 scripts/plan_dashboard.py` after every change to the plan, a lesson
 or `docs/study/progress.md`. It publishes progress, the full plan and the
-current lesson to `.herdr/output/`, lists the current reading, and copies
+latest demo to `.herdr/output/`, lists the current reading, and copies
 README, this file (as `workflow.md`) and the scope PDF there. The artifacts
 strip scans `docs/` three folders deep, so keep study material at
 `docs/study/<folder>/<file>`. Keep `.herdr/architecture.json` current when

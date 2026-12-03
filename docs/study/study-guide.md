@@ -13,6 +13,7 @@ project is built, task by task, and studied **after** the project is done.
 | [quizzes/](quizzes/) | Every question per phase, with model answers | Test yourself; mark confident or shaky |
 | [decisions.md](decisions.md) | Each design decision, the alternatives, why | Answer "why did you do it this way?" |
 | [interview/pitch.md](interview/pitch.md) | 30-second, 2-minute and 10-minute explanations | Practise out loud |
+| [build-log.md](build-log.md) | What each task added, in plain English, with demo pictures | See how the project grew |
 | [progress.md](progress.md) | What's built and what you've studied | Track the study stage |
 
 ## How to study (after the build)
