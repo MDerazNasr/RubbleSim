@@ -140,6 +140,7 @@ add_library(rubblesim_core STATIC
     src/rendering/OrbitCamera.cpp
     src/rendering/PrimitiveFactory.cpp
     src/sim/FixedStepClock.cpp
+    src/sim/InputSource.cpp
     src/sim/Object.cpp
     src/sim/PauseControl.cpp
     src/sim/Transform.cpp
@@ -171,6 +172,7 @@ add_executable(rubblesim
     src/app/Application.cpp
     src/app/DemoScene.cpp
     src/app/Input.cpp
+    src/app/KeyboardInput.cpp
     src/rendering/Mesh.cpp
     src/rendering/Renderer.cpp
     src/rendering/Screenshot.cpp

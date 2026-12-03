@@ -5,6 +5,7 @@
 // cpp time tools
 #include <chrono>
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -13,6 +14,7 @@
 #include "rubblesim/rendering/OrbitCamera.h"
 #include "rubblesim/rendering/Renderer.h"
 #include "rubblesim/sim/FixedStepClock.h"
+#include "rubblesim/sim/InputSource.h"
 #include "rubblesim/sim/PauseControl.h"
 
 // c reates a named area for our code. this avoids name comflicys with outher
@@ -72,6 +74,8 @@ private:
   FixedStepClock clock;
   // Space pauses and resumes; N runs one tick while paused.
   PauseControl pause;
+  // Where each tick's command comes from: the keyboard, once the window exists.
+  std::unique_ptr<InputSource> commands;
 
   Input input;
   OrbitCamera camera;

@@ -1,6 +1,7 @@
 #include "rubblesim/Application.h"
 #include "rubblesim/Version.h"
 #include "rubblesim/app/DemoScene.h"
+#include "rubblesim/app/KeyboardInput.h"
 #include "rubblesim/rendering/Screenshot.h"
 
 #define GLFW_INCLUDE_NONE
@@ -109,6 +110,7 @@ bool Application::startup(bool showWindow) {
             << GLAD_VERSION_MINOR(gladVersion) << "\n";
 
   glfwSwapInterval(1);
+  commands = std::make_unique<KeyboardInput>(window);
 
   std::cout << "RubbleSim " << versionString() << " started\n";
   return true;
@@ -143,7 +145,7 @@ void Application::tick() {
   // steps a frame; after a hitch, up to eight. While paused, only single steps.
   const int steps = pause.stepsToRun(clock.advance(deltaTimeSeconds));
   for (int i = 0; i < steps; ++i) {
-    scene.world.step(InputCommand{});
+    scene.world.step(commands->commandFor(scene.world.tick()));
   }
 
   int framebufferWidth = 0;
