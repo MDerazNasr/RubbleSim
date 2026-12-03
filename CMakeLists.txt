@@ -161,6 +161,14 @@ target_compile_definitions(rubblesim_core
 add_executable(rubblesim
     src/main.cpp
     src/app/Application.cpp
+    src/rendering/Shader.cpp
+)
+
+# Where the app loads GLSL shader files from: the absolute path of shaders/ in
+# the source tree, so the app runs from any working directory.
+target_compile_definitions(rubblesim
+    PRIVATE
+        "RUBBLESIM_SHADER_DIR=\"${CMAKE_SOURCE_DIR}/shaders\""
 )
 
 # target_include_directories porvides lcoation contain ing you header files

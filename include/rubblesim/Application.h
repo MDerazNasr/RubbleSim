@@ -4,6 +4,9 @@
 
 // cpp time tools
 #include <chrono>
+#include <optional>
+
+#include "rubblesim/rendering/Shader.h"
 
 // c reates a named area for our code. this avoids name comflicys with outher
 // libraries
@@ -51,13 +54,14 @@ private:
   // shaders
   //  unsigned means the integer cannot represnt negative values
   //  openGL represnsts resouces using numeric identifiers
-  //  shaderProgram identifies th elinked GPU program
   //  vertexArray identifies the descirption of the vertex layout
   //  vertexBuffer identifies memory containing vertex data
   //
   bool createTriangleResources();
   void destroyTriangleResources();
-  unsigned int shaderProgram;
+  // The linked GPU program. Empty until startup() loads it; reset before the
+  // OpenGL context is destroyed.
+  std::optional<Shader> shader;
   unsigned int vertexArray;
   unsigned int vertexBuffer;
 };

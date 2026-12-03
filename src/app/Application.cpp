@@ -8,62 +8,12 @@
 #include <chrono>
 #include <iostream>
 
-namespace {
-
-constexpr const char *vertexShaderSource = R"(#version 330 core
-
-layout(location = 0) in vec3 position;
-layout(location = 1) in vec3 color;
-
-out vec3 vertexColor;
-
-void main() {
-  gl_Position = vec4(position, 1.0);
-  vertexColor = color;
-}
-)";
-
-constexpr const char *fragmentShaderSource = R"(#version 330 core
-
-in vec3 vertexColor;
-out vec4 fragmentColor;
-
-void main() {
-  fragmentColor = vec4(vertexColor, 1.0);
-}
-)";
-
-// Compiles one shader and returns zero when compilation fails.
-unsigned int compileShader(unsigned int shaderType, const char *source) {
-  const unsigned int shader = glCreateShader(shaderType);
-
-  glShaderSource(shader, 1, &source, nullptr);
-  glCompileShader(shader);
-
-  int compilationSucceeded = 0;
-  glGetShaderiv(shader, GL_COMPILE_STATUS, &compilationSucceeded);
-
-  if (compilationSucceeded == GL_FALSE) {
-    char errorMessage[1024];
-    glGetShaderInfoLog(shader, sizeof(errorMessage), nullptr, errorMessage);
-
-    std::cerr << "Shader compilation failed:\n" << errorMessage << "\n";
-
-    glDeleteShader(shader);
-    return 0;
-  }
-
-  return shader;
-}
-
-} // namespace
-
 namespace rubblesim {
 
 Application::Application()
     : isRunning(true), window(nullptr), frameCount(0), totalTimeSeconds(0.0),
-      previousFrameTime(std::chrono::steady_clock::now()), shaderProgram(0),
-      vertexArray(0), vertexBuffer(0) {}
+      previousFrameTime(std::chrono::steady_clock::now()), vertexArray(0),
+      vertexBuffer(0) {}
 
 int Application::run() {
   if (!startup()) {
@@ -125,41 +75,12 @@ bool Application::startup() {
 }
 
 bool Application::createTriangleResources() {
-  const unsigned int vertexShader =
-      compileShader(GL_VERTEX_SHADER, vertexShaderSource);
-  const unsigned int fragmentShader =
-      compileShader(GL_FRAGMENT_SHADER, fragmentShaderSource);
-
-  if (vertexShader == 0 || fragmentShader == 0) {
-    if (vertexShader != 0) {
-      glDeleteShader(vertexShader);
-    }
-    if (fragmentShader != 0) {
-      glDeleteShader(fragmentShader);
-    }
-    return false;
-  }
-
-  shaderProgram = glCreateProgram();
-  glAttachShader(shaderProgram, vertexShader);
-  glAttachShader(shaderProgram, fragmentShader);
-  glLinkProgram(shaderProgram);
-
-  glDeleteShader(vertexShader);
-  glDeleteShader(fragmentShader);
-
-  int linkingSucceeded = 0;
-  glGetProgramiv(shaderProgram, GL_LINK_STATUS, &linkingSucceeded);
-
-  if (linkingSucceeded == GL_FALSE) {
-    char errorMessage[1024];
-    glGetProgramInfoLog(shaderProgram, sizeof(errorMessage), nullptr,
-                        errorMessage);
-
-    std::cerr << "Shader linking failed:\n" << errorMessage << "\n";
-
-    glDeleteProgram(shaderProgram);
-    shaderProgram = 0;
+  // RUBBLESIM_SHADER_DIR is the absolute path of the shaders/ folder, set in
+  // CMakeLists.txt, so the app finds its shaders from any working directory.
+  const std::filesystem::path shaderDir = RUBBLESIM_SHADER_DIR;
+  shader =
+      Shader::fromFiles(shaderDir / "basic.vert", shaderDir / "basic.frag");
+  if (!shader) {
     return false;
   }
 
@@ -196,11 +117,10 @@ bool Application::createTriangleResources() {
 void Application::destroyTriangleResources() {
   glDeleteBuffers(1, &vertexBuffer);
   glDeleteVertexArrays(1, &vertexArray);
-  glDeleteProgram(shaderProgram);
+  shader.reset();
 
   vertexBuffer = 0;
   vertexArray = 0;
-  shaderProgram = 0;
 }
 
 void Application::tick() {
@@ -245,7 +165,7 @@ void Application::render() {
   glClearColor(0.08F, 0.10F, 0.12F, 1.0F);
   glClear(GL_COLOR_BUFFER_BIT);
 
-  glUseProgram(shaderProgram);
+  shader->use();
   glBindVertexArray(vertexArray);
   glDrawArrays(GL_TRIANGLES, 0, 3);
   glBindVertexArray(0);
