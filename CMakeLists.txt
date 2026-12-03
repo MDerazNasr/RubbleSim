@@ -141,6 +141,7 @@ add_library(rubblesim_core STATIC
     src/rendering/PrimitiveFactory.cpp
     src/sim/Object.cpp
     src/sim/Transform.cpp
+    src/sim/World.cpp
 )
 
 # PUBLIC: rubblesim_core needs these to build, and so does anything that links to

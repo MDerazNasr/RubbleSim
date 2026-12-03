@@ -7,6 +7,7 @@ add_executable(rubblesim_tests
     rendering/test_primitive_factory.cpp
     sim/test_object.cpp
     sim/test_transform.cpp
+    sim/test_world.cpp
 )
 
 target_link_libraries(rubblesim_tests

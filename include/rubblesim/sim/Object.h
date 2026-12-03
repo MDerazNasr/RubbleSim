@@ -36,7 +36,7 @@ struct Object {
   bool isStatic = false;   // never moves: floor, walls
   bool isSleeping = false; // at rest and skipped until something hits it
 
-  Bounds bounds; // kept up to date by the world each tick
+  Bounds bounds; // kept up to date by the world each tick, from Phase 3
 };
 
 // 1 / mass, or 0 for objects that can't be moved. The solver uses this so that
