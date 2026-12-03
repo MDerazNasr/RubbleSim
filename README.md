@@ -18,7 +18,9 @@ Working today:
   doctest 2.5.3), defaults to Debug and builds our code with `-Wall -Wextra`
 - `rubblesim_core`, a static library with no window or OpenGL dependency, and
   the `rubblesim` app that links it
-- A GLFW window with an OpenGL 3.3 core context drawing one coloured triangle
+- A lit 3D arena (OpenGL 3.3): floor, walls, boxes and cylinders, with a mouse
+  camera (left drag orbits, right drag pans, scroll zooms)
+- `--screenshot file.ppm` draws one frame without showing a window
 - A doctest unit-test suite run through CTest
 - clang-format (LLVM style) and `scripts/build.sh`, which checks formatting,
   builds and runs the tests
@@ -282,7 +284,7 @@ ctest --test-dir build --output-on-failure
 ./build/rubblesim
 ~~~
 
-Today this opens a window with a coloured triangle and prints the version. The
+Today this opens a window with a lit 3D arena and prints the version. The
 planned interface takes a scenario:
 
 ~~~bash

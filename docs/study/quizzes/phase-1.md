@@ -12,7 +12,8 @@ Lessons: [P1.1](../lessons/P1.1-shader-class.md) ·
 [P1.7](../lessons/P1.7-camera-controls.md) ·
 [P1.8](../lessons/P1.8-basic-lighting.md) ·
 [P1.9](../lessons/P1.9-floor-grid.md) ·
-[P1.10](../lessons/P1.10-cylinder-primitive.md) · Concept notes:
+[P1.10](../lessons/P1.10-cylinder-primitive.md) ·
+[P1.11](../lessons/P1.11-renderer-class.md) · Concept notes:
 [transforms-and-matrices.md](../concepts/transforms-and-matrices.md),
 [camera-and-projection.md](../concepts/camera-and-projection.md),
 [lighting.md](../concepts/lighting.md)
@@ -538,5 +539,46 @@ You:
 > Balance looks and cost: enough that the outline looks round at the closest
 > distance, fewer for distant objects (level of detail). Measure with many
 > objects in a Release build.
+
+You:
+
+## P1.11 Renderer class
+
+**Q1.11a** *Interview:* Why separate the renderer from the simulation?
+
+> Data flows one way: the renderer reads const data and can't change the
+> simulation. So it can run headless, be tested without a GPU, and give the same
+> result with or without a window.
+
+You:
+
+**Q1.11b** Why does a `DrawItem` hold a `Shape` and not a pointer to a `Mesh`?
+
+> The simulation can then build the list without OpenGL, and no pointer can
+> dangle. The renderer maps each shape to its mesh.
+
+You:
+
+**Q1.11c** What is the rule of zero, and how does `Renderer` follow it?
+
+> A class whose members manage their own resources needs no destructor, copy or
+> move code. `Renderer` holds `Shader` and `Mesh` objects, so the compiler makes
+> it movable and not copyable.
+
+You:
+
+**Q1.11d** What causes z-fighting, and where did it appear?
+
+> Two surfaces at almost the same depth, so rounding picks a different winner
+> per pixel. The grid's outer lines lay exactly on the walls and looked dotted;
+> 1 cm of separation fixed it.
+
+You:
+
+**Q1.11e** *Interview:* How do you refactor safely?
+
+> Keep behaviour the same and have tests before starting. Here the picture
+> test's existing crate and grid checks had to stay green while the drawing code
+> moved.
 
 You:

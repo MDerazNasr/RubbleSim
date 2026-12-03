@@ -63,3 +63,14 @@ made of 32 flat strips, but the lighting is blended so it looks smooth.
 
 ![Clip: circling the boxes, pipe and drum](demos/P1.10-cylinders.gif)
 ![A pipe, a plank, a cube and a drum on the floor grid](demos/P1.10-cylinders.png)
+
+## P1.11 Renderer class
+
+The drawing code now lives in its own part, which draws whatever list of objects
+it is given. The simulation in Phase 2 will hand it that list. The scene also has
+a solid floor and four walls, so it looks like an arena.
+
+**Try it:** `./build/rubblesim`, then drag to circle and scroll to zoom.
+
+![Clip: circling the arena](demos/P1.11-arena.gif)
+![The arena: floor, walls, crate, plank, pipe and drum](demos/P1.11-arena.png)

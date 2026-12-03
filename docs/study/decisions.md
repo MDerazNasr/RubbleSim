@@ -118,3 +118,13 @@ records the reasoning in a form you can say out loud.
 - **Why:** simplest, unit tested, and the line shader can be reused for the debug
   lines (bounds, contacts) later. Cost: one-pixel lines that look jagged, and a
   grid with a visible edge.
+
+## D13. Renderer draws a plain list of items each frame (P1.11)
+
+- **Chose:** `draw(const std::vector<DrawItem> &, const Camera &, width, height)`,
+  with shapes named by an enum.
+- **Alternatives:** objects that draw themselves (`object.draw()`); a scene graph
+  with parent and child transforms; items that point to meshes.
+- **Why:** the simulation stays free of OpenGL and data flows one way. A flat list
+  is enough because rubble pieces aren't attached to each other. Cost: the list is
+  walked every frame with one draw call per item; instancing can come later.
