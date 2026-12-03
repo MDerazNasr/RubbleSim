@@ -10,12 +10,13 @@ Written 2026-11-26 against commit `0334ba9`.
 ## How we use this plan
 
 1. Take the first unchecked task in the lowest unfinished phase.
-2. Work through the build-and-own loop in [CLAUDE.md](../CLAUDE.md): concept,
-   your design, build, teach-back, break it, gate quiz. Tasks marked `[core]` are
-   written by you and must reach understanding level L4; the rest are written by
-   Claude and must reach L2.
-3. A task is done when it builds without new warnings, its tests pass, it has
-   been reviewed and its gate quiz is passed.
+2. Follow the build-first workflow in [CLAUDE.md](../CLAUDE.md): Claude builds
+   one task at a time, tests it in the background, commits it, and records the
+   lesson, concepts and quiz in [docs/study/](study/study-guide.md). Tasks marked
+   `[core]` are the interview-critical ones: their lessons go deepest, and they
+   are studied to level L4 after the build; the rest to L2.
+3. A task is done when it builds without new warnings, its tests pass, and its
+   lesson and quiz are recorded.
 4. Tick its box (`[x]`), then run `python3 scripts/plan_dashboard.py`.
 5. A phase is done only when its **Done when** line is true. Do not start the
    next phase before that.
@@ -175,17 +176,17 @@ Goal: a clean base that is easy to extend and test.
 
 Goal: look around a 3D arena. Concepts: model/view/projection matrices, depth testing, indexed meshes.
 
-- [ ] **P1.1 Shader class** — move compile and link code into `rendering/Shader`; load `shaders/basic.vert` and `basic.frag` from files.
-- [ ] **P1.2 Mesh class** — own the vertex array, vertex buffer and index buffer; delete copy, allow move.
-- [ ] **P1.3 Box primitive** — generate a cube with per-face normals in `PrimitiveFactory`.
-- [ ] **P1.4 Model matrix** — [core] build it from `Transform`; unit test translation, rotation and scale order.
-- [ ] **P1.5 Camera** — [core] view and perspective matrices; use framebuffer size for aspect ratio.
-- [ ] **P1.6 Draw a 3D cube** — enable depth testing and clear the depth buffer (viewport resizing already works).
-- [ ] **P1.7 Camera controls** — orbit, pan and zoom with the mouse through `app/Input`.
-- [ ] **P1.8 Basic lighting** — one directional light plus ambient; per-object color uniform.
-- [ ] **P1.9 Floor grid** — draw grid lines at y = 0 with a separate line shader.
-- [ ] **P1.10 Cylinder primitive** — generate a capped cylinder for pipes.
-- [ ] **P1.11 Renderer class** — draw a list of (mesh, transform, color); remove GL calls from `Application` apart from setup.
+- [x] **P1.1 Shader class** — move compile and link code into `rendering/Shader`; load `shaders/basic.vert` and `basic.frag` from files.
+- [x] **P1.2 Mesh class** — own the vertex array, vertex buffer and index buffer; delete copy, allow move.
+- [x] **P1.3 Box primitive** — generate a cube with per-face normals in `PrimitiveFactory`.
+- [x] **P1.4 Model matrix** — [core] build it from `Transform`; unit test translation, rotation and scale order.
+- [x] **P1.5 Camera** — [core] view and perspective matrices; use framebuffer size for aspect ratio.
+- [x] **P1.6 Draw a 3D cube** — enable depth testing and clear the depth buffer (viewport resizing already works).
+- [x] **P1.7 Camera controls** — orbit, pan and zoom with the mouse through `app/Input`.
+- [x] **P1.8 Basic lighting** — one directional light plus ambient; per-object color uniform.
+- [x] **P1.9 Floor grid** — draw grid lines at y = 0 with a separate line shader.
+- [x] **P1.10 Cylinder primitive** — generate a capped cylinder for pipes.
+- [x] **P1.11 Renderer class** — draw a list of (mesh, transform, color); remove GL calls from `Application` apart from setup.
 
 **Done when:** a lit floor, walls, boxes and cylinders are visible and the camera orbits smoothly.
 

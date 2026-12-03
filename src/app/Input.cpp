@@ -1,0 +1,55 @@
+#include "rubblesim/app/Input.h"
+
+#define GLFW_INCLUDE_NONE
+#include <GLFW/glfw3.h>
+
+namespace rubblesim {
+
+namespace {
+
+glm::vec2 readCursor(GLFWwindow *window) {
+  double x = 0.0;
+  double y = 0.0;
+  glfwGetCursorPos(window, &x, &y);
+  return {static_cast<float>(x), static_cast<float>(y)};
+}
+
+} // namespace
+
+void Input::attach(GLFWwindow *newWindow) {
+  window = newWindow;
+  cursor = readCursor(window);
+
+  // Scrolling has no "current state" to ask for, only events. GLFW is a C
+  // library, so its callback is a plain function; the window's user pointer
+  // leads it back to this object.
+  glfwSetWindowUserPointer(window, this);
+  glfwSetScrollCallback(window, [](GLFWwindow *source, double, double yOffset) {
+    auto *input = static_cast<Input *>(glfwGetWindowUserPointer(source));
+    input->pendingScroll += static_cast<float>(yOffset);
+  });
+}
+
+void Input::update() {
+  const glm::vec2 newCursor = readCursor(window);
+  cursorDelta = newCursor - cursor;
+  cursor = newCursor;
+
+  frameScroll = pendingScroll;
+  pendingScroll = 0.0F;
+}
+
+bool Input::isOrbiting() const {
+  return glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS &&
+         !isPanning();
+}
+
+bool Input::isPanning() const {
+  const bool shift = glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS ||
+                     glfwGetKey(window, GLFW_KEY_RIGHT_SHIFT) == GLFW_PRESS;
+  return glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS ||
+         (shift &&
+          glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
+}
+
+} // namespace rubblesim

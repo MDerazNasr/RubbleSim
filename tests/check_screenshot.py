@@ -1,0 +1,86 @@
+"""Run the app's --screenshot mode and check a few pixels of the picture.
+
+Usage: check_screenshot.py <rubblesim executable> <output.ppm>
+"""
+
+import math
+import subprocess
+import sys
+
+app, image = sys.argv[1:]
+subprocess.run([app, "--screenshot", image], check=True)
+
+with open(image, "rb") as file:
+    assert file.readline() == b"P6\n"
+    width, height = map(int, file.readline().split())
+    assert file.readline() == b"255\n"
+    data = file.read()
+assert (width, height) == (1280, 720), (width, height)
+assert len(data) == width * height * 3
+
+
+def check(name, x, y, expected):
+    assert 0 <= x < width and 0 <= y < height, f"{name} ({x}, {y}) is off the picture"
+    start = (y * width + x) * 3
+    actual = tuple(data[start : start + 3])
+    close = all(abs(a - e) <= 2 for a, e in zip(actual, expected))
+    assert close, f"{name} pixel is {actual}, expected about {expected}"
+
+
+# Brightness of a face pointing along an axis: 0.25 ambient + 0.75 * cos(angle to light).
+CUBE = (0.85, 0.45, 0.20)
+LIGHT = (0.4, 1.0, 0.6)
+length = sum(v * v for v in LIGHT) ** 0.5
+
+
+def lit(axis, color=CUBE):
+    brightness = 0.25 + 0.75 * LIGHT[axis] / length
+    return tuple(255 * c * brightness for c in color)
+
+
+# The sky shows in the upper corners and the lit floor fills the lower ones.
+for x in (0, width - 1):
+    check(f"upper corner ({x}, 0)", x, 0, (20, 26, 31))
+    check(f"lower corner ({x}, {height - 1})", x, height - 1, lit(1, (0.16, 0.18, 0.20)))
+
+# The line through the picture's centre enters the cube by its +Z face and leaves
+# by its -Z face, which is drawn later. Without depth testing -Z would win.
+check("centre (+Z face)", width // 2, height // 2, lit(2))
+check("top (+Y) face", 640, 280, lit(1))
+check("right (+X) face", 710, 400, lit(0))
+
+
+# Grid lines: project points of the line x = 2 to pixels, with the same camera as
+# the app, and look for the line colour within one pixel. The other point is in
+# the middle of a grid square, where the background must show through.
+def project(point):
+    target = (0.0, 0.5, 0.0)
+    yaw, pitch, distance, fov = 0.6435, 0.4636, 3.354, 1.0471976
+    sin, cos = math.sin, math.cos
+    back = (cos(pitch) * sin(yaw), sin(pitch), cos(pitch) * cos(yaw))
+    right = (cos(yaw), 0.0, -sin(yaw))
+    up = (-sin(pitch) * sin(yaw), cos(pitch), -sin(pitch) * cos(yaw))
+    offset = [p - t for p, t in zip(point, target)]
+    x, y, z = (sum(o * a for o, a in zip(offset, axis)) for axis in (right, up, back))
+    scale = height / 2 / math.tan(fov / 2) / (distance - z)
+    return int(width / 2 + x * scale), int(height / 2 - y * scale)
+
+
+def near_line(point):
+    px, py = project(point)
+    for y in range(py - 1, py + 2):
+        for x in range(px - 1, px + 2):
+            start = (y * width + x) * 3
+            if all(abs(a - e) <= 2 for a, e in zip(data[start:], (77, 87, 97))):
+                return True
+    return False
+
+
+assert near_line((2.0, 0.0, 0.5)), "grid line x = 2 is missing"
+assert near_line((2.0, 0.0, -1.5)), "grid line x = 2 is missing further away"
+assert not near_line((1.5, 0.0, -0.5)), "grid line in the middle of a square"
+
+# The inside of the back wall (z = -5) faces +Z.
+x, y = project((1.0, 0.5, -5.0))
+check("back wall", x, y, lit(2, (0.34, 0.36, 0.40)))
+print("Screenshot looks right")

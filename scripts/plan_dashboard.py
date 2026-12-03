@@ -1,9 +1,16 @@
 #!/usr/bin/env python3
-"""Render the plan, understanding levels and current lesson into .herdr/output/.
+"""Render the plan, build/study progress and latest demo into .herdr/output/.
+
+It also keeps the learner's reading material easy to reach from the dashboard's
+artifacts strip, which lists files in docs/ and .herdr/output/, newest first:
+root documents the strip does not scan (README, the scope PDF, the workflow in
+CLAUDE.md) are copied into .herdr/output/, and the documents for the latest
+task are touched so they sort to the front.
 
 The checkboxes in docs/PLAN.md are the only source of task progress;
-docs/interview/understanding.md holds the understanding level per task. Run this
-after ticking a task, writing a lesson or updating a level:
+docs/study/progress.md records which tasks are built and, in the study stage,
+the level reached. Run this after ticking a task, writing a lesson or updating
+progress:
 
     python3 scripts/plan_dashboard.py
 """
@@ -17,14 +24,37 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PLAN = ROOT / "docs" / "PLAN.md"
-LESSONS = ROOT / "docs" / "lessons"
-UNDERSTANDING = ROOT / "docs" / "interview" / "understanding.md"
+STUDY = ROOT / "docs" / "study"
+LESSONS = STUDY / "lessons"
+CONCEPTS = STUDY / "concepts"
+QUIZZES = STUDY / "quizzes"
+PROGRESS = STUDY / "progress.md"
+BUILD_LOG = STUDY / "build-log.md"
+
+# Root documents copied into .herdr/output/ (source, name in the dashboard).
+ROOT_DOCS = [
+    (ROOT / "README.md", "README.md"),
+    (ROOT / "CLAUDE.md", "workflow.md"),
+    (ROOT / "RubbleSim Project Scope.pdf", "RubbleSim Project Scope.pdf"),
+]
+# Always-useful references, listed after the current task's reading.
+STANDING_DOCS = [
+    STUDY / "study-guide.md",
+    STUDY / "build-log.md",
+    STUDY / "progress.md",
+    STUDY / "decisions.md",
+    STUDY / "interview" / "pitch.md",
+    CONCEPTS / "concepts-index.md",
+    ROOT / "docs" / "PLAN.md",
+]
+DEMO_IMAGE = re.compile(r"^!\[(.*?)\]\((demos/[^)]+)\)$", re.M)
+CONCEPT_LINK = re.compile(r"\(\.\./concepts/([\w-]+\.md)\)")
 OUTPUT = ROOT / ".herdr" / "output"
 
 PHASE = re.compile(r"^## Phase (\d+) — (.+?) \((\d+) h\)$")
 TASK = re.compile(r"^- \[([ xX])\] \*\*(P\d+\.\d+) (.+?)\*\* — (.+)$")
 SCHEDULE = re.compile(r"^\| (\d+) \|.*\| (\d{4}-\d{2}-\d{2}) \|$")
-LEVEL = re.compile(r"^\| (P\d+\.\d+) \| (\w+) \| (L\d) \| (L\d|—) \| (.*) \|$")
+PROGRESS_ROW = re.compile(r"^\| (P\d+\.\d+) \| (\w+) \| (yes|no) \| (L\d|—) \| (.*) \|$")
 
 
 def parse(text):
@@ -63,37 +93,22 @@ def parse(text):
     return phases, targets
 
 
-def read_levels():
-    """Map task id to (target, reached, note) from the understanding table."""
-    if not UNDERSTANDING.exists():
+def read_progress():
+    """Map task id to (type, built, studied level) from the progress table."""
+    if not PROGRESS.exists():
         return {}
-    levels = {}
-    for line in UNDERSTANDING.read_text(encoding="utf-8").splitlines():
-        if match := LEVEL.match(line):
-            levels[match[1]] = (match[3], match[4], match[5].strip())
-    return levels
+    rows = {}
+    for line in PROGRESS.read_text(encoding="utf-8").splitlines():
+        if match := PROGRESS_ROW.match(line):
+            rows[match[1]] = (match[2], match[3] == "yes", match[4])
+    return rows
 
 
 def label(task):
     return f"{task['id']} {task['title']}" + (" [core]" if task["core"] else "")
 
 
-def understanding_block(levels):
-    """Checklist of assessed tasks: ok when the reached level meets the target."""
-    items = []
-    for task_id, (target, reached, note) in levels.items():
-        met = reached != "—" and int(reached[1]) >= int(target[1])
-        items.append(
-            {
-                "text": f"{task_id}: {reached} of {target}",
-                "status": "ok" if met else "warn" if reached != "—" else "pending",
-                "note": note,
-            }
-        )
-    return {"type": "checklist", "title": "Understanding (target L2 plumbing, L4 core)", "items": items}
-
-
-def dashboard(phases, targets, levels):
+def dashboard(phases, targets, progress):
     tasks = [task for phase in phases for task in phase["tasks"]]
     done = sum(task["done"] for task in tasks)
     hours_left = sum(
@@ -143,8 +158,8 @@ def dashboard(phases, targets, levels):
                 },
                 {"label": "Est. hours left", "value": f"{hours_left:.0f}", "status": "info"},
                 {
-                    "label": "At target level",
-                    "value": f"{sum(r != '—' and int(r[1]) >= int(g[1]) for g, r, _ in levels.values())}/{len(levels)}",
+                    "label": "Studied (after build)",
+                    "value": f"{sum(s != '—' for _, _, s in progress.values())}/{len(progress)}",
                     "status": "info",
                 },
                 {
@@ -173,10 +188,56 @@ def dashboard(phases, targets, levels):
         blocks.append(
             {"type": "markdown", "text": f"**Done when:** {active['done_when']}"}
         )
-    if levels:
-        blocks.append(understanding_block(levels))
     blocks.append({"type": "jobs", "title": "All phases (click to expand)", "items": jobs})
     return {"title": "RubbleSim plan", "blocks": blocks}
+
+
+def latest_lesson(phases):
+    """The lesson of the most recently built task, or None."""
+    done = [t for p in phases for t in p["tasks"] if t["done"]]
+    matches = sorted(LESSONS.glob(f"{done[-1]['id']}-*.md")) if done else []
+    return matches[0] if matches else None
+
+
+def demo_blocks():
+    """The last build log entry: its summary, then its pictures."""
+    entries = re.split(r"^## ", BUILD_LOG.read_text(encoding="utf-8"), flags=re.M)[1:]
+    if not entries:
+        return []
+    entry = entries[-1]
+    summary = DEMO_IMAGE.sub("", entry).strip()
+    blocks = [{"type": "markdown", "text": f"## Latest: {summary}"}]
+    for caption, path in DEMO_IMAGE.findall(entry):
+        image = STUDY / path
+        if not image.exists():
+            sys.exit(f"{BUILD_LOG.name}: missing picture {path}")
+        blocks.append({"type": "image", "path": str(image), "caption": caption})
+    return blocks
+
+
+def reading_list(lesson, phase):
+    """Documents for the latest task: the lesson, the concept notes it links,
+    the phase quiz, then the standing references. Only files that exist."""
+    docs = []
+    if lesson:
+        docs.append(lesson)
+        for name in dict.fromkeys(CONCEPT_LINK.findall(lesson.read_text(encoding="utf-8"))):
+            docs.append(CONCEPTS / name)
+    if phase is not None:
+        docs.append(QUIZZES / f"phase-{phase}.md")
+    docs += STANDING_DOCS
+    return [d for d in dict.fromkeys(docs) if d.exists()]
+
+
+def reading_block(docs):
+    return {
+        "type": "checklist",
+        "title": "Study material for the latest task (open from Artifacts below)",
+        "items": [
+            {"text": d.name, "status": "info", "note": str(d.relative_to(ROOT))}
+            for d in docs
+        ],
+    }
 
 
 def write(path, text):
@@ -186,16 +247,17 @@ def write(path, text):
     os.replace(temporary, path)
 
 
-def publish_lesson(phases):
-    """Copy the lesson for the next unfinished task, if one has been written."""
-    target = OUTPUT / "lesson.md"
-    task = next((t for p in phases for t in p["tasks"] if not t["done"]), None)
-    matches = sorted(LESSONS.glob(f"{task['id']}-*.md")) if task else []
-    if not matches:
-        target.unlink(missing_ok=True)
-        return None
-    write(target, matches[0].read_text(encoding="utf-8"))
-    return target
+def publish_root_docs():
+    """Copy root documents the artifacts strip does not scan."""
+    copies = []
+    for source, name in ROOT_DOCS:
+        if source.exists():
+            target = OUTPUT / name
+            temporary = OUTPUT / f".{name}.tmp"
+            temporary.write_bytes(source.read_bytes())
+            os.replace(temporary, target)
+            copies.append(target)
+    return copies
 
 
 def main():
@@ -205,22 +267,28 @@ def main():
 
     full_plan = OUTPUT / "plan.md"
     write(full_plan, text)
-    write(
-        OUTPUT / "status.json",
-        json.dumps(dashboard(phases, targets, read_levels()), indent=2, ensure_ascii=False) + "\n",
-    )
-    lesson = publish_lesson(phases)
+    source = latest_lesson(phases)
+    active = next((p for p in phases if not all(t["done"] for t in p["tasks"])), None)
+    reading = reading_list(source, active["number"] if active else None)
+    status = dashboard(phases, targets, read_progress())
+    status["blocks"][1:1] = demo_blocks() + [reading_block(reading)]
+    write(OUTPUT / "status.json", json.dumps(status, indent=2, ensure_ascii=False) + "\n")
+    # Lessons are read from docs/; remove the copy older versions published.
+    (OUTPUT / "lesson.md").unlink(missing_ok=True)
+    root_docs = publish_root_docs()
 
-    # The dashboard shows the newest file by default: the current lesson if there
-    # is one, otherwise the overview.
-    newest_first = [p for p in (lesson, OUTPUT / "status.json", full_plan) if p]
+    # Newest first in the dashboard. The output panel shows its newest file,
+    # so status.json comes first; the artifacts strip lists the reading next, then
+    # the root documents. Changing a file's modified time does not change git.
+    newest_first = [OUTPUT / "status.json", full_plan]
+    newest_first += reading + root_docs
     now = time.time()
     for rank, path in enumerate(newest_first):
-        os.utime(path, (now - 5 * rank, now - 5 * rank))
+        os.utime(path, (now - rank, now - rank))
 
     tasks = [t for p in phases for t in p["tasks"]]
     print(f"{sum(t['done'] for t in tasks)}/{len(tasks)} tasks done across {len(phases)} phases")
-    print("lesson published" if lesson else "no lesson for the next task yet")
+    print(f"latest lesson: {source.name if source else 'none'}")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,76 @@
+# Build log
+
+One entry per task, newest last: what was added in plain English, with a demo.
+The dashboard shows the last entry at the top. Each `![caption](demos/...)` line
+becomes a picture there.
+
+## P1.6 Draw a 3D cube
+
+RubbleSim now draws a real 3D cube instead of a flat triangle. The computer works
+out where the cube is, where you are looking from, and how to flatten that onto
+the screen. It also remembers how far away each pixel is, so the front of the
+cube hides the back.
+
+**Try it:** `./build/rubblesim` opens the window.
+
+![The cube, seen from above and to the right](demos/P1.6-cube.png)
+![The same cube with depth testing off: the far sides wrongly cover the near ones](demos/P1.6-depth-test-off.png)
+
+## P1.7 Camera controls
+
+You can now move around the scene with the mouse. Drag to circle the cube, drag
+with the right button to slide the view, and scroll to move closer or further
+away. The view stops before it flips over the top.
+
+**Try it:** `./build/rubblesim`. Left drag orbits, right drag (or Shift + left
+drag) pans, and scrolling zooms.
+
+Animation: [P1.7-orbit.gif](demos/P1.7-orbit.gif) circles the cube.
+
+![Circled round to another side of the cube](demos/P1.7-orbit.png)
+![Zoomed in close](demos/P1.7-zoom.png)
+
+## P1.8 Basic lighting
+
+Objects now have their own colour and are lit by a light like the sun. Faces
+turned towards it are brighter, and faces turned away stay dim instead of black.
+There is also a blue plank: it is the same cube shape, stretched and tilted.
+
+**Try it:** `./build/rubblesim`, then drag to circle round and see the shaded sides.
+
+![Clip: circling the scene](demos/P1.8-lighting.gif)
+![With the light: every face has its own shade](demos/P1.8-lighting.png)
+![Without the directional light: the shapes turn into flat blobs](demos/P1.8-ambient-only.png)
+
+## P1.9 Floor grid
+
+There is now a floor: a grid of lines, one metre apart, 20 metres across. The
+cube sits on it, so you can judge where things are and how big they are. The plank
+still hangs in the air because there is no gravity until Phase 3.
+
+**Try it:** `./build/rubblesim`, then drag to circle and scroll to zoom.
+
+![Clip: circling the scene](demos/P1.9-floor-grid.gif)
+![The cube on the floor grid; each square is one metre](demos/P1.9-floor-grid.png)
+
+## P1.10 Cylinder shape
+
+The scene can now have round things: a grey pipe lying down and a red drum
+standing up. Both are the same cylinder shape, stretched and turned. It is really
+made of 32 flat strips, but the lighting is blended so it looks smooth.
+
+**Try it:** `./build/rubblesim`, then drag to circle and scroll to zoom.
+
+![Clip: circling the boxes, pipe and drum](demos/P1.10-cylinders.gif)
+![A pipe, a plank, a cube and a drum on the floor grid](demos/P1.10-cylinders.png)
+
+## P1.11 Renderer class
+
+The drawing code now lives in its own part, which draws whatever list of objects
+it is given. The simulation in Phase 2 will hand it that list. The scene also has
+a solid floor and four walls, so it looks like an arena.
+
+**Try it:** `./build/rubblesim`, then drag to circle and scroll to zoom.
+
+![Clip: circling the arena](demos/P1.11-arena.gif)
+![The arena: floor, walls, crate, plank, pipe and drum](demos/P1.11-arena.png)

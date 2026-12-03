@@ -1,0 +1,31 @@
+# Progress
+
+One row per task. **Built** is filled in as Claude builds each task.
+**Studied** is filled in during the study stage, after the project is done: the
+level you reached (see the levels in [study-guide.md](study-guide.md#understanding-levels)),
+or `—` if not studied yet. The dashboard reads this table, so keep the column
+order.
+
+Targets: L4 for `[core]` tasks, L2 for plumbing.
+
+| Task | Type | Built | Studied | Notes |
+| --- | --- | --- | --- | --- |
+| P0.1 | plumbing | yes | — | Lesson + quiz: Phase 0 |
+| P0.2 | plumbing | yes | — | Lesson + quiz: Phase 0 |
+| P0.3 | plumbing | yes | — | Lesson + quiz: Phase 0 |
+| P0.4 | plumbing | yes | — | Lesson + quiz: Phase 0 |
+| P0.5 | plumbing | yes | — | Lesson + quiz: Phase 0 |
+| P0.6 | plumbing | yes | — | Lesson + quiz: Phase 0 |
+| P0.7 | plumbing | yes | — | Lesson + quiz: Phase 0 |
+| P0.8 | plumbing | yes | — | Lesson + quiz: Phase 0 |
+| P1.1 | plumbing | yes | — | Lesson + quiz: Phase 1 |
+| P1.2 | plumbing | yes | — | Lesson + quiz: Phase 1 |
+| P1.3 | plumbing | yes | — | Lesson + quiz: Phase 1 |
+| P1.4 | core | yes | — | Lesson + quiz: Phase 1 |
+| P1.5 | core | yes | — | Lesson + quiz: Phase 1 |
+| P1.6 | plumbing | yes | — | Lesson + quiz: Phase 1 |
+| P1.7 | plumbing | yes | — | Lesson + quiz: Phase 1 |
+| P1.8 | plumbing | yes | — | Lesson + quiz: Phase 1 |
+| P1.9 | plumbing | yes | — | Lesson + quiz: Phase 1 |
+| P1.10 | plumbing | yes | — | Lesson + quiz: Phase 1 |
+| P1.11 | plumbing | yes | — | Lesson + quiz: Phase 1 |

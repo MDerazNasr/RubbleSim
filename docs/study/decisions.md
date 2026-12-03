@@ -1,0 +1,130 @@
+# Design decisions
+
+Each decision: what we chose, what else we could have done, and why. Interviewers
+ask "why did you do it this way?" more than "what did you do?". The settled
+technical defaults are in [PLAN.md](../PLAN.md#technical-decisions); this file
+records the reasoning in a form you can say out loud.
+
+## D1. CMake with FetchContent, dependencies pinned to a tag (Phase 0)
+
+- **Chose:** CMake fetches GLFW 3.4, GLAD 2.0.8 and GLM 1.0.3 at configure time.
+- **Alternatives:** install libraries system-wide (Homebrew, apt); vendor them
+  into the repo; a package manager such as vcpkg or Conan.
+- **Why:** anyone can build from a fresh clone with one command, and everyone
+  gets the same library versions. Cost: the first configure needs internet and
+  takes longer.
+
+## D2. Fail early when a build tool is missing (P0.1)
+
+- **Chose:** check for Python's `jinja2` during configure and stop with a clear
+  message.
+- **Alternatives:** let the GLAD step fail later during the build.
+- **Why:** a configure-time error names the cause and the fix; a build-time
+  error is a long Python traceback in the middle of compiler output.
+
+## D3. Debug by default; warnings on our code only (P0.2)
+
+- **Chose:** default `CMAKE_BUILD_TYPE` to Debug; `-Wall -Wextra` on our targets
+  with `PRIVATE`.
+- **Alternatives:** no default (no flags at all); warnings globally.
+- **Why:** day-to-day work needs debug info. Warnings on dependencies would bury
+  ours in noise we cannot fix. Release is used only for measurement.
+
+## D4. Two targets: `rubblesim_core` without OpenGL, `rubblesim` app (P0.3)
+
+- **Chose:** simulation, collision, replay and CPU export in a static library
+  with no graphics dependency.
+- **Alternatives:** one executable.
+- **Why:** tests and headless benchmarks run without a window or GPU; the
+  boundary also forces one-way data flow (simulation → renderer).
+
+## D5. doctest through CTest for unit tests (P0.4)
+
+- **Chose:** doctest v2.5.3, one test executable linking only `rubblesim_core`,
+  registered with CTest.
+- **Alternatives:** GoogleTest (heavier, more features such as mocks); Catch2
+  (similar style, slower to compile); hand-written `assert` programs.
+- **Why:** single header, fast to compile, readable `CHECK` output. Linking only
+  the core proves the simulation runs without a GPU.
+
+## D6. Shapes generated in code, one unit mesh per shape (P1.3)
+
+- **Chose:** `makeBox()` (and later a cylinder) generates a unit-sized mesh; each
+  object's `Transform` scales and places it.
+- **Alternatives:** load models from files (OBJ via tinyobjloader); a separate
+  mesh per object size.
+- **Why:** RubbleSim only needs boxes and cylinders. Generated geometry needs no
+  asset pipeline, is unit tested, and one shared mesh per shape keeps uploads
+  and memory small and allows instancing later.
+
+## D7. Model matrix is T·R·S, with Euler angles applied X, Y, Z (P1.4)
+
+- **Chose:** `modelMatrix(const Transform &)`, a free function in the core,
+  returning T·Rz·Ry·Rx·S for column vectors.
+- **Alternatives:** quaternions for orientation; another Euler order; a member
+  function; caching the matrix inside `Transform`.
+- **Why:** T·R·S scales along the object's own axes and spins it in place. V1
+  doesn't rotate bodies dynamically, so Euler angles are enough and easy to
+  write in scenario files. Cost: gimbal lock, if rotation is added later. A
+  cached matrix could go stale; computing it is cheap.
+
+## D8. Camera is plain data in the core: position, target, up (P1.5)
+
+- **Chose:** a `Camera` struct plus `viewMatrix` and `projectionMatrix`, which
+  takes the framebuffer size as two integers.
+- **Alternatives:** a camera class that stores yaw and pitch; reading the window
+  size from GLFW inside the camera; storing cached matrices.
+- **Why:** no OpenGL or GLFW, so it is unit tested without a window, and the
+  fixed sensor camera in Phase 8 can reuse it with its own resolution.
+  Position and target are easy to write in scenario files; the mouse controls
+  (P1.7) can convert orbit angles to a position.
+
+## D9. Check pictures with an offscreen `--screenshot` mode (P1.6)
+
+- **Chose:** draw one frame into a framebuffer object, save it as PPM, and test a
+  few pixels of it.
+- **Alternatives:** look at the window by eye; capture the screen; compare whole
+  images against a saved reference.
+- **Why:** automatic, repeatable, and doesn't interrupt whoever is using the
+  machine. A few chosen pixels survive small driver differences that would break
+  an exact image comparison. PPM needs no library. Cost: the test needs a GPU
+  (label `gpu`), and its expected pixels change when the scene does.
+
+## D10. Orbit camera in the core, thin input layer in the app (P1.7)
+
+- **Chose:** `OrbitCamera` stores target, distance, yaw and pitch and takes mouse
+  movement as numbers; `app/Input` is the only class that asks GLFW for it.
+- **Alternatives:** a free-flying (first-person) camera; a quaternion trackball;
+  handling mouse callbacks directly in `Application`.
+- **Why:** orbiting suits inspecting one arena and keeps the horizon level. The
+  maths is unit tested without a window. Cost: it can't roll or look from exactly
+  overhead, which a top-down preset will need to handle another way.
+
+## D11. One directional light, Lambert plus ambient, in world space (P1.8)
+
+- **Chose:** per-fragment diffuse plus constant ambient; the normal matrix is
+  computed on the CPU, once per object.
+- **Alternatives:** Blinn-Phong highlights, shadows, physically based materials;
+  inverting the matrix in the vertex shader.
+- **Why:** it is enough to read shapes and contacts clearly, which is what the
+  simulation needs. Inverting per vertex repeats the same work. Cost: without
+  shadows it is harder to see whether an object touches the floor.
+
+## D12. Grid as real line geometry with its own shader (P1.9)
+
+- **Chose:** generate the lines in the core and draw them with `GL_LINES`.
+- **Alternatives:** one big floor quad whose fragment shader draws an
+  anti-aliased, endless grid; a textured floor.
+- **Why:** simplest, unit tested, and the line shader can be reused for the debug
+  lines (bounds, contacts) later. Cost: one-pixel lines that look jagged, and a
+  grid with a visible edge.
+
+## D13. Renderer draws a plain list of items each frame (P1.11)
+
+- **Chose:** `draw(const std::vector<DrawItem> &, const Camera &, width, height)`,
+  with shapes named by an enum.
+- **Alternatives:** objects that draw themselves (`object.draw()`); a scene graph
+  with parent and child transforms; items that point to meshes.
+- **Why:** the simulation stays free of OpenGL and data flows one way. A flat list
+  is enough because rubble pieces aren't attached to each other. Cost: the list is
+  walked every frame with one draw call per item; instancing can come later.

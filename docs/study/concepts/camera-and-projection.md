@@ -1,0 +1,98 @@
+# Camera and projection
+
+Used in: P1.5 (camera), P1.7 (mouse controls), every draw call, P8.3 (depth
+export). Read [transforms-and-matrices.md](transforms-and-matrices.md) first.
+
+## The problem
+
+Objects are placed in a 3D world in metres. The screen is a flat grid of pixels.
+Two questions need answering for each point:
+
+1. Where is it **relative to the viewer**? → the **view matrix**
+2. Where does it land on the **picture**? → the **projection matrix**
+
+```text
+model space --model--> world space --view--> view space --projection--> clip space
+   --divide by w--> normalized device coordinates (NDC) --viewport--> pixels
+```
+
+`clip = projection * view * model * vec4(position, 1)`. Your vertex shader does
+those multiplies. The last two steps are done by the GPU itself.
+
+## View matrix: move the world, not the camera
+
+There is no camera on the GPU. It always looks down **−Z** from the origin. So
+instead of moving a camera to (0, 0, 5), we move the whole world by (0, 0, −5).
+The view matrix is therefore the **inverse** of the camera's own model matrix.
+
+`glm::lookAt(eye, target, up)` builds it from three directions:
+
+- **forward** f = normalize(target − eye)
+- **right** r = normalize(cross(f, up))
+- **true up** u = cross(r, f)
+
+These are perpendicular unit vectors (an **orthonormal basis**). Each view
+coordinate is "how far along that direction is the point from the eye?", a dot
+product: x = r·(p − eye), y = u·(p − eye), z = −f·(p − eye).
+
+**Where it fails:** if forward is parallel to up (looking straight down with up
+= +Y), the cross product is zero and normalizing divides by zero: the matrix
+fills with NaN. Orbit cameras stop just short of straight up and down.
+
+## Perspective: far things look smaller
+
+Similar triangles: a point at height y and distance d appears at height y / d.
+A matrix can only add and scale; it can't divide by one of its inputs. The trick:
+the projection matrix copies the distance into **w** (w_clip = −z_view), and the
+GPU divides x, y and z by w afterwards. This is the **perspective divide**.
+
+After it, everything visible is between **−1 and 1** on x, y and z: **normalized
+device coordinates**. Triangles that cross the edge are cut (**clipped**) before
+the divide, in clip space.
+
+### The four inputs
+
+| Input | Meaning | RubbleSim |
+| --- | --- | --- |
+| Vertical field of view | Angle from the bottom to the top of the picture | 60° |
+| Aspect ratio | Width / height | From the framebuffer |
+| Near plane | Nothing closer is drawn | 0.1 m |
+| Far plane | Nothing further is drawn | 100 m |
+
+Together they describe a **frustum**: a pyramid with its tip cut off. At distance
+d the top edge is d·tan(fov/2) above the centre, and the right edge is that
+times the aspect ratio. So y_ndc = y / (d·tan(fov/2)).
+
+**Aspect ratio** stops a cube looking stretched in a wide window. Use the
+**framebuffer** size (real pixels), not the window size (screen units). On a
+Retina Mac a 1280×720 window has a 2560×1440 framebuffer. The ratio is usually
+the same, but `glViewport` needs pixels, and using one source for both keeps them
+consistent.
+
+## Depth is not linear
+
+NDC depth depends on 1/distance, not on distance, so most of the precision is
+close to the near plane. With near 0.1 and far 100, half of the whole depth range
+is used up by things closer than 0.2 m. Far away, two close surfaces can round to the same
+depth and flicker: **z-fighting**. The fix is to push the **near** plane out;
+pulling in the far plane helps very little. P8.3 has to undo this curve to
+export depth in metres ("linearize").
+
+## Perspective vs orthographic
+
+**Orthographic** projection has no divide: size doesn't change with distance and
+parallel lines stay parallel. Used for CAD, 2D and top-down maps.
+
+## How to say it in an interview
+
+> "Vertices go from model to world with the model matrix, to view space with the
+> view matrix, which is the inverse of the camera's pose, and to clip space with
+> the projection. Projection stores the view distance in w, and the GPU divides
+> by it, which makes distant things smaller and puts visible points in a −1 to 1
+> cube. Depth ends up depending on 1/z, so precision clusters near the near
+> plane; I keep that plane as far out as I can to avoid z-fighting."
+
+Robotics: a real camera's **extrinsics** are the view transform and its
+**intrinsics** (focal length, principal point) play the role of the projection.
+Focal length in pixels = (image height / 2) / tan(fov / 2). Vision code usually
+looks down **+Z** with y down, so converting to OpenGL flips y and z.

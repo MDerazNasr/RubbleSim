@@ -1,0 +1,72 @@
+#include "rubblesim/rendering/Renderer.h"
+
+#include "rubblesim/rendering/PrimitiveFactory.h"
+
+#include <glad/gl.h>
+#include <glm/geometric.hpp>
+
+#include <utility>
+
+namespace rubblesim {
+
+std::optional<Renderer>
+Renderer::create(const std::filesystem::path &shaderDir) {
+  std::optional<Shader> lit =
+      Shader::fromFiles(shaderDir / "basic.vert", shaderDir / "basic.frag");
+  std::optional<Shader> line =
+      Shader::fromFiles(shaderDir / "line.vert", shaderDir / "line.frag");
+  if (!lit || !line) {
+    // If one loaded, its destructor deletes it here, with the context alive.
+    return std::nullopt;
+  }
+  return Renderer(std::move(*lit), std::move(*line));
+}
+
+Renderer::Renderer(Shader newLitShader, Shader newLineShader)
+    : litShader(std::move(newLitShader)), lineShader(std::move(newLineShader)),
+      box(makeBox()), cylinder(makeCylinder(32)), floorGrid(makeFloorGrid(5)) {}
+
+void Renderer::draw(const std::vector<DrawItem> &items, const Camera &camera,
+                    int framebufferWidth, int framebufferHeight) const {
+  glViewport(0, 0, framebufferWidth, framebufferHeight);
+  // Keep the nearest surface at each pixel, whatever order things are drawn in.
+  glEnable(GL_DEPTH_TEST);
+  glClearColor(0.08F, 0.10F, 0.12F, 1.0F);
+  // Depths from the last frame would hide this one, so clear both.
+  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+  const glm::mat4 view = viewMatrix(camera);
+  const glm::mat4 projection =
+      projectionMatrix(camera, framebufferWidth, framebufferHeight);
+
+  litShader.use();
+  litShader.setMat4("view", view);
+  litShader.setMat4("projection", projection);
+  litShader.setVec3("directionToLight",
+                    glm::normalize(glm::vec3(0.4F, 1.0F, 0.6F)));
+  for (const DrawItem &item : items) {
+    const glm::mat4 model = modelMatrix(item.transform);
+    litShader.setMat4("model", model);
+    litShader.setMat3("normalMatrix", normalMatrix(model));
+    litShader.setVec3("objectColor", item.color);
+    meshFor(item.shape).draw();
+  }
+
+  lineShader.use();
+  lineShader.setMat4("view", view);
+  lineShader.setMat4("projection", projection);
+  lineShader.setVec3("lineColor", {0.30F, 0.34F, 0.38F});
+  floorGrid.drawLines();
+}
+
+const Mesh &Renderer::meshFor(Shape shape) const {
+  switch (shape) {
+  case Shape::Box:
+    return box;
+  case Shape::Cylinder:
+    return cylinder;
+  }
+  return box; // unreachable; -Wall warns if a Shape is missing above
+}
+
+} // namespace rubblesim

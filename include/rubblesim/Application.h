@@ -4,6 +4,13 @@
 
 // cpp time tools
 #include <chrono>
+#include <filesystem>
+#include <optional>
+#include <vector>
+
+#include "rubblesim/app/Input.h"
+#include "rubblesim/rendering/OrbitCamera.h"
+#include "rubblesim/rendering/Renderer.h"
 
 // c reates a named area for our code. this avoids name comflicys with outher
 // libraries
@@ -22,6 +29,13 @@ public:
   Application();
   int run();
 
+  // Where the camera starts, around its usual target.
+  void setView(float yawRadians, float pitchRadians, float distance);
+
+  // Draws one frame without showing a window, saves it as a PPM image and
+  // returns the exit code (0 on success). For checking rendering automatically.
+  int saveScreenshot(const std::filesystem::path &path);
+
 private:
   // void = does not return value
   //
@@ -30,12 +44,12 @@ private:
   // () means the function recieve no arguments
   // These are declarations. They tell the compiler that these member functions
   // exist. Their actual code will be written in the source file
-  bool startup();
+  bool startup(bool showWindow);
   void tick();
   void shutdown();
 
+  void updateCamera();
   void update(double deltaTimeSeconds);
-  void render();
 
   // stores whether the app should keep looping
   bool isRunning;
@@ -48,18 +62,14 @@ private:
   // previousFrameTime stores when the prev grame started
   std::chrono::steady_clock::time_point previousFrameTime;
 
-  // shaders
-  //  unsigned means the integer cannot represnt negative values
-  //  openGL represnsts resouces using numeric identifiers
-  //  shaderProgram identifies th elinked GPU program
-  //  vertexArray identifies the descirption of the vertex layout
-  //  vertexBuffer identifies memory containing vertex data
-  //
-  bool createTriangleResources();
-  void destroyTriangleResources();
-  unsigned int shaderProgram;
-  unsigned int vertexArray;
-  unsigned int vertexBuffer;
+  // Everything on the GPU. Empty until startup() creates it; reset before the
+  // OpenGL context is destroyed.
+  std::optional<Renderer> renderer;
+  // What to draw each frame.
+  std::vector<DrawItem> scene;
+
+  Input input;
+  OrbitCamera camera;
 };
 
 } // namespace rubblesim
