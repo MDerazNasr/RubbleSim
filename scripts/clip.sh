@@ -20,8 +20,8 @@ for i in $(seq 0 35); do
     "$((i * 10))" "$pitch" "$distance" >/dev/null
 done
 
-# One shared colour palette and no dithering keep the file small.
+# A small picture, 32 shared colours and no dithering keep the file small.
 ffmpeg -v error -y -framerate 12 -i "$frames/%02d.ppm" -filter_complex \
-  "scale=640:-1,split[a][b];[a]palettegen[p];[b][p]paletteuse=dither=none" \
+  "scale=480:-1,split[a][b];[a]palettegen=max_colors=32[p];[b][p]paletteuse=dither=none" \
   "docs/study/demos/$name.gif"
 echo "Saved docs/study/demos/$name.gif"
