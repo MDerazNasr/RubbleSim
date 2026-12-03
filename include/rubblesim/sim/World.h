@@ -1,5 +1,6 @@
 #pragma once
 
+#include "rubblesim/sim/FrameSnapshot.h"
 #include "rubblesim/sim/InputCommand.h"
 #include "rubblesim/sim/Object.h"
 #include "rubblesim/sim/Pusher.h"
@@ -44,6 +45,10 @@ public:
   const std::optional<Pusher> &pusher() const { return current.pusher; }
   std::uint64_t tick() const { return current.tick; }
   float timestepSeconds() const { return timestep; }
+
+  // A read-only view for drawing this frame; valid until the world next
+  // changes.
+  FrameSnapshot frame() const;
 
   // Snapshot and restore.
   const WorldState &state() const { return current; }

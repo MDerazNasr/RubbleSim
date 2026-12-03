@@ -24,8 +24,8 @@ DemoScene makeDemoScene();
 // forward, then diagonally back.
 ScriptedInput demoDrive();
 
-// What to draw for the world's current state.
-std::vector<DrawItem> drawList(const World &world,
+// What to draw for one frame of the world.
+std::vector<DrawItem> drawList(const FrameSnapshot &frame,
                                const std::vector<glm::vec3> &colors);
 
 } // namespace rubblesim

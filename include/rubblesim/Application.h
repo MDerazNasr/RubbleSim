@@ -4,6 +4,7 @@
 
 // cpp time tools
 #include <chrono>
+#include <cstdint>
 #include <filesystem>
 #include <memory>
 #include <optional>
@@ -55,6 +56,8 @@ private:
   void shutdown();
 
   void updateCamera();
+  // Shows the tick, simulated time and pause state in the window title.
+  void showStatus(const FrameSnapshot &frame);
 
   // stores whether the app should keep looping
   bool isRunning;
@@ -74,6 +77,9 @@ private:
   FixedStepClock clock;
   // Space pauses and resumes; N runs one tick while paused.
   PauseControl pause;
+  // What the title shows, to skip retitling when nothing changed.
+  std::uint64_t shownTenths = ~std::uint64_t{0};
+  bool shownPaused = false;
   // Where each tick's command comes from: the keyboard, once the window exists.
   std::unique_ptr<InputSource> commands;
 

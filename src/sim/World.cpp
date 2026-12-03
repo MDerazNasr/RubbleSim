@@ -12,6 +12,17 @@ std::uint32_t World::addObject(Object object) {
   return object.id;
 }
 
+FrameSnapshot World::frame() const {
+  FrameSnapshot snapshot;
+  snapshot.tick = current.tick;
+  snapshot.timeSeconds = static_cast<double>(current.tick) * timestep;
+  snapshot.objects = current.objects;
+  if (current.pusher) {
+    snapshot.pusherId = current.pusher->objectId;
+  }
+  return snapshot;
+}
+
 void World::setPusher(std::uint32_t objectId, float maxSpeed) {
   Object &blade = current.objects.at(objectId); // throws if there is no such id
   blade.isKinematic = true;

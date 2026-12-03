@@ -9,6 +9,7 @@
 #include <glad/gl.h>
 
 #include <chrono>
+#include <cstdio>
 #include <iostream>
 
 namespace rubblesim {
@@ -50,8 +51,9 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
   for (int i = 0; i < ticks; ++i) {
     scene.world.step(drive.commandFor(scene.world.tick()));
   }
-  const bool saved = saveFrame(*renderer, drawList(scene.world, scene.colors),
-                               camera.toCamera(), path);
+  const bool saved =
+      saveFrame(*renderer, drawList(scene.world.frame(), scene.colors),
+                camera.toCamera(), path);
 
   shutdown();
   return saved ? 0 : 1;
@@ -153,7 +155,10 @@ void Application::tick() {
   int framebufferWidth = 0;
   int framebufferHeight = 0;
   glfwGetFramebufferSize(window, &framebufferWidth, &framebufferHeight);
-  renderer->draw(drawList(scene.world, scene.colors), camera.toCamera(),
+  // From here on the world is only read: take this frame's view of it.
+  const FrameSnapshot frame = scene.world.frame();
+  showStatus(frame);
+  renderer->draw(drawList(frame, scene.colors), camera.toCamera(),
                  framebufferWidth, framebufferHeight);
   glfwSwapBuffers(window);
 }
@@ -167,6 +172,22 @@ void Application::shutdown() {
   glfwTerminate();
 
   std::cout << "RubbleSim shutting down\n";
+}
+
+void Application::showStatus(const FrameSnapshot &frame) {
+  // Retitling the window is slow on some systems, so only when the text would
+  // change: each tenth of a simulated second, and on pause.
+  const std::uint64_t tenths = frame.tick / 12;
+  if (tenths == shownTenths && pause.isPaused() == shownPaused) {
+    return;
+  }
+  shownTenths = tenths;
+  shownPaused = pause.isPaused();
+  char title[96];
+  std::snprintf(title, sizeof(title), "RubbleSim | tick %llu | %.1f s%s",
+                static_cast<unsigned long long>(frame.tick), frame.timeSeconds,
+                shownPaused ? " | paused" : "");
+  glfwSetWindowTitle(window, title);
 }
 
 void Application::updateCamera() {

@@ -76,11 +76,11 @@ ScriptedInput demoDrive() {
   return ScriptedInput(keys);
 }
 
-std::vector<DrawItem> drawList(const World &world,
+std::vector<DrawItem> drawList(const FrameSnapshot &frame,
                                const std::vector<glm::vec3> &colors) {
   std::vector<DrawItem> items;
-  items.reserve(world.objects().size());
-  for (const Object &object : world.objects()) {
+  items.reserve(frame.objects.size());
+  for (const Object &object : frame.objects) {
     items.push_back({object.shape, object.transform, colors.at(object.id)});
   }
   return items;
