@@ -1,6 +1,7 @@
 #include "rubblesim/rendering/Shader.h"
 
 #include <glad/gl.h>
+#include <glm/gtc/type_ptr.hpp>
 
 #include <fstream>
 #include <iostream>
@@ -109,5 +110,11 @@ Shader &Shader::operator=(Shader &&other) noexcept {
 }
 
 void Shader::use() const { glUseProgram(program); }
+
+void Shader::setMat4(const char *name, const glm::mat4 &value) const {
+  // GL_FALSE: don't transpose. GLM is already column-major, as OpenGL expects.
+  glUniformMatrix4fv(glGetUniformLocation(program, name), 1, GL_FALSE,
+                     glm::value_ptr(value));
+}
 
 } // namespace rubblesim

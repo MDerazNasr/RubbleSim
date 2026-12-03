@@ -1,5 +1,7 @@
 #pragma once
 
+#include <glm/mat4x4.hpp>
+
 #include <filesystem>
 #include <optional>
 
@@ -28,6 +30,10 @@ public:
 
   // Makes this program the one used by the next draw calls.
   void use() const;
+
+  // Sets a mat4 uniform. Call use() first. OpenGL ignores names the program
+  // does not have, so a misspelt name fails silently.
+  void setMat4(const char *name, const glm::mat4 &value) const;
 
 private:
   explicit Shader(unsigned int program);

@@ -19,3 +19,12 @@ endif()
 
 # Register the executable with CTest. ctest runs it and passes if it exits with 0.
 add_test(NAME rubblesim_tests COMMAND rubblesim_tests)
+
+# Draws one frame offscreen and checks some pixels. Needs a GPU; skip it with:
+# ctest -LE gpu
+add_test(NAME rubblesim_screenshot
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_screenshot.py"
+        "$<TARGET_FILE:rubblesim>"
+        "${CMAKE_CURRENT_BINARY_DIR}/screenshot.ppm")
+set_tests_properties(rubblesim_screenshot PROPERTIES LABELS gpu)

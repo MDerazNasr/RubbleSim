@@ -4,10 +4,13 @@
 
 // cpp time tools
 #include <chrono>
+#include <filesystem>
 #include <optional>
 
+#include "rubblesim/rendering/Camera.h"
 #include "rubblesim/rendering/Mesh.h"
 #include "rubblesim/rendering/Shader.h"
+#include "rubblesim/sim/Transform.h"
 
 // c reates a named area for our code. this avoids name comflicys with outher
 // libraries
@@ -26,6 +29,10 @@ public:
   Application();
   int run();
 
+  // Draws one frame without showing a window, saves it as a PPM image and
+  // returns the exit code (0 on success). For checking rendering automatically.
+  int saveScreenshot(const std::filesystem::path &path);
+
 private:
   // void = does not return value
   //
@@ -34,12 +41,13 @@ private:
   // () means the function recieve no arguments
   // These are declarations. They tell the compiler that these member functions
   // exist. Their actual code will be written in the source file
-  bool startup();
+  bool startup(bool showWindow);
   void tick();
   void shutdown();
 
   void update(double deltaTimeSeconds);
-  void render();
+  // Draws the scene into the current framebuffer, whose size is in pixels.
+  void render(int framebufferWidth, int framebufferHeight);
 
   // stores whether the app should keep looping
   bool isRunning;
@@ -56,13 +64,16 @@ private:
   //  unsigned means the integer cannot represnt negative values
   //  openGL represnsts resouces using numeric identifiers
   //
-  bool createTriangleResources();
-  void destroyTriangleResources();
+  bool createSceneResources();
+  void destroySceneResources();
   // The linked GPU program. Empty until startup() loads it; reset before the
   // OpenGL context is destroyed.
   std::optional<Shader> shader;
-  // The triangle's geometry on the GPU. Same lifetime rules as shader.
-  std::optional<Mesh> triangle;
+  // The unit cube's geometry on the GPU. Same lifetime rules as shader.
+  std::optional<Mesh> cube;
+
+  Camera camera;
+  Transform cubeTransform;
 };
 
 } // namespace rubblesim
