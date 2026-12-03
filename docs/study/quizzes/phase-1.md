@@ -9,9 +9,11 @@ Lessons: [P1.1](../lessons/P1.1-shader-class.md) ·
 [P1.4](../lessons/P1.4-model-matrix.md) ·
 [P1.5](../lessons/P1.5-camera.md) ·
 [P1.6](../lessons/P1.6-draw-3d-cube.md) ·
-[P1.7](../lessons/P1.7-camera-controls.md) · Concept notes:
+[P1.7](../lessons/P1.7-camera-controls.md) ·
+[P1.8](../lessons/P1.8-basic-lighting.md) · Concept notes:
 [transforms-and-matrices.md](../concepts/transforms-and-matrices.md),
-[camera-and-projection.md](../concepts/camera-and-projection.md)
+[camera-and-projection.md](../concepts/camera-and-projection.md),
+[lighting.md](../concepts/lighting.md)
 
 ## P1.1 Shader class
 
@@ -409,5 +411,47 @@ polling?
 
 > A button has a current state to ask for. Scrolling is only reported as events,
 > so they must be collected as they arrive.
+
+You:
+
+## P1.8 Basic lighting
+
+**Q1.8a** How is the brightness of a face computed?
+
+> Ambient + strength · max(n · l, 0), where n is the unit normal and l the unit
+> direction to the light. The dot product is the cosine of the angle between
+> them. The result multiplies the object's colour.
+
+You:
+
+**Q1.8b** *Interview:* Why can't you transform normals with the model matrix?
+
+> Under uneven scale the result is no longer perpendicular to the surface. Use
+> the inverse transpose of the 3×3 part: from (N·n)·(M·t) = 0 for every tangent
+> t, NᵀM = I, so N = (M⁻¹)ᵀ. With rotation only, N equals M.
+
+You:
+
+**Q1.8c** What is the difference between a directional light and a point light?
+
+> A directional light has the same direction everywhere and doesn't fade (the
+> sun). A point light has a position, so its direction varies and its strength
+> falls with distance squared.
+
+You:
+
+**Q1.8d** Why does the fragment shader normalize the normal again?
+
+> Interpolating between vertices shortens it, and the normal matrix can change
+> its length under scale. A wrong length would scale the brightness.
+
+You:
+
+**Q1.8e** *Interview:* How would you draw 10,000 boxes efficiently?
+
+> They already share one mesh, but each needs its own draw call and uniforms.
+> Use instancing: put matrices and colours in a per-instance buffer and draw
+> them in one call. Then cull what is off screen. Measure in a Release build
+> first.
 
 You:

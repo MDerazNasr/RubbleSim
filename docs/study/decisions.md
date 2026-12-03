@@ -99,3 +99,13 @@ records the reasoning in a form you can say out loud.
 - **Why:** orbiting suits inspecting one arena and keeps the horizon level. The
   maths is unit tested without a window. Cost: it can't roll or look from exactly
   overhead, which a top-down preset will need to handle another way.
+
+## D11. One directional light, Lambert plus ambient, in world space (P1.8)
+
+- **Chose:** per-fragment diffuse plus constant ambient; the normal matrix is
+  computed on the CPU, once per object.
+- **Alternatives:** Blinn-Phong highlights, shadows, physically based materials;
+  inverting the matrix in the vertex shader.
+- **Why:** it is enough to read shapes and contacts clearly, which is what the
+  simulation needs. Inverting per vertex repeats the same work. Cost: without
+  shadows it is harder to see whether an object touches the floor.

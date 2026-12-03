@@ -29,3 +29,14 @@ Animation: [P1.7-orbit.gif](demos/P1.7-orbit.gif) circles the cube.
 
 ![Circled round to another side of the cube](demos/P1.7-orbit.png)
 ![Zoomed in close](demos/P1.7-zoom.png)
+
+## P1.8 Basic lighting
+
+Objects now have their own colour and are lit by a light like the sun. Faces
+turned towards it are brighter, and faces turned away stay dim instead of black.
+There is also a blue plank: it is the same cube shape, stretched and tilted.
+
+**Try it:** `./build/rubblesim`, then drag to circle round and see the shaded sides.
+
+![With the light: every face has its own shade](demos/P1.8-lighting.png)
+![Without the directional light: the shapes turn into flat blobs](demos/P1.8-ambient-only.png)
