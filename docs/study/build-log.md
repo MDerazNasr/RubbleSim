@@ -195,3 +195,26 @@ The clip follows a scripted drive: forward, right, forward, then diagonally back
 ![After 2.5 seconds of driving](demos/P2.6-pusher.png)
 
 Try it live: `./build/rubblesim`, then drive with W A S D (Space pauses).
+
+## P2.7 Frame snapshot
+
+Behind the scenes, the part that draws the picture can now only **look at** the
+simulation, never change it. Each frame the simulation hands over a read-only
+"snapshot" of where everything is. This keeps drawing from ever affecting the
+simulation, which will matter for recording and replays.
+
+You can see one new thing live: the window title now shows the tick, the
+simulated time and whether it's paused (`RubbleSim | tick 1234 | 10.3 s | paused`).
+
+**Demo:** the picture after 2.5 seconds of the demo drive is pixel for pixel
+identical to the one before this change, so nothing that you see broke:
+
+![Identical to P2.6 after the change](demos/P2.7-after.png)
+
+And if drawing code tries to move an object, the program refuses to build:
+
+```text
+error: cannot assign to return value because function 'operator[]' returns a const value
+```
+
+Try it live: `./build/rubblesim` and watch the window title.

@@ -8,7 +8,8 @@ Lessons: [P2.1](../lessons/P2.1-object-state.md) ·
 [P2.3](../lessons/P2.3-fixed-timestep-loop.md) ·
 [P2.4](../lessons/P2.4-pause-and-step.md) ·
 [P2.5](../lessons/P2.5-input-commands.md) ·
-[P2.6](../lessons/P2.6-robot-pusher.md) · Concept note:
+[P2.6](../lessons/P2.6-robot-pusher.md) ·
+[P2.7](../lessons/P2.7-frame-snapshot.md) · Concept note:
 [simulation-loop.md](../concepts/simulation-loop.md)
 
 ## P2.1 Object state
@@ -293,5 +294,49 @@ You:
 
 > With no move there is no direction; atan2(0, 0) would snap the blade to a
 > fixed angle. A small dead zone keeps the last heading.
+
+You:
+
+## P2.7 Frame snapshot
+
+**Q2.7a** *Interview:* Why should the renderer get a read-only view of the
+simulation?
+
+> One-way data flow: drawing can never change the world, so it can't break
+> determinism or replays, and other readers (recorder, HUD, exporters) use the
+> same seam.
+
+You:
+
+**Q2.7b** What is `std::span`, and what does `std::span<const Object>`
+guarantee?
+
+> A non-owning view: a pointer plus a length over contiguous elements. With
+> const elements, code holding it can read but not modify them; writing is a
+> compile error.
+
+You:
+
+**Q2.7c** When does a `FrameSnapshot` become invalid, and why?
+
+> When the world's object vector changes (a step that adds objects, addObject,
+> restore), because the span points into it and the vector may reallocate. Take
+> a fresh one each frame.
+
+You:
+
+**Q2.7d** *Interview:* View or copy for handing state to the renderer?
+Trade-offs?
+
+> A view costs nothing but must not outlive the next change, and simulation and
+> rendering can't run at the same time. A copy (double buffering) costs memory
+> and copying time but lets them run on separate threads.
+
+You:
+
+**Q2.7e** How was it shown that this refactor changed nothing visible?
+
+> The picture after 300 ticks of the demo drive was compared before and after
+> the change: every pixel identical.
 
 You:

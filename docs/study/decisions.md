@@ -179,3 +179,14 @@ records the reasoning in a form you can say out loud.
   solver to use); a separate non-object type.
 - **Why:** predictable control, and in Phase 3 contacts can use its velocity to
   push debris. Turning is instant for now; a turn-rate limit can be added later.
+
+## D19. The renderer reads a `FrameSnapshot` view, not a copy (P2.7)
+
+- **Chose:** a small struct with the tick, simulated time, a
+  `std::span<const Object>` into the world, and the pusher's id; taken once per
+  frame after stepping.
+- **Alternatives:** pass `const World&` around; copy the objects each frame
+  (double buffering, needed for a separate render thread).
+- **Why:** read-only by type and free. Simulation and rendering run one after
+  the other on one thread, so a copy buys nothing yet; if they are ever split
+  across threads, only this struct changes.
