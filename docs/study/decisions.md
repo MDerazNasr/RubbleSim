@@ -138,3 +138,13 @@ records the reasoning in a form you can say out loud.
 - **Why:** snapshots, replay and hashing (Phase 5) can copy and compare bytes,
   and systems loop over arrays of objects quickly. Cost: per-object data that
   varies in size (contact lists) must live elsewhere, in the world.
+
+## D15. One `World::step(command)` per fixed tick; state in `WorldState` (P2.2)
+
+- **Chose:** a world that changes only in `step`, by 1/120 s, with all changing
+  state in one copyable struct and objects processed in id order.
+- **Alternatives:** step by frame time; let systems change objects directly;
+  separate containers per system.
+- **Why:** determinism (replays, bit-for-bit tests) and snapshots by copy. Cost:
+  the frame loop must convert real time into whole ticks (P2.3), and copying
+  state costs memory as worlds grow (keyframes are taken every 120 ticks, P5.6).

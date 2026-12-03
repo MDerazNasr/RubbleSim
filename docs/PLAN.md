@@ -195,7 +195,7 @@ Goal: look around a 3D arena. Concepts: model/view/projection matrices, depth te
 Goal: drive a pusher around a scene loaded from a file. Concepts: fixed-step loop, separating state from drawing.
 
 - [x] **P2.1 Object state** — `sim/Object` with id, shape, transform, velocity, mass, friction, restitution, static and sleeping flags, bounds.
-- [ ] **P2.2 World class** — [core] owns the objects and the tick counter; `step(InputCommand)` advances exactly one tick.
+- [x] **P2.2 World class** — [core] owns the objects and the tick counter; `step(InputCommand)` advances exactly one tick.
 - [ ] **P2.3 Fixed timestep loop** — [core] accumulator in `tick()`, at most 8 catch-up steps per frame.
 - [ ] **P2.4 Pause and single step** — both act on simulation ticks.
 - [ ] **P2.5 Input commands** — `InputCommand` struct and an input-source interface for keyboard and script.

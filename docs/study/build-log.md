@@ -91,3 +91,25 @@ TEST CASE:  Inverse mass is 1 / mass for dynamic objects
 TEST CASE:  Static objects and objects without mass can't be moved
 TEST CASE:  Copying an object's bytes gives an identical object
 ```
+
+## P2.2 World
+
+There is now a simulated world. It holds all the objects and a clock that counts
+steps ("ticks"), 120 per second. Each step moves things forward by exactly the
+same small amount of time, so running the same thing twice gives exactly the same
+result, down to the last digit. That is what will make replays possible.
+
+**Example:** a headless run (no window) with a box sliding at 1 m/s towards a
+fixed wall. The box moves half a metre every 60 ticks; the wall never moves.
+They don't collide yet: that's Phase 3.
+
+```text
+tick   time (s)   box x (m)   wall x (m)
+   0       0.00      0.0000       5.0000
+  60       0.50      0.5000       5.0000
+ 120       1.00      1.0000       5.0000
+ 180       1.50      1.5000       5.0000
+ 240       2.00      2.0000       5.0000
+ 300       2.50      2.5000       5.0000
+ 360       3.00      3.0000       5.0000
+```
