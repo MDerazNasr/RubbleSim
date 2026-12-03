@@ -136,6 +136,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # STATIC builds a .a archive that is copied into whatever links to it.
 add_library(rubblesim_core STATIC
     src/Version.cpp
+    src/rendering/Camera.cpp
     src/rendering/PrimitiveFactory.cpp
     src/sim/Transform.cpp
 )
