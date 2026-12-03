@@ -2,11 +2,13 @@
 
 #include <glm/vec2.hpp>
 
+#include <vector>
+
 struct GLFWwindow;
 
 namespace rubblesim {
 
-// Mouse state for one window. Call update() once per frame, after
+// Mouse and key state for one window. Call update() once per frame, after
 // glfwPollEvents(); the rest describe what happened since the last update.
 class Input {
 public:
@@ -21,12 +23,20 @@ public:
   bool isOrbiting() const; // left button
   bool isPanning() const;  // right button, or Shift + left button
 
+  // True once per press: if the key went down since the last update (GLFW key
+  // codes, such as GLFW_KEY_SPACE).
+  bool wasPressed(int key) const;
+
 private:
   GLFWwindow *window = nullptr;
   glm::vec2 cursor{0.0F, 0.0F};
   glm::vec2 cursorDelta{0.0F, 0.0F};
   float pendingScroll = 0.0F; // added up by GLFW's callback between updates
   float frameScroll = 0.0F;
+  // Keys pressed between updates, collected by GLFW's key callback; then the
+  // ones pressed in the last frame.
+  std::vector<int> pendingPresses;
+  std::vector<int> framePresses;
 };
 
 } // namespace rubblesim

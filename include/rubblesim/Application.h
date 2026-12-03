@@ -13,6 +13,7 @@
 #include "rubblesim/rendering/OrbitCamera.h"
 #include "rubblesim/rendering/Renderer.h"
 #include "rubblesim/sim/FixedStepClock.h"
+#include "rubblesim/sim/PauseControl.h"
 
 // c reates a named area for our code. this avoids name comflicys with outher
 // libraries
@@ -69,6 +70,8 @@ private:
   DemoScene scene;
   // Decides how many simulation steps each frame runs.
   FixedStepClock clock;
+  // Space pauses and resumes; N runs one tick while paused.
+  PauseControl pause;
 
   Input input;
   OrbitCamera camera;

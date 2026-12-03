@@ -141,6 +141,7 @@ add_library(rubblesim_core STATIC
     src/rendering/PrimitiveFactory.cpp
     src/sim/FixedStepClock.cpp
     src/sim/Object.cpp
+    src/sim/PauseControl.cpp
     src/sim/Transform.cpp
     src/sim/World.cpp
 )

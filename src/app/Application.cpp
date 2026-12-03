@@ -130,9 +130,18 @@ void Application::tick() {
   }
 
   updateCamera();
+  if (input.wasPressed(GLFW_KEY_SPACE)) {
+    pause.togglePause();
+    std::cout << (pause.isPaused() ? "Paused" : "Running") << " at tick "
+              << scene.world.tick() << "\n";
+  }
+  if (input.wasPressed(GLFW_KEY_N)) {
+    pause.requestSingleStep();
+  }
+
   // Real time in, whole fixed steps out. At 60 frames a second that is two
-  // steps a frame; after a hitch, up to eight.
-  const int steps = clock.advance(deltaTimeSeconds);
+  // steps a frame; after a hitch, up to eight. While paused, only single steps.
+  const int steps = pause.stepsToRun(clock.advance(deltaTimeSeconds));
   for (int i = 0; i < steps; ++i) {
     scene.world.step(InputCommand{});
   }
