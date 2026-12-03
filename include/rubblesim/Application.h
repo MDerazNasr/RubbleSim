@@ -7,8 +7,9 @@
 #include <filesystem>
 #include <optional>
 
-#include "rubblesim/rendering/Camera.h"
+#include "rubblesim/app/Input.h"
 #include "rubblesim/rendering/Mesh.h"
+#include "rubblesim/rendering/OrbitCamera.h"
 #include "rubblesim/rendering/Shader.h"
 #include "rubblesim/sim/Transform.h"
 
@@ -29,6 +30,9 @@ public:
   Application();
   int run();
 
+  // Where the camera starts.
+  void setCamera(const OrbitCamera &newCamera) { camera = newCamera; }
+
   // Draws one frame without showing a window, saves it as a PPM image and
   // returns the exit code (0 on success). For checking rendering automatically.
   int saveScreenshot(const std::filesystem::path &path);
@@ -45,6 +49,7 @@ private:
   void tick();
   void shutdown();
 
+  void updateCamera();
   void update(double deltaTimeSeconds);
   // Draws the scene into the current framebuffer, whose size is in pixels.
   void render(int framebufferWidth, int framebufferHeight);
@@ -72,7 +77,8 @@ private:
   // The unit cube's geometry on the GPU. Same lifetime rules as shader.
   std::optional<Mesh> cube;
 
-  Camera camera;
+  Input input;
+  OrbitCamera camera;
   Transform cubeTransform;
 };
 

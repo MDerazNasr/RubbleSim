@@ -35,10 +35,7 @@ namespace rubblesim {
 
 Application::Application()
     : isRunning(true), window(nullptr), frameCount(0), totalTimeSeconds(0.0),
-      previousFrameTime(std::chrono::steady_clock::now()) {
-  // Close enough for one cube to fill a good part of the picture.
-  camera.position = {1.8F, 1.5F, 2.4F};
-}
+      previousFrameTime(std::chrono::steady_clock::now()) {}
 
 int Application::run() {
   if (!startup(true)) {
@@ -136,6 +133,7 @@ bool Application::startup(bool showWindow) {
   }
 
   glfwMakeContextCurrent(window);
+  input.attach(window);
 
   const int gladVersion = gladLoadGL(glfwGetProcAddress);
 
@@ -196,11 +194,13 @@ void Application::tick() {
   const double deltaTimeSeconds = frameDelta.count();
 
   glfwPollEvents();
+  input.update();
 
   if (glfwWindowShouldClose(window) == GLFW_TRUE) {
     isRunning = false;
   }
 
+  updateCamera();
   update(deltaTimeSeconds);
   int framebufferWidth = 0;
   int framebufferHeight = 0;
@@ -219,6 +219,20 @@ void Application::shutdown() {
   std::cout << "RubbleSim shutting down\n";
 }
 
+void Application::updateCamera() {
+  if (input.isPanning()) {
+    // Mouse movement is in screen units, so this needs the window size, not the
+    // framebuffer size.
+    int windowWidth = 0;
+    int windowHeight = 0;
+    glfwGetWindowSize(window, &windowWidth, &windowHeight);
+    camera.pan(input.mouseDelta(), windowHeight);
+  } else if (input.isOrbiting()) {
+    camera.orbit(input.mouseDelta());
+  }
+  camera.zoom(input.scrollSteps());
+}
+
 void Application::update(double deltaTimeSeconds) {
   totalTimeSeconds = totalTimeSeconds + deltaTimeSeconds;
   frameCount = frameCount + 1;
@@ -230,11 +244,12 @@ void Application::render(int framebufferWidth, int framebufferHeight) {
   // Depths from the last frame would hide this one, so clear both.
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
+  const Camera view = camera.toCamera();
   shader->use();
   shader->setMat4("model", modelMatrix(cubeTransform));
-  shader->setMat4("view", viewMatrix(camera));
-  shader->setMat4("projection", projectionMatrix(camera, framebufferWidth,
-                                                 framebufferHeight));
+  shader->setMat4("view", viewMatrix(view));
+  shader->setMat4("projection",
+                  projectionMatrix(view, framebufferWidth, framebufferHeight));
   cube->draw();
 }
 

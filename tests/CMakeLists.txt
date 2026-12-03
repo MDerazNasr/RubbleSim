@@ -3,6 +3,7 @@
 add_executable(rubblesim_tests
     test_main.cpp
     rendering/test_camera.cpp
+    rendering/test_orbit_camera.cpp
     rendering/test_primitive_factory.cpp
     sim/test_transform.cpp
 )

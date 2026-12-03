@@ -137,6 +137,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(rubblesim_core STATIC
     src/Version.cpp
     src/rendering/Camera.cpp
+    src/rendering/OrbitCamera.cpp
     src/rendering/PrimitiveFactory.cpp
     src/sim/Transform.cpp
 )
@@ -164,6 +165,7 @@ target_compile_definitions(rubblesim_core
 add_executable(rubblesim
     src/main.cpp
     src/app/Application.cpp
+    src/app/Input.cpp
     src/rendering/Mesh.cpp
     src/rendering/Shader.cpp
 )
