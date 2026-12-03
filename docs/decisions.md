@@ -1,0 +1,39 @@
+# Design decisions
+
+Each decision: what we chose, what else we could have done, and why. Interviewers
+ask "why did you do it this way?" more than "what did you do?". The settled
+technical defaults are in [PLAN.md](PLAN.md#technical-decisions); this file
+records the reasoning in a form you can say out loud.
+
+## D1. CMake with FetchContent, dependencies pinned to a tag (Phase 0)
+
+- **Chose:** CMake fetches GLFW 3.4, GLAD 2.0.8 and GLM 1.0.3 at configure time.
+- **Alternatives:** install libraries system-wide (Homebrew, apt); vendor them
+  into the repo; a package manager such as vcpkg or Conan.
+- **Why:** anyone can build from a fresh clone with one command, and everyone
+  gets the same library versions. Cost: the first configure needs internet and
+  takes longer.
+
+## D2. Fail early when a build tool is missing (P0.1)
+
+- **Chose:** check for Python's `jinja2` during configure and stop with a clear
+  message.
+- **Alternatives:** let the GLAD step fail later during the build.
+- **Why:** a configure-time error names the cause and the fix; a build-time
+  error is a long Python traceback in the middle of compiler output.
+
+## D3. Debug by default; warnings on our code only (P0.2)
+
+- **Chose:** default `CMAKE_BUILD_TYPE` to Debug; `-Wall -Wextra` on our targets
+  with `PRIVATE`.
+- **Alternatives:** no default (no flags at all); warnings globally.
+- **Why:** day-to-day work needs debug info. Warnings on dependencies would bury
+  ours in noise we cannot fix. Release is used only for measurement.
+
+## D4. Two targets: `rubblesim_core` without OpenGL, `rubblesim` app (planned, P0.3)
+
+- **Chose:** simulation, collision, replay and CPU export in a static library
+  with no graphics dependency.
+- **Alternatives:** one executable.
+- **Why:** tests and headless benchmarks run without a window or GPU; the
+  boundary also forces one-way data flow (simulation → renderer).

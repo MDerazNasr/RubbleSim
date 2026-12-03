@@ -10,18 +10,20 @@ Written 2026-11-26 against commit `0334ba9`.
 ## How we use this plan
 
 1. Take the first unchecked task in the lowest unfinished phase.
-2. The mentor teaches it (`docs/lessons/`) and you write the code; the roles are
-   described in [CLAUDE.md](../CLAUDE.md). Keep one task to one commit where
-   practical.
-3. A task is done when it builds without new warnings, its tests pass and it has
-   been reviewed.
+2. Work through the build-and-own loop in [CLAUDE.md](../CLAUDE.md): concept,
+   your design, build, teach-back, break it, gate quiz. Tasks marked `[core]` are
+   written by you and must reach understanding level L4; the rest are written by
+   Claude and must reach L2.
+3. A task is done when it builds without new warnings, its tests pass, it has
+   been reviewed and its gate quiz is passed.
 4. Tick its box (`[x]`), then run `python3 scripts/plan_dashboard.py`.
 5. A phase is done only when its **Done when** line is true. Do not start the
    next phase before that.
 6. If a decision below turns out wrong, change it here first, then change code.
 
-Task lines have the form `- [ ] **P1.1 Title** — detail`. The dashboard script
-reads that format, so keep it.
+Task lines have the form `- [ ] **P1.1 Title** — detail`, with `[core]` at the
+start of the detail for core tasks. The dashboard script reads that format, so
+keep it.
 
 ## Finished product
 
@@ -55,24 +57,25 @@ Already working:
 
 ## Schedule
 
-Hours are estimates. Dates assume **10 focused hours per week** from Monday
-2026-11-30 and ignore holidays. If your weekly hours differ, rescale the dates.
+Hours are estimates and include the learning loop (about 30% on top of build
+time). Dates assume **10 focused hours per week** from Monday 2026-11-30 and
+ignore holidays. If your weekly hours differ, rescale the dates.
 
 | Phase | Name | Hours | Cumulative | Target week ending |
 | ---: | --- | ---: | ---: | --- |
-| 0 | Foundation | 4 | 4 | 2026-12-06 |
-| 1 | 3D scene | 12 | 16 | 2026-12-13 |
-| 2 | World, pusher and config | 12 | 28 | 2026-12-20 |
-| 3 | Collision and physics | 18 | 46 | 2027-01-03 |
-| 4 | Debug visualization | 10 | 56 | 2027-01-10 |
-| 5 | Deterministic replay | 10 | 66 | 2027-01-17 |
-| 6 | Scenarios and occupancy | 12 | 78 | 2027-01-24 |
-| 7 | Benchmarks | 7 | 85 | 2027-01-31 |
-| 8 | Sensor and map export | 12 | 97 | 2027-02-07 |
-| 9 | Demo and documentation | 10 | 107 | 2027-02-14 |
+| 0 | Foundation | 5 | 5 | 2026-12-06 |
+| 1 | 3D scene | 16 | 21 | 2026-12-20 |
+| 2 | World, pusher and config | 16 | 37 | 2026-12-27 |
+| 3 | Collision and physics | 23 | 60 | 2027-01-10 |
+| 4 | Debug visualization | 13 | 73 | 2027-01-24 |
+| 5 | Deterministic replay | 13 | 86 | 2027-01-31 |
+| 6 | Scenarios and occupancy | 16 | 102 | 2027-02-14 |
+| 7 | Benchmarks | 9 | 111 | 2027-02-21 |
+| 8 | Sensor and map export | 16 | 127 | 2027-02-28 |
+| 9 | Demo and documentation | 13 | 140 | 2027-03-07 |
 
-The PDF budgets 60–100 hours over four weeks. This plan totals 107 hours because
-it adds tests and foundation work. See [Scope control](#scope-control) for cuts.
+The PDF budgets 60–100 hours over four weeks. This plan totals 140 hours because
+it adds tests, foundation work and the learning loop. See [Scope control](#scope-control) for cuts.
 
 Phases 1–2 match the PDF's week 1, phases 3–4 its week 2, phases 5–6 its week 3,
 and phases 7–9 its week 4. Replay comes before scenarios here so that physics
@@ -153,7 +156,7 @@ identical state.** Matching results across compilers or CPUs is not claimed.
 | Settling time | Time from the first pusher contact until every dynamic body is asleep and stays asleep |
 | Percentiles | Nearest-rank over measured frames, after discarding warm-up |
 
-## Phase 0 — Foundation (4 h)
+## Phase 0 — Foundation (5 h)
 
 Goal: a clean base that is easy to extend and test.
 
@@ -168,15 +171,15 @@ Goal: a clean base that is easy to extend and test.
 
 **Done when:** a build from an empty directory succeeds and `ctest` runs one passing test.
 
-## Phase 1 — 3D scene (12 h)
+## Phase 1 — 3D scene (16 h)
 
 Goal: look around a 3D arena. Concepts: model/view/projection matrices, depth testing, indexed meshes.
 
 - [ ] **P1.1 Shader class** — move compile and link code into `rendering/Shader`; load `shaders/basic.vert` and `basic.frag` from files.
 - [ ] **P1.2 Mesh class** — own the vertex array, vertex buffer and index buffer; delete copy, allow move.
 - [ ] **P1.3 Box primitive** — generate a cube with per-face normals in `PrimitiveFactory`.
-- [ ] **P1.4 Model matrix** — build it from `Transform`; unit test translation, rotation and scale order.
-- [ ] **P1.5 Camera** — view and perspective matrices; use framebuffer size for aspect ratio.
+- [ ] **P1.4 Model matrix** — [core] build it from `Transform`; unit test translation, rotation and scale order.
+- [ ] **P1.5 Camera** — [core] view and perspective matrices; use framebuffer size for aspect ratio.
 - [ ] **P1.6 Draw a 3D cube** — enable depth testing and clear the depth buffer (viewport resizing already works).
 - [ ] **P1.7 Camera controls** — orbit, pan and zoom with the mouse through `app/Input`.
 - [ ] **P1.8 Basic lighting** — one directional light plus ambient; per-object color uniform.
@@ -186,13 +189,13 @@ Goal: look around a 3D arena. Concepts: model/view/projection matrices, depth te
 
 **Done when:** a lit floor, walls, boxes and cylinders are visible and the camera orbits smoothly.
 
-## Phase 2 — World, pusher and config (12 h)
+## Phase 2 — World, pusher and config (16 h)
 
 Goal: drive a pusher around a scene loaded from a file. Concepts: fixed-step loop, separating state from drawing.
 
 - [ ] **P2.1 Object state** — `sim/Object` with id, shape, transform, velocity, mass, friction, restitution, static and sleeping flags, bounds.
-- [ ] **P2.2 World class** — owns the objects and the tick counter; `step(InputCommand)` advances exactly one tick.
-- [ ] **P2.3 Fixed timestep loop** — accumulator in `tick()`, at most 8 catch-up steps per frame.
+- [ ] **P2.2 World class** — [core] owns the objects and the tick counter; `step(InputCommand)` advances exactly one tick.
+- [ ] **P2.3 Fixed timestep loop** — [core] accumulator in `tick()`, at most 8 catch-up steps per frame.
 - [ ] **P2.4 Pause and single step** — both act on simulation ticks.
 - [ ] **P2.5 Input commands** — `InputCommand` struct and an input-source interface for keyboard and script.
 - [ ] **P2.6 Robot pusher** — kinematic blade driven by commands, with a capped speed.
@@ -205,28 +208,28 @@ Goal: drive a pusher around a scene loaded from a file. Concepts: fixed-step loo
 
 **Done when:** `./build/rubblesim --scenario configs/blocked_doorway.json` opens an arena where the keyboard moves the pusher and reset restores the start state.
 
-## Phase 3 — Collision and physics (18 h)
+## Phase 3 — Collision and physics (23 h)
 
 Goal: debris reacts, stacks hold, scenes settle. Concepts: broadphase and narrowphase, impulses.
 
-- [ ] **P3.1 AABB type** — overlap, union and construction from a transform, with tests for touching and separated boxes.
-- [ ] **P3.2 Gravity and integration** — semi-implicit Euler with damping; floor contact.
+- [ ] **P3.1 AABB type** — [core] overlap, union and construction from a transform, with tests for touching and separated boxes.
+- [ ] **P3.2 Gravity and integration** — [core] semi-implicit Euler with damping; floor contact.
 - [ ] **P3.3 Brute-force pairs** — all-pairs broadphase, kept as the reference for testing.
-- [ ] **P3.4 Contact generation** — normal from the smallest overlap axis, point at the center of the overlap region, penetration depth.
-- [ ] **P3.5 Impulse solver** — mass-weighted normal impulse with restitution, iterated in sorted pair order.
+- [ ] **P3.4 Contact generation** — [core] normal from the smallest overlap axis, point at the center of the overlap region, penetration depth.
+- [ ] **P3.5 Impulse solver** — [core] mass-weighted normal impulse with restitution, iterated in sorted pair order.
 - [ ] **P3.6 Position correction** — remove penetration gradually with a slop allowance.
 - [ ] **P3.7 Friction** — tangential impulse limited by the normal impulse.
 - [ ] **P3.8 Pusher contacts** — infinite-mass kinematic response.
 - [ ] **P3.9 Sleeping** — sleep after staying under motion thresholds; wake on contact with a moving body or lost support.
 - [ ] **P3.10 Support heuristic** — nudge boxes whose center is not above their support.
-- [ ] **P3.11 Spatial hash grid** — insert bounds into cells, deduplicate and sort pairs; keep the floor out of the grid.
+- [ ] **P3.11 Spatial hash grid** — [core] insert bounds into cells, deduplicate and sort pairs; keep the floor out of the grid.
 - [ ] **P3.12 Compare broadphases** — test that the hash finds every overlapping pair the brute force finds, over many seeds.
 - [ ] **P3.13 Contact records** — tick, object pair, position, normal, relative velocity, strength proxy.
 - [ ] **P3.14 Stability tests** — a 5-box stack stays put for 10 s; a pushed scene falls asleep; no body leaves the arena.
 
 **Done when:** the pusher moves and scatters debris, a stack stands still until hit, and the scene comes to rest without jitter.
 
-## Phase 4 — Debug visualization (10 h)
+## Phase 4 — Debug visualization (13 h)
 
 Goal: see why anything happened. The PDF calls this the most important view.
 
@@ -243,27 +246,27 @@ Goal: see why anything happened. The PDF calls this the most important view.
 
 **Done when:** every contact in a collision can be inspected on screen while paused and single-stepping.
 
-## Phase 5 — Deterministic replay (10 h)
+## Phase 5 — Deterministic replay (13 h)
 
 Goal: record once, reproduce exactly, scrub anywhere.
 
-- [ ] **P5.1 State hash** — hash the bits of transforms, velocities, sleep flags and contact pairs each tick.
+- [ ] **P5.1 State hash** — [core] hash the bits of transforms, velocities, sleep flags and contact pairs each tick.
 - [ ] **P5.2 Determinism test** — run one seed and command stream twice; report the first differing tick and object.
 - [ ] **P5.3 Recorder** — save seed, initial states, timestep, full config and the command per tick (`--record`).
 - [ ] **P5.4 Player** — rebuild the world from the file and feed recorded commands (`--replay`).
 - [ ] **P5.5 Replay verification** — store periodic hashes in the file and warn on mismatch.
-- [ ] **P5.6 Keyframes** — snapshot the full state every 120 ticks in memory.
-- [ ] **P5.7 Timeline scrubbing** — restore the nearest keyframe and re-simulate to the chosen tick.
+- [ ] **P5.6 Keyframes** — [core] snapshot the full state every 120 ticks in memory.
+- [ ] **P5.7 Timeline scrubbing** — [core] restore the nearest keyframe and re-simulate to the chosen tick.
 - [ ] **P5.8 Replay controls** — play, pause, step, scrub, camera switching and overlays during playback.
 - [ ] **P5.9 Scrub test** — state reached by scrubbing equals state reached by playing straight through.
 
 **Done when:** a recorded run replays with matching hashes at every checked tick, including after scrubbing backwards.
 
-## Phase 6 — Scenarios and occupancy (12 h)
+## Phase 6 — Scenarios and occupancy (16 h)
 
 Goal: three distinct, repeatable demonstrations with numbers attached.
 
-- [ ] **P6.1 Occupancy grid** — rasterize bounds top-down into free, occupied, robot and cleared cells in the core.
+- [ ] **P6.1 Occupancy grid** — [core] rasterize bounds top-down into free, occupied, robot and cleared cells in the core.
 - [ ] **P6.2 Occupancy view** — top-down panel with a cleared-path overlay and before/after comparison.
 - [ ] **P6.3 Blocked doorway** — finish `blocked_doorway.json`; blade clears a passage; report path cleared %.
 - [ ] **P6.4 Stack collapse** — `stack_collapse.json`; one hit starts a chain reaction; report settling time.
@@ -274,27 +277,27 @@ Goal: three distinct, repeatable demonstrations with numbers attached.
 
 **Done when:** all three scripted scenarios run headless and interactively and print the same metrics each run.
 
-## Phase 7 — Benchmarks (7 h)
+## Phase 7 — Benchmarks (9 h)
 
 Goal: honest measurements, taken before visual polish.
 
 - [ ] **P7.1 Benchmark configs** — seeded scenes with 50, 100, 250 and 500 objects.
 - [ ] **P7.2 Benchmark mode** — `--benchmark`, fixed tick count, one tick per frame, vsync off, warm-up discarded; headless variant for simulation only.
 - [ ] **P7.3 CSV output** — frame, total, simulation, broadphase, contact, render and export ms; active, candidate, contact and dirty counts; draw calls; scenario, seed, tick, build type, hardware.
-- [ ] **P7.4 Summaries** — average FPS, p50, p95, max, average broadphase, render and contact pairs; test the percentile code.
+- [ ] **P7.4 Summaries** — [core] average FPS, p50, p95, max, average broadphase, render and contact pairs; test the percentile code.
 - [ ] **P7.5 Run script** — `scripts/run_benchmark.sh` runs every size in Release.
 - [ ] **P7.6 Fix the worst hotspot** — profile, change one thing, record before and after (instanced rendering only if draw calls dominate).
 - [ ] **P7.7 Record results** — fill the performance table from real runs.
 
 **Done when:** one command regenerates the benchmark CSVs and the README table matches them.
 
-## Phase 8 — Sensor and map export (12 h)
+## Phase 8 — Sensor and map export (16 h)
 
 Goal: write robot-relevant data for any chosen frame. Concepts: framebuffers, reading pixels back.
 
 - [ ] **P8.1 Offscreen framebuffer** — fixed sensor camera at a fixed resolution, independent of the window.
 - [ ] **P8.2 RGB export** — PNG, flipped to top-left origin.
-- [ ] **P8.3 Depth export** — linearize to meters and save 16-bit PGM in millimeters (stb cannot write 16-bit PNG); add an 8-bit preview PNG.
+- [ ] **P8.3 Depth export** — [core] linearize to meters and save 16-bit PGM in millimeters (stb cannot write 16-bit PNG); add an 8-bit preview PNG.
 - [ ] **P8.4 Object ID mask** — integer render target; save IDs without blending or antialiasing.
 - [ ] **P8.5 Occupancy export** — PNG from the core grid, no OpenGL needed.
 - [ ] **P8.6 Contact heatmap** — accumulate impulse per cell over time; export a top-down PNG.
@@ -306,7 +309,7 @@ Goal: write robot-relevant data for any chosen frame. Concepts: framebuffers, re
 
 **Done when:** replaying a recording and exporting a frame twice produces matching poses, contacts and maps.
 
-## Phase 9 — Demo and documentation (10 h)
+## Phase 9 — Demo and documentation (13 h)
 
 Goal: a stranger understands the project in two minutes.
 
@@ -341,7 +344,7 @@ onward run a short benchmark.
 | Stacks jitter or explode | Phase 3 stability tests fail | More solver iterations, smaller timestep, more slop |
 | Collapse looks unconvincing without rotation | Boxes slide but never fall | Tune the support heuristic and stack layout before considering rotation |
 | Replay diverges | Hash mismatch | Compare per-tick hashes; check ordering, uninitialized fields and state missing from snapshots |
-| Phase 3 overruns | Past 24 h | Keep AABB only, simplify friction, ship brute force first and hash second |
+| Phase 3 overruns | Past 30 h | Keep AABB only, simplify friction, ship brute force first and hash second |
 | macOS OpenGL limits | Feature unavailable | Stay within OpenGL 3.3; no compute shaders |
 | Scope creep | Work not listed here | Add it to future improvements instead |
 
