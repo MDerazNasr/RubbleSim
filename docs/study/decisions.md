@@ -2,7 +2,7 @@
 
 Each decision: what we chose, what else we could have done, and why. Interviewers
 ask "why did you do it this way?" more than "what did you do?". The settled
-technical defaults are in [PLAN.md](PLAN.md#technical-decisions); this file
+technical defaults are in [PLAN.md](../PLAN.md#technical-decisions); this file
 records the reasoning in a form you can say out loud.
 
 ## D1. CMake with FetchContent, dependencies pinned to a tag (Phase 0)

@@ -10,12 +10,13 @@ Written 2026-11-26 against commit `0334ba9`.
 ## How we use this plan
 
 1. Take the first unchecked task in the lowest unfinished phase.
-2. Work through the build-and-own loop in [CLAUDE.md](../CLAUDE.md): concept,
-   your design, build, teach-back, break it, gate quiz. Tasks marked `[core]` are
-   written by you and must reach understanding level L4; the rest are written by
-   Claude and must reach L2.
-3. A task is done when it builds without new warnings, its tests pass, it has
-   been reviewed and its gate quiz is passed.
+2. Follow the build-first workflow in [CLAUDE.md](../CLAUDE.md): Claude builds
+   one task at a time, tests it in the background, commits it, and records the
+   lesson, concepts and quiz in [docs/study/](study/README.md). Tasks marked
+   `[core]` are the interview-critical ones: their lessons go deepest, and they
+   are studied to level L4 after the build; the rest to L2.
+3. A task is done when it builds without new warnings, its tests pass, and its
+   lesson and quiz are recorded.
 4. Tick its box (`[x]`), then run `python3 scripts/plan_dashboard.py`.
 5. A phase is done only when its **Done when** line is true. Do not start the
    next phase before that.
