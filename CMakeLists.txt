@@ -3,6 +3,18 @@ cmake_minimum_required(VERSION 3.20)
 #names the project
 project(RubbleSim VERSION 0.1.0 LANGUAGES C CXX)
 
+#CMAKE_BUILD_TYPE - cmake built in variable for the build type. Empty counts as false
+#CMAKE_CONFIGURATION_TYPES - set by tools as Xcode that chopose the type at build time, so we leave them alone
+#Debug is the new value
+# FORCE - overwrite the exisiting cache memory --> without force, set won't overwrite
+
+
+#Build debig unless the dev chose a type   
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type: Debug or Release" FORCE)
+    message(STATUS "No build type chosen; using Debug")
+endif()
+
 #include loads additional Cmake fucntionaliyty
 #FetchContent is a cmake module for downloading and adding extermal libraries 
 # FetchContent_Declare describes a dependency that CMake may
@@ -38,6 +50,28 @@ include(FetchContent)
 # from the command line so its installed modules are used during the build.
 find_program(RUBBLESIM_PYTHON_EXECUTABLE NAMES python3 REQUIRED)
 set(Python_EXECUTABLE "${RUBBLESIM_PYTHON_EXECUTABLE}")
+# GLAD runs a Python script that imports jinja2. Check for it now, so a missing
+# module stops the configure step with a clear message.
+execute_process(
+    # Run: <our python> -c "import jinja2"
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}" -c "import jinja2"
+    # Save the exit code. 0 means the import worked.
+    RESULT_VARIABLE RUBBLESIM_JINJA2_RESULT
+    # Hide Python's own output and error text.
+    OUTPUT_QUIET
+    ERROR_QUIET
+)
+
+# Anything other than 0 means the check failed.
+if(NOT RUBBLESIM_JINJA2_RESULT EQUAL 0)
+    # Stop configuring and tell the user how to fix it.
+    message(FATAL_ERROR
+        "RubbleSim needs the Python module 'jinja2' to generate GLAD.\n"
+        "Python checked: ${RUBBLESIM_PYTHON_EXECUTABLE}\n"
+        "Install jinja2 for that Python, or choose another one with\n"
+        "-DRUBBLESIM_PYTHON_EXECUTABLE=/path/to/python3"
+    )
+endif()
 
 FetchContent_Declare(
     glfw
@@ -80,15 +114,54 @@ FetchContent_Declare(
 set(GLM_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(glfw glm)
 
+# doctest: a single-header C++ test framework. We only need its library target,
+# not its own tests, its prebuilt main() or its install rules.
+FetchContent_Declare(
+    doctest
+    GIT_REPOSITORY https://github.com/doctest/doctest.git
+    GIT_TAG v2.5.3
+    GIT_SHALLOW TRUE
+)
+set(DOCTEST_WITH_TESTS OFF CACHE BOOL "" FORCE)
+set(DOCTEST_WITH_MAIN_IN_STATIC_LIB OFF CACHE BOOL "" FORCE)
+set(DOCTEST_NO_INSTALL ON CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(doctest)
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_executable(rubblesim 
+# rubblesim_core: simulation code with no window or OpenGL dependency. Tests and
+# headless benchmarks link only this library.
+# STATIC builds a .a archive that is copied into whatever links to it.
+add_library(rubblesim_core STATIC
+    src/Version.cpp
+)
+
+# PUBLIC: rubblesim_core needs these to build, and so does anything that links to
+# it, because its headers include them (Transform.h includes GLM).
+target_include_directories(rubblesim_core
+    PUBLIC
+        include
+)
+
+target_link_libraries(rubblesim_core
+    PUBLIC
+        glm::glm
+)
+
+# Pass the version from project() into the code as a string literal.
+target_compile_definitions(rubblesim_core
+    PRIVATE
+        "RUBBLESIM_VERSION=\"${PROJECT_VERSION}\""
+)
+
+# rubblesim: the app (window, input, rendering). It gets the include folder and
+# GLM through rubblesim_core.
+add_executable(rubblesim
     src/main.cpp
     src/app/Application.cpp
 )
-
 
 # target_include_directories porvides lcoation contain ing you header files
 # target_include_libraries connects compiled libraries to your executable
@@ -100,7 +173,19 @@ target_include_directories(rubblesim
 
 target_link_libraries(rubblesim
     PRIVATE
+        rubblesim_core
         glfw
         glad_gl_core_33
-        glm::glm
 )
+
+# Warn about suspicious code in our own targets only. MSVC (Microsoft's compiler)
+# is skipped because it spells these flags differently.
+if(NOT MSVC)
+    target_compile_options(rubblesim_core PRIVATE -Wall -Wextra)
+    target_compile_options(rubblesim PRIVATE -Wall -Wextra)
+endif()
+
+# Tests. enable_testing() must be in this top-level file so that running ctest
+# in build/ finds them. The test targets are defined in tests/CMakeLists.txt.
+enable_testing()
+add_subdirectory(tests)

@@ -1,15 +1,16 @@
 #include "rubblesim/Application.h"
+#include "rubblesim/Version.h"
 
 #define GLFW_INCLUDE_NONE
-#include <glad/gl.h>
 #include <GLFW/glfw3.h>
+#include <glad/gl.h>
 
 #include <chrono>
 #include <iostream>
 
 namespace {
 
-constexpr const char* vertexShaderSource = R"(#version 330 core
+constexpr const char *vertexShaderSource = R"(#version 330 core
 
 layout(location = 0) in vec3 position;
 layout(location = 1) in vec3 color;
@@ -22,7 +23,7 @@ void main() {
 }
 )";
 
-constexpr const char* fragmentShaderSource = R"(#version 330 core
+constexpr const char *fragmentShaderSource = R"(#version 330 core
 
 in vec3 vertexColor;
 out vec4 fragmentColor;
@@ -33,7 +34,7 @@ void main() {
 )";
 
 // Compiles one shader and returns zero when compilation fails.
-unsigned int compileShader(unsigned int shaderType, const char* source) {
+unsigned int compileShader(unsigned int shaderType, const char *source) {
   const unsigned int shader = glCreateShader(shaderType);
 
   glShaderSource(shader, 1, &source, nullptr);
@@ -119,7 +120,7 @@ bool Application::startup() {
             << GLAD_VERSION_MINOR(gladVersion) << "\n";
 
   glfwSwapInterval(1);
-  std::cout << "RubbleSim started\n";
+  std::cout << "RubbleSim " << versionString() << " started\n";
   return true;
 }
 
@@ -163,11 +164,14 @@ bool Application::createTriangleResources() {
   }
 
   // Each vertex stores three position values followed by three color values.
+  // The formatter is paused so each row stays one vertex.
+  // clang-format off
   const float vertices[] = {
       0.0F,  0.6F,  0.0F, 0.95F, 0.35F, 0.20F,
       -0.6F, -0.6F, 0.0F, 0.20F, 0.75F, 0.45F,
       0.6F,  -0.6F, 0.0F, 0.20F, 0.45F, 0.95F,
   };
+  // clang-format on
 
   glGenVertexArrays(1, &vertexArray);
   glGenBuffers(1, &vertexBuffer);
@@ -180,7 +184,7 @@ bool Application::createTriangleResources() {
   glEnableVertexAttribArray(0);
 
   glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float),
-                        reinterpret_cast<void*>(3 * sizeof(float)));
+                        reinterpret_cast<void *>(3 * sizeof(float)));
   glEnableVertexAttribArray(1);
 
   glBindBuffer(GL_ARRAY_BUFFER, 0);

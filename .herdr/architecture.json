@@ -1,0 +1,20 @@
+{
+  "title": "RubbleSim architecture",
+  "nodes": [
+    { "id": "app", "label": "App + input", "paths": ["src/main.cpp", "src/app/**", "include/rubblesim/app/**", "include/rubblesim/Application.h"] },
+    { "id": "config", "label": "Scenarios", "paths": ["configs/**", "**/ScenarioLoader.*"] },
+    { "id": "build", "label": "Build + tests", "paths": ["CMakeLists.txt", "tests/**", "scripts/**", ".clang-format"], "cmds": ["cmake", "ctest", "scripts/build.sh"] },
+    { "id": "replay", "label": "Replay", "paths": ["src/replay/**", "include/rubblesim/replay/**"], "cmds": ["--replay", "--record"] },
+    { "id": "world", "label": "Sim world", "paths": ["src/sim/**", "include/rubblesim/sim/**"] },
+    { "id": "collision", "label": "Collision", "paths": ["src/collision/**", "include/rubblesim/collision/**", "src/physics/**", "include/rubblesim/physics/**"] },
+    { "id": "render", "label": "Renderer", "paths": ["src/rendering/**", "include/rubblesim/rendering/**", "shaders/**"] },
+    { "id": "profile", "label": "Profiling", "paths": ["src/profiling/**", "include/rubblesim/profiling/**"], "cmds": ["--benchmark", "run_benchmark"] },
+    { "id": "export", "label": "Export", "paths": ["src/export/**", "include/rubblesim/export/**"], "cmds": ["--export-frame"] },
+    { "id": "ui", "label": "Debug UI", "paths": ["src/ui/**", "include/rubblesim/ui/**"] }
+  ],
+  "edges": [
+    ["app", "replay"], ["replay", "world"], ["config", "world"],
+    ["world", "collision"], ["world", "render"], ["world", "profile"], ["world", "export"],
+    ["render", "ui"], ["profile", "ui"]
+  ]
+}
