@@ -16,3 +16,15 @@ Status: `open` (not answered yet), `shaky` (partly right or unsure), `confident`
 | B5 | Why do we put warning flags on our own target with `PRIVATE` instead of turning them on for everything? | open | |
 | B6 | You want to know how many boxes the simulation handles at 60 FPS. Which build type do you measure, and why? | open | |
 | B7 | *Interview:* What is the difference between CMake and a compiler, and what happens between `cmake -S . -B build` and a running binary? | open | |
+
+## Rendering basics and C++ resource management (P1.1)
+
+| # | Question | Status | Learner's answer (summary) |
+| --- | --- | --- | --- |
+| R1 | What do the vertex shader and the fragment shader each do, and what happens between them? | open | |
+| R2 | Why do shader errors show up when the app starts rather than when C++ compiles? | open | |
+| C1 | What is RAII? Give an example from RubbleSim. | open | |
+| C2 | Why is `Shader` move-only? What goes wrong if it can be copied? | open | |
+| C3 | What is the rule of five? | open | |
+| C4 | Why mark a move constructor `noexcept`? | open | |
+| C5 | `std::optional` vs exceptions vs an "invalid" object for reporting failure: trade-offs? | open | |

@@ -17,3 +17,4 @@ the column order.
 | P0.6 | plumbing | L2 | — | Done by Claude; gate quiz skipped (Phase 0 delegated), revisit before interviews |
 | P0.7 | plumbing | L2 | — | Done by Claude; gate quiz skipped (Phase 0 delegated), revisit before interviews |
 | P0.8 | plumbing | L2 | — | Done by Claude; gate quiz skipped (Phase 0 delegated), revisit before interviews |
+| P1.1 | plumbing | L2 | — | Fast-forwarded (plumbing); nuggets R1-R2, C1-C5 in questions.md |
