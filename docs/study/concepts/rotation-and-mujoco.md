@@ -77,6 +77,14 @@ because a pipe spins easily about its long axis and hard end over end. MuJoCo
 computes it from the shape and the density, so a lead pipe and a plastic pipe
 of the same size behave differently without extra work.
 
+**Density and volume (P4.5).** Mass = density × volume, with density in kg per
+cubic metre: water 1,000, wood about 500, steel 7,850, lead 11,340. Volumes:
+box x·y·z, cylinder πr²h, sphere 4/3·πr³, capsule πr²·(straight part) plus
+one whole ball. This assumes the object is **solid**. A football or a pipe is
+hollow: far lighter than its volume suggests, and its mass sits at the
+outside, so it is harder to spin (the hollow-ball row above). For those, give
+the mass directly and tell the engine the mass is a shell.
+
 ## 4. Rolling versus sliding
 
 A ball **rolls without slipping** when its contact point isn't sliding:

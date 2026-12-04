@@ -501,3 +501,21 @@ records the reasoning in a form you can say out loud.
   must hold everything that changes; and four floats keep `Object` plain data
   with no padding. Cost: the physics output differs from before in the last
   bit for objects that start turned (measured: at most 2.4e-7).
+
+## D42. Shapes by full size, material by mass or density (P4.5)
+
+- **Chose:** sphere and capsule join box and cylinder; every shape is described
+  by its full size along x, y and z (round shapes round across x and z, a
+  capsule's length including its ends), checked when the file is read; each
+  object has a mass *or* a density, friction, rolling friction (metres) and
+  restitution. MuJoCo's own conventions (half-sizes, radius and half-length)
+  are converted in its backend.
+- **Alternatives:** shape-specific fields such as `"radius"` and `"length"`
+  (clearer per shape, but two ways to describe sizes, and the generator,
+  bounds and renderer all work from the scale); named material presets
+  (`"material": "wood"`: convenient, but a second place for the same numbers;
+  easy to add later on top of these fields); always a density (wrong for
+  hollow objects).
+- **Why:** one size convention keeps bounds, drawing and the box engine
+  working unchanged for the new shapes; validating at the boundary means the
+  engines can trust their input.

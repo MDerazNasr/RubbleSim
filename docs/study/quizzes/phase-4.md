@@ -309,3 +309,59 @@ You:
 > z, not "no turn". The identity is `{1, 0, 0, 0}`.
 
 You:
+
+## P4.5 Shapes and materials
+
+**Q4.5a** What does each number of `"size"` mean for a sphere, a cylinder and
+a capsule?
+
+> Sphere: all three are the diameter. Cylinder: x and z the diameter, y the
+> length. Capsule: x and z the diameter, y the whole length including both
+> rounded ends, so it is at least the diameter.
+
+You:
+
+**Q4.5b** Why reject a sphere whose three sizes differ, instead of drawing
+it stretched?
+
+> MuJoCo's spheres, cylinders and capsules are truly round. Accepting an
+> egg-shaped "sphere" would mean the physics silently uses a different shape
+> from the file. Rejecting it when the file is read gives a clear message with
+> the exact place in the file.
+
+You:
+
+**Q4.5c** How is mass worked out from a density? Give the capsule's volume.
+
+> mass = density × volume. Capsule: πr² × (length − 2r) for the straight
+> middle, plus 4/3·πr³ for the two half-ball ends together.
+
+You:
+
+**Q4.5d** Why does the football in `shapes_test.json` give a mass and not a
+density?
+
+> Density × volume assumes a solid object; a football is hollow, so it would
+> come out about 30 times too heavy (a solid ball of rubber). The same goes
+> for the lead pipe. Hollow objects also roll differently (inertia 2/3·mr²
+> instead of 2/5), which P4.6 handles.
+
+You:
+
+**Q4.5e** *Interview:* Rolling friction has units of metres. Why?
+
+> It's the distance by which the normal force effectively sits ahead of the
+> contact point, as the ball and floor squash: resisting torque = μ_roll ×
+> normal force. A torque divided by a force is a length. Sliding friction is
+> a force divided by a force, so it has no unit.
+
+You:
+
+**Q4.5f** *Interview:* How do you stop a config file from contradicting
+itself, like giving both a mass and a density?
+
+> Model the choice explicitly (an optional density; mass otherwise) and make
+> the reader reject both together, with the location. One way to say each
+> thing: the code never has to guess which one wins.
+
+You:

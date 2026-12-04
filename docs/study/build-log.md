@@ -873,3 +873,32 @@ objects that start turned.
 
 **Tests:** 8 new (256 in all), all passing, no warnings. Five planted bugs
 were all caught.
+
+## P4.5 Shapes and materials
+
+Scenes can now contain balls and capsules (a cylinder with rounded ends) as
+well as boxes and cylinders, and each object can have its own material: how
+heavy it is (or how dense, and RubbleSim works out the weight), how grippy,
+how much it resists rolling, and how bouncy. Nothing moves differently yet;
+that comes when MuJoCo runs the scene (P4.6 and P4.7).
+
+A new test scene has a football, a lead pipe, a gas canister, a radio and two
+wooden crates with a ball balanced on top. Until P4.9 adds their proper
+shapes, the balls and the canister are drawn as cylinders.
+
+![The shapes test scene (balls and the red canister drawn as cylinders for now)](demos/P4.5-shapes-scene.png)
+
+A file that asks for something impossible gets a clear message:
+
+```text
+shapes_test.json: /objects/0/size: a sphere's three sizes (its diameter) must be equal
+shapes_test.json: /objects/4: give "mass" or "density", not both
+```
+
+A wooden crate 0.5 m on each side at 500 kg per cubic metre comes out at
+62.5 kg, worked out from its volume.
+
+**Tests:** 7 new (263 in all), all passing, no warnings; physics unchanged.
+Five planted bugs were all caught.
+
+**Try it:** `./build/rubblesim --scenario configs/shapes_test.json`
