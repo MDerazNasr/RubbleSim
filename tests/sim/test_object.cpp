@@ -9,7 +9,7 @@
 using rubblesim::inverseMass;
 using rubblesim::Object;
 
-// Snapshots copy objects with memcpy and hashes read their bytes (Phase 5).
+// Snapshots copy objects with memcpy and hashes read their bytes (Phase 6).
 // That is only valid for trivially copyable types: no pointers to fix up, no
 // custom copy code.
 static_assert(std::is_trivially_copyable_v<Object>,

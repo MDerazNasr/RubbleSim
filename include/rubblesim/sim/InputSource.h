@@ -8,7 +8,7 @@
 namespace rubblesim {
 
 // Anything that can say what the controls ask for at a given tick: the keyboard
-// (in the app), a script (below), and a replay file (Phase 5). The frame loop
+// (in the app), a script (below), and a replay file (Phase 6). The frame loop
 // only sees this interface, so sources can be swapped without changing it.
 class InputSource {
 public:
