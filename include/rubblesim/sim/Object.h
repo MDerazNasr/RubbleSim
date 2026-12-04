@@ -1,5 +1,6 @@
 #pragma once
 
+#include "rubblesim/sim/Aabb.h"
 #include "rubblesim/sim/Shape.h"
 #include "rubblesim/sim/Transform.h"
 
@@ -8,13 +9,6 @@
 #include <cstdint>
 
 namespace rubblesim {
-
-// An axis-aligned box in world space: the region an object occupies, used to
-// find which objects might touch. Phase 3 adds the operations on it.
-struct Bounds {
-  glm::vec3 min{0.0F, 0.0F, 0.0F};
-  glm::vec3 max{0.0F, 0.0F, 0.0F};
-};
 
 // Everything the simulation knows about one object. Units are metres,
 // kilograms and seconds.
@@ -43,7 +37,8 @@ struct Object {
   // comparisons and hashes of the raw bytes. Naming it lets us set it to 0.
   std::uint8_t reserved = 0;
 
-  Bounds bounds; // kept up to date by the world each tick, from Phase 3
+  Aabb bounds; // the region it occupies; kept up to date by the world each
+               // tick, from Phase 3
 };
 
 // 1 / mass, or 0 for objects nothing can push (static or kinematic). The solver
