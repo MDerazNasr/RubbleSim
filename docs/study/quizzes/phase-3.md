@@ -14,7 +14,8 @@ Lessons: [P3.1](../lessons/P3.1-aabb-type.md) ·
 [P3.9](../lessons/P3.9-sleeping.md) ·
 [P3.10](../lessons/P3.10-support-heuristic.md) ·
 [P3.11](../lessons/P3.11-spatial-hash-grid.md) ·
-[P3.12](../lessons/P3.12-compare-broadphases.md) · Concept notes:
+[P3.12](../lessons/P3.12-compare-broadphases.md) ·
+[P3.13](../lessons/P3.13-contact-records.md) · Concept notes:
 [collision-detection.md](../concepts/collision-detection.md),
 [integration.md](../concepts/integration.md),
 [collision-response.md](../concepts/collision-response.md)
@@ -692,6 +693,58 @@ that prove it correct?
 > evidence across many shapes of input, and the argument for correctness
 > (sharing a point means sharing a cell, and every candidate gets the exact
 > test) covers the rest.
+
+You:
+
+## P3.13 Contact records
+
+**Q3.13a** What does a contact record hold, and what is each part for?
+
+> Tick (when), the pair (who), point (where), normal (which way they push
+> apart), relative velocity before solving (how they were moving), and
+> strength (how hard: the accumulated normal impulse). Used by the debug view,
+> exports, heatmaps and metrics.
+
+You:
+
+**Q3.13b** *Interview:* Why use the solver's normal impulse as "contact
+strength"?
+
+> It's what the physics actually applied: for a hit about mass × speed change,
+> for resting contact weight × dt. It's already computed, includes everything
+> pushing through a stack, and has physical units (N·s).
+
+You:
+
+**Q3.13c** A 20 kg crate is hit at 2 m/s by the pusher (infinite mass) with
+restitution 0.1. What strength do you expect?
+
+> 20 × 2 × (1 + 0.1) = 44 N·s. Measured 44.8 (gravity and friction add a
+> little).
+
+You:
+
+**Q3.13d** Why is the relative velocity taken before the solve?
+
+> After the solve the pair is no longer closing (that's the solver's job), so
+> the impact speed would be lost. Before, it shows how fast they came together.
+
+You:
+
+**Q3.13e** Two crates resting on each other fall asleep. What strength does
+their record show, and why?
+
+> Still about the top crate's weight × dt: the pair isn't solved while asleep,
+> but the impulse carried over from the last step stays on the contact. It
+> still presses with that weight.
+
+You:
+
+**Q3.13f** How would you turn a strength into a force, and why might you?
+
+> Divide by the timestep: force ≈ impulse / dt. Impulses depend on dt (half
+> the step, half the resting impulse); forces don't, so forces compare across
+> different step rates.
 
 You:
 

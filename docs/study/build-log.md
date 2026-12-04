@@ -705,3 +705,35 @@ gives a wrong answer, only a slow one: the tests went from under 4 s to over
 40 s before I stopped them, and a P3.11 test that counts the grid's work
 catches it.
 
+## P3.13 Contact records
+
+Every contact is now written down in a form the rest of the program can use:
+when it happened, which two objects, where, which way they push apart, how
+fast they were coming together, and how hard they pressed. "How hard" is the
+push the physics actually applied, so a big hit shows up as a big number and a
+box resting on another shows its weight. The debug view, heatmaps and
+measurements in later phases are built on these records.
+
+**Demo:** the collision scene. The strength of the hardest contact at each
+moment; the spikes are the hits, the flat line is the stack resting.
+
+![Chart: strength of the hardest contact each step](demos/P3.13-contact-strength.png)
+
+The numbers match the physics: the pusher hitting a 20 kg crate at 2 m/s
+should give about 20 x 2 x 1.1 = 44 (recorded 44.8), and the resting stack
+should press with its weight each step, 1.63 (recorded 1.63).
+
+```text
+tick  time   pair   closing    strength
+  38  0.32 s   7-8   3.08 m/s   52.04   15 kg crate lands on 30 kg crate
+  32  0.27 s   5-11  2.00 m/s   44.82   pusher hits 20 kg crate
+ 320  2.67 s   5-11  1.41 m/s   31.84   pusher hits it again, at an angle
+  68  0.57 s   7-8   0.00 m/s    1.63   the stack at rest
+```
+
+**Tests:** 8 new tests (235 in all), all passing. Four planted bugs; one
+slipped past at first (measuring closing speed wrongly only shows when things
+slide), so I added a test for it. While making the chart I noticed a sleeping
+stack keeps reporting its weight; that's sensible (it still presses), so I made
+it deliberate, documented and tested.
+

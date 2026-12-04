@@ -394,3 +394,20 @@ records the reasoning in a form you can say out loud.
 - **Why:** the brute force is simple enough to trust by reading. Identical
   output is the strongest check, and seeds make every failure reproducible.
 
+## D36. Contact records derived from the solved contacts (P3.13)
+
+- **Chose:** each `Contact` also keeps the relative velocity when it was found;
+  `World::contactRecords()` copies the last step's solved contacts into
+  `ContactRecord`s (tick, pair, point, normal, relative velocity, strength =
+  normal impulse). Nothing new is stored in the world state. Pairs of
+  sleeping objects keep reporting the impulse they had when they fell asleep.
+  Floor contacts are not included (the floor isn't an object).
+- **Alternatives:** a running log of every contact ever (unbounded memory;
+  exports in Phase 8 can append records each step); strength as penetration
+  depth (not physical, depends on correction) or as closing speed (ignores
+  mass and resting load); force instead of impulse (needs a divide, and the
+  solver works in impulses).
+- **Why:** records are a view of data the solver already has, so they can't
+  disagree with the simulation, and copies stay valid after the world moves
+  on.
+

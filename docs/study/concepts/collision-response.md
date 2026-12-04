@@ -186,6 +186,26 @@ b moves +n × correction × (1/m_b) / (1/m_a + 1/m_b)
 - The floor lift runs after it, so a correction can never leave something in
   the floor.
 
+## Contact strength
+
+How hard did two things hit? The solver already knows: the **total normal
+impulse** it gave the pair this step (`normalImpulse`, N·s). RubbleSim records
+that as the contact's **strength** (the plan's "strength proxy").
+
+- **A hit:** impulse ≈ mass × change in speed. A 20 kg crate hit at 2 m/s
+  with a little bounce: 20 × 2 × 1.1 = 44 N·s.
+- **Resting:** each step the support must cancel one step of gravity on
+  everything above: weight × dt. Two crates of 20 kg in total: 20 × 9.81 / 120
+  = 1.6 N·s, every step.
+- **Pushed through others:** a crate landing on the top of a stack makes the
+  contacts below it carry part of the hit too, even though they weren't
+  moving.
+- Impulse, not force, because the solver works in impulses. Force ≈ impulse /
+  dt (1.6 N·s / (1/120 s) ≈ 196 N, the stack's weight). Divide to compare
+  across different timesteps.
+- **Asleep:** the pair isn't solved, but the last impulse stays on the
+  contact: it still presses with the same weight.
+
 ## Sleeping
 
 Once a pile settles, solving it every step changes nothing except tiny
@@ -221,3 +241,6 @@ sleeps each object on its own. The trade-off: very slow real motion is frozen.
 - "Settled objects sleep: under 0.05 m/s for half a second, then skipped until
   something moving touches them or their support goes. Piles freeze exactly
   and cost almost nothing; engines like Box2D do it per island."
+- "Contact strength is the solver's accumulated normal impulse for the pair
+  that step: a hit carries about mass times speed change, a resting contact
+  weight times dt."
