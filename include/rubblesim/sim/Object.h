@@ -31,6 +31,11 @@ struct Object {
   float mass = 1.0F;        // kilograms; ignored for static objects
   float friction = 0.5F;    // how much sliding is resisted, usually 0 to 1
   float restitution = 0.1F; // bounciness: 0 stops dead, 1 bounces back fully
+  // How much rolling is resisted, in metres: the resisting turning force is
+  // this times how hard the object presses down. 0 rolls on for ever; a
+  // football on grass is about 0.01. Only MuJoCo uses it: the box engine
+  // doesn't roll anything.
+  float rollingFriction = 0.001F;
 
   bool isStatic = false;    // never moves: floor, walls
   bool isKinematic = false; // moved by commands, not forces: the pusher

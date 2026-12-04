@@ -183,8 +183,50 @@ Shape readShape(const json &node, const std::string &where) {
   if (name == "cylinder") {
     return Shape::Cylinder;
   }
-  fail(where + "/shape",
-       "expected \"box\" or \"cylinder\", got \"" + name + "\"");
+  if (name == "sphere") {
+    return Shape::Sphere;
+  }
+  if (name == "capsule") {
+    return Shape::Capsule;
+  }
+  fail(where + "/shape", "expected \"box\", \"cylinder\", \"sphere\" or "
+                         "\"capsule\", got \"" +
+                             name + "\"");
+}
+
+// Round shapes must really be round: the same diameter across x and z, and a
+// ball the same in all three. A capsule's length includes its two rounded
+// ends, so it can't be shorter than its diameter.
+void checkShapeSize(Shape shape, const glm::vec3 &size,
+                    const std::string &where) {
+  const bool round = size.x == size.z;
+  switch (shape) {
+  case Shape::Box:
+    return;
+  case Shape::Cylinder:
+    if (!round) {
+      fail(where + "/size", "a cylinder is round: its first and third sizes "
+                            "(the diameter) must be equal");
+    }
+    return;
+  case Shape::Sphere:
+    if (!round || size.y != size.x) {
+      fail(where + "/size",
+           "a sphere's three sizes (its diameter) must be equal");
+    }
+    return;
+  case Shape::Capsule:
+    if (!round) {
+      fail(where + "/size", "a capsule is round: its first and third sizes "
+                            "(the diameter) must be equal");
+    }
+    if (size.y < size.x) {
+      fail(where + "/size", "a capsule's length (second size) includes its "
+                            "rounded ends, so it can't be less than its "
+                            "diameter");
+    }
+    return;
+  }
 }
 
 PhysicsEngine readEngine(const json &node) {
@@ -203,7 +245,8 @@ PhysicsEngine readEngine(const json &node) {
 ObjectSpec readObject(const json &node, const std::string &where) {
   checkObject(node, where,
               {"shape", "position", "rotation_degrees", "size", "mass",
-               "friction", "restitution", "static", "color"});
+               "density", "friction", "rolling_friction", "restitution",
+               "static", "color"});
   if (!node.contains("shape") || !node.contains("position") ||
       !node.contains("size")) {
     fail(where, "every object needs \"shape\", \"position\" and \"size\"");
@@ -215,8 +258,18 @@ ObjectSpec readObject(const json &node, const std::string &where) {
   read(node, "rotation_degrees", where, degrees, -360.0F, 360.0F);
   object.rotationRadians = degreesToRadians(degrees);
   read(node, "size", where, object.size, kMinSize, 100.0F);
+  checkShapeSize(object.shape, object.size, where);
+  if (node.contains("mass") && node.contains("density")) {
+    fail(where, "give \"mass\" or \"density\", not both");
+  }
   read(node, "mass", where, object.mass, 0.001F, 1.0e6F);
+  if (node.contains("density")) {
+    // From a feather pillow (about 1) to beyond lead (11,340) and gold.
+    object.density =
+        number(node.at("density"), where + "/density", 1.0F, 25000.0F);
+  }
   read(node, "friction", where, object.friction, 0.0F, 2.0F);
+  read(node, "rolling_friction", where, object.rollingFriction, 0.0F, 0.1F);
   read(node, "restitution", where, object.restitution, 0.0F, 1.0F);
   read(node, "static", where, object.isStatic);
   if (node.contains("color")) {

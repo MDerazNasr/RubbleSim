@@ -65,6 +65,11 @@ const Mesh &Renderer::meshFor(Shape shape) const {
     return box;
   case Shape::Cylinder:
     return cylinder;
+  // Until P4.9 adds their meshes, balls and capsules are drawn as cylinders
+  // of the same size: round from above, the nearest shape we have.
+  case Shape::Sphere:
+  case Shape::Capsule:
+    return cylinder;
   }
   return box; // unreachable; -Wall warns if a Shape is missing above
 }

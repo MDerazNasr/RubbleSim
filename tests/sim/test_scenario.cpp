@@ -90,10 +90,10 @@ TEST_CASE("Values out of range are rejected") {
 TEST_CASE("Wrong types and unknown shapes are rejected") {
   CHECK(errorFor(R"({"name": 5})") ==
         "test.json: /name: expected text \"...\", got number 5");
-  CHECK(errorFor(R"({"name": "x", "objects": [{"shape": "sphere",
+  CHECK(errorFor(R"({"name": "x", "objects": [{"shape": "cone",
           "position": [0, 0, 0], "size": [1, 1, 1]}]})") ==
-        "test.json: /objects/0/shape: expected \"box\" or \"cylinder\", got "
-        "\"sphere\"");
+        "test.json: /objects/0/shape: expected \"box\", \"cylinder\", "
+        "\"sphere\" or \"capsule\", got \"cone\"");
   CHECK(errorFor(R"({"seed": 1})") == "test.json: /: a scenario needs a "
                                       "\"name\"");
 }

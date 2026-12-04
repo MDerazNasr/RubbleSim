@@ -24,6 +24,7 @@ static_assert(sizeof(Object) ==
                       sizeof(Object::transform) + sizeof(Object::velocity) +
                       sizeof(Object::angularVelocity) + sizeof(Object::mass) +
                       sizeof(Object::friction) + sizeof(Object::restitution) +
+                      sizeof(Object::rollingFriction) +
                       sizeof(Object::isStatic) + sizeof(Object::isKinematic) +
                       sizeof(Object::isSleeping) + sizeof(Object::reserved) +
                       sizeof(Object::bounds) + sizeof(Object::restSeconds),

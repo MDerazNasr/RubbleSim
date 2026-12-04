@@ -10,6 +10,7 @@ const glm::vec3 kFloorColor{0.16F, 0.18F, 0.20F};
 const glm::vec3 kWallColor{0.34F, 0.36F, 0.40F};
 const glm::vec3 kBoxColor{0.85F, 0.45F, 0.20F};
 const glm::vec3 kCylinderColor{0.55F, 0.60F, 0.62F};
+const glm::vec3 kBallColor{0.90F, 0.88F, 0.82F};
 const glm::vec3 kPusherColor{0.95F, 0.75F, 0.15F};
 
 void addStaticBox(Scene &scene, const glm::vec3 &position,
@@ -89,14 +90,18 @@ Scene buildScene(const Scenario &scenario) {
     object.transform = {spec.position,
                         rotationFromEulerRadians(spec.rotationRadians),
                         spec.size};
-    object.mass = spec.mass;
+    object.mass = spec.density
+                      ? *spec.density * shapeVolume(spec.shape, spec.size)
+                      : spec.mass;
     object.friction = spec.friction;
+    object.rollingFriction = spec.rollingFriction;
     object.restitution = spec.restitution;
     object.isStatic = spec.isStatic;
     scene.world.addObject(object);
-    const glm::vec3 fallback = spec.isStatic              ? kWallColor
-                               : spec.shape == Shape::Box ? kBoxColor
-                                                          : kCylinderColor;
+    const glm::vec3 fallback = spec.isStatic                 ? kWallColor
+                               : spec.shape == Shape::Box    ? kBoxColor
+                               : spec.shape == Shape::Sphere ? kBallColor
+                                                             : kCylinderColor;
     scene.colors.push_back(spec.color.value_or(fallback));
   }
 

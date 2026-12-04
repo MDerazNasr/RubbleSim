@@ -40,8 +40,12 @@ struct ObjectSpec {
   glm::vec3 position{0.0F, 0.0F, 0.0F};
   glm::vec3 rotationRadians{0.0F, 0.0F, 0.0F};
   glm::vec3 size{1.0F, 1.0F, 1.0F}; // full extent along each axis
+  // Either a mass (kg) or a density (kg per cubic metre), never both; the
+  // scene builder works out the mass from a density and the shape's volume.
   float mass = 1.0F;
+  std::optional<float> density;
   float friction = 0.5F;
+  float rollingFriction = 0.001F; // metres; see Object
   float restitution = 0.1F;
   bool isStatic = false;
   std::optional<glm::vec3> color; // a default per shape if not given
@@ -71,8 +75,8 @@ struct Scenario {
   PhysicsEngine engine = PhysicsEngine::Box; // "physics": "box" or "mujoco"
   glm::vec3 gravity{0.0F, -9.81F, 0.0F};     // metres per second squared
   float linearDamping = 0.05F;               // per second; see PhysicsSettings
-  float angularDamping = 0.05F;              // unused: objects don't spin in V1
-  float cellSize = 1.0F;                     // spatial hash cell, metres
+  float angularDamping = 0.05F; // per second; unused until MuJoCo (P4.6)
+  float cellSize = 1.0F;        // spatial hash cell, metres
   ArenaSpec arena;
   std::optional<PusherSpec> pusher;
   std::vector<ObjectSpec> objects;
