@@ -15,7 +15,8 @@ Lessons: [P3.1](../lessons/P3.1-aabb-type.md) ·
 [P3.10](../lessons/P3.10-support-heuristic.md) ·
 [P3.11](../lessons/P3.11-spatial-hash-grid.md) ·
 [P3.12](../lessons/P3.12-compare-broadphases.md) ·
-[P3.13](../lessons/P3.13-contact-records.md) · Concept notes:
+[P3.13](../lessons/P3.13-contact-records.md) ·
+[P3.14](../lessons/P3.14-stability-tests.md) · Concept notes:
 [collision-detection.md](../concepts/collision-detection.md),
 [integration.md](../concepts/integration.md),
 [collision-response.md](../concepts/collision-response.md)
@@ -745,6 +746,51 @@ You:
 > Divide by the timestep: force ≈ impulse / dt. Impulses depend on dt (half
 > the step, half the resting impulse); forces don't, so forces compare across
 > different step rates.
+
+You:
+
+## P3.14 Stability tests
+
+**Q3.14a** How do you turn "a stack stands still" into a test?
+
+> Give it numbers: after a settling second, no object faster than 0.01 m/s,
+> zero sideways drift, sinking no more than the slop per contact, and all
+> asleep at the end of 10 s.
+
+You:
+
+**Q3.14b** Why check "inside the arena" every tick instead of at the end?
+
+> It's an invariant: it must hold at every moment. An object could tunnel out
+> and fall back, or be outside for a while, and an end-only check would miss
+> it. Checking every tick also reports exactly when it broke.
+
+You:
+
+**Q3.14c** *Interview:* Why do sequential-impulse solvers struggle with large
+mass ratios, and what can you do?
+
+> Each contact is solved alone, so a heavy body's weight needs many passes to
+> reach the ground through light bodies; with a fixed iteration count the
+> stack sinks and jitters. Keep ratios under ~10:1, add iterations, solve
+> bottom-up (shock propagation), or use a direct or block solver.
+
+You:
+
+**Q3.14d** Why does a tower of 1 m crates ride along when its base is pushed,
+while 0.6 m crates fall?
+
+> The bottom crate gets ahead of the next by v²/(2μg) = 0.41 m before
+> friction drags it along. A crate only falls (support heuristic) when its
+> centre is past the edge: past 0.3 m for 0.6 m crates, but never past 0.5 m
+> for 1 m crates. Without rotation nothing makes the tall tower tip.
+
+You:
+
+**Q3.14e** What is settling time and what did RubbleSim measure?
+
+> From the pusher stopping until every loose object is asleep and stays
+> asleep. 0.58 to 1.04 s over 10 doorway layouts; the test allows 5 s.
 
 You:
 

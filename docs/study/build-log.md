@@ -737,3 +737,30 @@ slide), so I added a test for it. While making the chart I noticed a sleeping
 stack keeps reporting its weight; that's sensible (it still presses), so I made
 it deliberate, documented and tested.
 
+## P3.14 Stability tests (end of Phase 3)
+
+Phase 3's goal, "a stack stands still until hit, and the scene comes to rest
+without jitter", is now checked automatically on every build:
+
+- a tower of five crates stands perfectly still for 10 seconds, even when the
+  crates get heavier towards the top (up to 10 times);
+- when the pusher knocks it, it comes down and settles again;
+- after the pusher stops, a pushed scene is completely at rest within about a
+  second (0.6 to 1.0 s over 10 layouts; the test allows 5);
+- in 15 seconds of random driving, nothing ever leaves the arena or sinks into
+  the floor, checked at every moment.
+
+**Demo:** the pusher knocks the bottom crate out of a tower.
+
+![Clip: the pusher knocks the bottom crate out of a tower](demos/P3.14-stack.gif)
+
+Notice the tower drops straight down by one crate instead of toppling. Boxes
+here can't rotate, so they can't tip over. This is the main limit of the
+physics, and the moment to decide about it (see the next section).
+
+**Tests:** 4 new tests (239 in all), all passing. Five planted bugs (no warm
+starting, fewer solver passes, no sleeping, no overlap correction, no floor
+push-back) were all caught. The tests also found two limits, now measured and
+recorded: stacks get soft when a crate sits on one many times lighter, and tall
+towers ride along on their bottom crate instead of falling.
+

@@ -226,7 +226,7 @@ Goal: debris reacts, stacks hold, scenes settle. Concepts: broadphase and narrow
 - [x] **P3.11 Spatial hash grid** — [core] insert bounds into cells, deduplicate and sort pairs; keep the floor out of the grid.
 - [x] **P3.12 Compare broadphases** — test that the hash finds every overlapping pair the brute force finds, over many seeds.
 - [x] **P3.13 Contact records** — tick, object pair, position, normal, relative velocity, strength proxy.
-- [ ] **P3.14 Stability tests** — a 5-box stack stays put for 10 s; a pushed scene falls asleep; no body leaves the arena.
+- [x] **P3.14 Stability tests** — a 5-box stack stays put for 10 s; a pushed scene falls asleep; no body leaves the arena.
 
 **Done when:** the pusher moves and scatters debris, a stack stands still until hit, and the scene comes to rest without jitter.
 

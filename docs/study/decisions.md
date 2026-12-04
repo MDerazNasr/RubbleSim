@@ -411,3 +411,19 @@ records the reasoning in a form you can say out loud.
   disagree with the simulation, and copies stay valid after the world moves
   on.
 
+## D37. Phase 3 acceptance thresholds; rotation stays out for now (P3.14)
+
+- **Chose:** stacks must be still (under 0.01 m/s after 1 s, zero drift,
+  sinking within the slop, asleep) for mass ratios up to 10:1; a hit stack
+  must come down at least a crate and settle; pushed scenes must settle within
+  5 s; loose objects and the pusher must stay inside the walls, above the floor
+  and finite on every tick. Larger mass ratios and tall towers riding along
+  when pushed are recorded as known limits, not fixed.
+- **Alternatives:** more solver iterations or shock propagation for mass
+  ratios; rotation (angular velocity, inertia, corner contacts) so towers
+  tip; a stronger support heuristic.
+- **Why:** the plan's risk table says to tune the heuristic and layouts before
+  considering rotation. The limits are measured and visible, and the visual
+  checkpoint after Phase 3 is where the learner decides whether collapse looks
+  convincing enough.
+

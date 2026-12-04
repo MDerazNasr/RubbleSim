@@ -51,6 +51,7 @@ dig into), **L2** for the rest.
 | 0 Foundation | P0.1–P0.8 | [phase-0.md](quizzes/phase-0.md) | [build-systems](concepts/build-systems.md) |
 | 1 3D scene | P1.1–P1.11 | [phase-1.md](quizzes/phase-1.md) | [transforms-and-matrices](concepts/transforms-and-matrices.md), [camera-and-projection](concepts/camera-and-projection.md), [lighting](concepts/lighting.md) |
 | 2 World and pusher | P2.1–P2.12 | [phase-2.md](quizzes/phase-2.md) | [simulation-loop](concepts/simulation-loop.md), [randomness-and-seeds](concepts/randomness-and-seeds.md) |
+| 3 Collision and physics | P3.1–P3.14 | [phase-3.md](quizzes/phase-3.md) | [collision-detection](concepts/collision-detection.md), [integration](concepts/integration.md), [collision-response](concepts/collision-response.md), [spatial-hashing](concepts/spatial-hashing.md) |
 
 **Note on Phase 0:** P0.1 and P0.2 lessons were written for the old workflow,
 where you typed the code yourself; read them as explanations of what's in
@@ -97,4 +98,39 @@ main ─> CommandLine ─> Options
 - Determinism so far: fixed ticks, one command per tick, plain-data state in id
   order, seeded generation with a portable generator. Phase 3 adds collisions;
   Phase 5 adds state hashes and replay files.
+
+## Architecture after Phase 3
+
+```text
+World.step(command)
+  1. pusher: velocity and heading from the command
+  2. SpatialHash.findPairs ──> makeContacts ──> wakeObjects
+        (sorted pairs)          (normal, depth,   (hit or unsupported
+                                 point, rel. vel.)  sleepers wake)
+  3. accelerate: gravity, damping (awake loose objects)
+  4. unblockedPusherVelocity (walls, pinned crates)
+     solveContacts: floor + pair constraints, friction, restitution,
+                    8 passes, warm-started from last step's ContactSet
+  5. move by velocity; keepPusherOutOfStatics
+  6. correctPositions (40% beyond 5 mm slop); nudgeUnsupported (tipping
+     stand-in)
+  7. resolveFloor
+  8. updateSleep
+  ──> state: objects, ContactSet (kept for warm starting)
+  ──> contactRecords(): tick, pair, point, normal, relative velocity, strength
+```
+
+- **New in `rubblesim_core`:** Aabb, Broadphase (brute force, the test
+  reference), SpatialHash, Contact (+ ContactRecord), Solver, Sleep, Support,
+  Pusher contact rules.
+- **Collision shape:** every object collides as its axis-aligned bounding box;
+  no rotation in V1.
+- **Determinism:** sorted pairs and contacts, fixed solver order, sorted grid
+  entries, no memory addresses in any ordering; the grid is scratch space
+  outside the world state.
+- **Known limits, measured:** stacks soften past about 10:1 mass ratios; towers
+  drop straight rather than tip; motion under 5 cm/s freezes when objects
+  sleep.
+- **Speed:** finding pairs for 4,000 objects takes 0.8 ms with the grid (39 ms
+  brute force).
 
