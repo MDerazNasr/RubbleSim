@@ -49,7 +49,8 @@ every run. P2.3 decouples it from the frame rate with an **accumulator**.
 The simplest step moves each object by its velocity: `position += velocity × dt`.
 This is **Euler integration**. Phase 3 adds forces: change velocity by
 acceleration first, then move by the new velocity (**semi-implicit Euler**),
-which is far more stable than the reverse order.
+which is far more stable than the reverse order. Details in
+[integration.md](integration.md).
 
 Floating-point note: 120 steps of 1/120 s at 1 m/s gives 0.99999… m, not exactly
 1. Tests compare with a tolerance. But two runs give the **same** 0.99999…,

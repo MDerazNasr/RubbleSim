@@ -3,8 +3,10 @@
 Answer each question out loud or on paper **before** reading the model answer.
 Then mark it in the **You** line: `confident` or `shaky`, plus a note.
 
-Lessons: [P3.1](../lessons/P3.1-aabb-type.md) · Concept notes:
-[collision-detection.md](../concepts/collision-detection.md)
+Lessons: [P3.1](../lessons/P3.1-aabb-type.md) ·
+[P3.2](../lessons/P3.2-gravity-and-integration.md) · Concept notes:
+[collision-detection.md](../concepts/collision-detection.md),
+[integration.md](../concepts/integration.md)
 
 ## P3.1 AABB type
 
@@ -78,3 +80,75 @@ though the code is right?
 > are off by a tiny amount. Compare with a tolerance (`doctest::Approx`).
 
 You:
+
+## P3.2 Gravity and integration
+
+**Q3.2a** *Interview:* Write one step of semi-implicit Euler and say how it
+differs from explicit Euler.
+
+> `v += a·dt; x += v·dt` (velocity first, then position with the new velocity).
+> Explicit Euler uses the old velocity: `x += v·dt; v += a·dt`. Same cost, but
+> explicit Euler adds energy every step (bounces grow, springs explode), while
+> semi-implicit is symplectic and keeps energy bounded.
+
+You:
+
+**Q3.2b** Why doesn't `World::step` use the object's mass for gravity?
+
+> Gravity's force is m·g, and acceleration is force / mass = g. Mass cancels, so
+> every object falls the same. Mass matters when objects push each other
+> (collisions, via inverse mass).
+
+You:
+
+**Q3.2c** A box falls from rest for 1 s at 120 Hz. True drop 4.905 m; the
+simulation gives 4.946 m. Where does the 4 cm come from and how do you shrink it?
+
+> Semi-implicit Euler is first order: it moves each step with the end-of-step
+> velocity, overestimating by g·dt·t/2. Halving dt halves the error.
+
+You:
+
+**Q3.2d** Why is damping written `v /= 1 + c·dt` instead of `v -= c·v·dt`?
+
+> Division shrinks towards zero but can never pass it for any c·dt; subtraction
+> flips the velocity's direction when c·dt > 1 and becomes unstable. They agree
+> for small c·dt.
+
+You:
+
+**Q3.2e** What two corrections does floor contact make, and why only remove the
+downward part of the velocity?
+
+> Position: lift the box by the depth it went below the floor. Velocity: set
+> v.y to 0 if it was negative. Sideways and upward motion must survive, or
+> objects couldn't slide or be thrown up.
+
+You:
+
+**Q3.2f** Why don't kinematic objects get gravity or floor contact?
+
+> They are moved by commands, not forces: the pusher goes exactly where it's
+> told. Forces and contacts only act on free bodies; kinematic bodies act like
+> infinitely heavy ones.
+
+You:
+
+**Q3.2g** Why are gravity and damping kept in `World` and not in `WorldState`?
+
+> They are setup that never changes during a run, like the timestep. The state
+> holds only what changes each tick, so snapshots stay small and it's clear
+> what a replay must restore.
+
+You:
+
+**Q3.2h** The first version shifted `bounds` by `depth` after a floor lift, and
+a test comparing `bounds` with `aabbFromTransform(transform)` failed. Why, and
+what's the rule now?
+
+> Floating-point rounding: `min.y + depth` and `(position.y + depth) - 0.5` can
+> differ in the last bit. Now bounds is always recomputed from the transform, so
+> it is exactly `aabbFromTransform(transform)` at all times.
+
+You:
+

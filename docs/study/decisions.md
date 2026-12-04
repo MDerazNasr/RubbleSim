@@ -247,3 +247,18 @@ records the reasoning in a form you can say out loud.
   contacts (a box on the floor) in the pair list, which avoids jitter. Box2D
   makes the same choice.
 
+## D25. Semi-implicit Euler; floor as a plane; damping as division (P3.2)
+
+- **Chose:** velocity first, then position (semi-implicit Euler); damping
+  `v /= 1 + c·dt`; the ground is a plane at `floorHeight` handled after the
+  move (lift, remove downward speed); physics settings live in `World` as
+  setup, not in `WorldState`.
+- **Alternatives:** explicit Euler (gains energy); Verlet or RK4 (more accurate
+  per step, more work, awkward with collisions); exponential damping `e^(-c·dt)`
+  (exact, but needs `exp` each step); the floor as an ordinary box in the
+  contact solver.
+- **Why:** semi-implicit Euler is the industry default for contact-heavy
+  simulation: stable and cheap. Division damping can't overshoot. A floor plane
+  is the simplest possible contact, keeps everything resting from the first
+  tick, and matches P3.11's plan to keep the floor out of the grid.
+

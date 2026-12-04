@@ -381,3 +381,32 @@ real corners. 116 tests in all pass. Four planted bugs were each caught.
 
 Nothing new on screen in the app yet: try it live in P3.2, when gravity arrives.
 
+## P3.2 Gravity and integration
+
+Things now fall. Every tick, gravity speeds each loose object up a little, a
+tiny bit of "air resistance" slows it, and then it moves. When an object reaches
+the floor it stops falling and stays put, without shaking. Heavy and light
+objects fall at the same speed, as in real life. The pusher is unaffected: it
+goes only where it's driven. Objects still pass through each other and through
+the walls; that's next.
+
+**Demo:** a new test scene, `configs/drop_test.json`. A light and a heavy crate
+from 3 m land together; lower objects land first; the tilted blue plank keeps
+its tilt (objects don't rotate in this version) and rests on its lowest corner.
+
+![Clip: five objects dropped from different heights](demos/P3.2-drop-test.gif)
+![A quarter of a second in: everything falling](demos/P3.2-drop-30.png)
+![Three seconds in: everything resting on the floor](demos/P3.2-drop-360.png)
+
+In the usual demo scene, the tilted blue plank that used to hang in the air now
+drops to the floor:
+
+![Clip: the demo scene, the plank drops](demos/P3.2-demo-scene.gif)
+
+**Tests:** 13 new tests (129 in all), all passing. Six planted bugs were each
+caught. One real slip was caught too: the formatting check skipped new files, so
+P3.1's test file had gone in untidy. The check now covers new files.
+
+**Try it live:** `./build/rubblesim --scenario configs/drop_test.json` (press R
+to drop them again).
+
