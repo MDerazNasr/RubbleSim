@@ -1,5 +1,9 @@
 #include "rubblesim/sim/World.h"
 
+#include "rubblesim/sim/Broadphase.h"
+
+#include <utility>
+
 namespace rubblesim {
 
 namespace {
@@ -20,8 +24,10 @@ void accelerate(Object &object, const PhysicsSettings &physics, float dt) {
 }
 
 // Floor contact: if the object's box went below the floor, lift it back to
-// rest on it and stop it moving down. It may still move up or sideways.
-void resolveFloor(Object &object, float floorHeight) {
+// rest on it. If it hit faster than the threshold it bounces at its
+// restitution; otherwise it stops moving down. It may still move sideways.
+void resolveFloor(Object &object, float floorHeight,
+                  float restitutionThreshold) {
   const float depth = floorHeight - object.bounds.min.y;
   if (depth <= 0.0F) {
     return;
@@ -31,7 +37,9 @@ void resolveFloor(Object &object, float floorHeight) {
   // two differ in the last digit, and bounds must always equal exactly what
   // aabbFromTransform gives for the transform.
   object.bounds = aabbFromTransform(object.transform);
-  if (object.velocity.y < 0.0F) {
+  if (object.velocity.y < -restitutionThreshold) {
+    object.velocity.y *= -object.restitution;
+  } else if (object.velocity.y < 0.0F) {
     object.velocity.y = 0.0F;
   }
 }
@@ -82,21 +90,34 @@ void World::step(const InputCommand &command) {
   // Objects are visited in id order, every tick, so the result never depends on
   // anything but the state and the command.
   //
-  // Semi-implicit Euler: update the velocity first, then move by the NEW
-  // velocity. (Moving by the old one is explicit Euler, which gains energy:
-  // bouncing and orbiting things fly further apart every time.)
+  // Semi-implicit Euler: update velocities first (forces, then contacts), then
+  // move by the NEW velocity. (Moving by the old one is explicit Euler, which
+  // gains energy: bouncing and orbiting things fly further apart every time.)
+  for (Object &object : current.objects) {
+    if (isFree(object)) {
+      accelerate(object, settings, timestep);
+    }
+  }
+
+  // Contacts from where everything is now (bounds are up to date), solved in
+  // sorted pair order, starting from last step's impulses.
+  ContactSet found;
+  found.contacts =
+      makeContacts(current.objects, bruteForcePairs(current.objects));
+  solveContacts(current.objects, found, current.contacts, settings.floorHeight,
+                settings.solver);
+  current.contacts = std::move(found);
+
   for (Object &object : current.objects) {
     if (object.isStatic || object.isSleeping) {
       continue;
-    }
-    if (isFree(object)) {
-      accelerate(object, settings, timestep);
     }
     // Distance = velocity x time. The pusher moves too, at its set velocity.
     object.transform.position += object.velocity * timestep;
     object.bounds = aabbFromTransform(object.transform);
     if (isFree(object)) {
-      resolveFloor(object, settings.floorHeight);
+      resolveFloor(object, settings.floorHeight,
+                   settings.solver.restitutionThreshold);
     }
   }
 

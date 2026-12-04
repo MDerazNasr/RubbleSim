@@ -25,6 +25,9 @@ struct Contact {
   float penetration = 0.0F;
   // The centre of the overlap region, in world space.
   glm::vec3 point{0.0F, 0.0F, 0.0F};
+  // The total push the solver gave the pair along the normal this step, in
+  // newton-seconds (kg m/s); 0 until solved. Also how hard they hit.
+  float normalImpulse = 0.0F;
 };
 
 // The contact between two objects from their bounds, or nothing if the bounds

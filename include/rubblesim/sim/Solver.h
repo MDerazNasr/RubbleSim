@@ -1,0 +1,59 @@
+#pragma once
+
+#include "rubblesim/sim/Contact.h"
+#include "rubblesim/sim/Object.h"
+
+#include <cstdint>
+#include <span>
+#include <vector>
+
+namespace rubblesim {
+
+struct SolverSettings {
+  // Passes over all contacts per step. Each pass fixes one contact at a time,
+  // which can disturb the ones already fixed; repeating lets the corrections
+  // spread through stacks and piles. 8 is a common default.
+  int iterations = 8;
+  // Objects meeting slower than this (m/s) don't bounce, whatever their
+  // restitution: otherwise resting objects would hop forever on the tiny
+  // speed gravity gives them each step.
+  float restitutionThreshold = 1.0F;
+  // Start each contact from the impulse it needed last step (warm starting).
+  bool warmStart = true;
+};
+
+// A free object resting on the floor plane, and the total upward impulse the
+// floor gave it this step (newton-seconds).
+struct FloorContact {
+  std::uint32_t id = 0;
+  float impulse = 0.0F;
+};
+
+// Everything the solver found and pushed in one step. Kept in the world state:
+// the next step warm-starts from it, and later phases record it.
+struct ContactSet {
+  std::vector<Contact> contacts;   // sorted by pair
+  std::vector<FloorContact> floor; // sorted by id
+};
+
+// The velocity part of collision response (sequential impulses). Changes the
+// velocities of free objects so that no contact is still closing:
+//
+// - each contact gets a push (impulse) along its normal, shared by inverse
+//   mass, so light objects move more; static and kinematic objects don't move;
+// - contacts meeting faster than the threshold bounce apart at restitution x
+//   their closing speed (the higher restitution of the two);
+// - contacts only push, never pull: the total impulse on each stays >= 0;
+// - free objects resting on the floor (bounds within 0.1 mm of it) can't move
+//   down into it.
+//
+// `found.contacts` are the contacts to solve; the floor contacts are found
+// here. Contacts that existed in `previous` (same pair, same normal) start
+// from last step's impulse. Contacts are solved in the order given (sorted
+// pairs) on every pass, so the result is deterministic. Each contact's
+// normalImpulse ends as its total. Positions are not changed.
+void solveContacts(std::span<Object> objects, ContactSet &found,
+                   const ContactSet &previous, float floorHeight,
+                   const SolverSettings &settings);
+
+} // namespace rubblesim

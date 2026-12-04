@@ -215,7 +215,7 @@ TEST_CASE("Everything in the drop test lands and rests on the floor") {
       continue;
     }
     CHECK(object.bounds.min.y == doctest::Approx(0.0F));
-    CHECK(object.velocity.y == 0.0F);
+    CHECK(object.velocity.y == doctest::Approx(0.0F)); // rounding: ~1e-9
     ++landed;
   }
   CHECK(landed == 5);

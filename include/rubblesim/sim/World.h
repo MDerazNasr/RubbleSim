@@ -1,9 +1,11 @@
 #pragma once
 
+#include "rubblesim/sim/Contact.h"
 #include "rubblesim/sim/FrameSnapshot.h"
 #include "rubblesim/sim/InputCommand.h"
 #include "rubblesim/sim/Object.h"
 #include "rubblesim/sim/Pusher.h"
+#include "rubblesim/sim/Solver.h"
 
 #include <glm/vec3.hpp>
 
@@ -20,6 +22,8 @@ struct WorldState {
   std::vector<Object> objects;
   InputCommand lastCommand;     // the command of the most recent step
   std::optional<Pusher> pusher; // empty until setPusher is called
+  // The contacts found and solved in the most recent step, in pair order.
+  ContactSet contacts;
 };
 
 // The physical constants of a world. The defaults are plain Earth gravity, no
@@ -34,6 +38,7 @@ struct PhysicsSettings {
   // The height of the ground plane. No free object's bounding box goes below
   // it.
   float floorHeight = 0.0F;
+  SolverSettings solver;
 };
 
 // The simulated world. It only changes in step(), by exactly one fixed
@@ -53,16 +58,23 @@ public:
   // command at up to maxSpeed metres per second.
   void setPusher(std::uint32_t objectId, float maxSpeed);
 
-  // Advances the world by one timestep: sets the pusher's velocity and heading
-  // from the command; for every awake free object adds gravity to its
-  // velocity and applies damping; moves every awake, non-static object by its
-  // (new) velocity; lifts free objects that went below the floor back onto it;
-  // then counts the tick.
+  // Advances the world by one timestep:
+  // 1. sets the pusher's velocity and heading from the command;
+  // 2. adds gravity and damping to every awake free object's velocity;
+  // 3. finds the contacts (pairs whose bounds overlap) and solves them,
+  //    changing velocities so nothing is still moving into anything;
+  // 4. moves every awake, non-static object by its new velocity and lifts
+  //    free objects that went below the floor back onto it (bouncing if they
+  //    hit it fast enough);
+  // 5. counts the tick.
   void step(const InputCommand &command);
 
   const std::vector<Object> &objects() const { return current.objects; }
   const std::optional<Pusher> &pusher() const { return current.pusher; }
   std::uint64_t tick() const { return current.tick; }
+  const std::vector<Contact> &contacts() const {
+    return current.contacts.contacts;
+  }
   float timestepSeconds() const { return timestep; }
   const PhysicsSettings &physics() const { return settings; }
 

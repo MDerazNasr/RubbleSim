@@ -20,6 +20,7 @@ add_executable(rubblesim_tests
     sim/test_pusher.cpp
     sim/test_random.cpp
     sim/test_scenario.cpp
+    sim/test_solver.cpp
     sim/test_transform.cpp
     sim/test_world.cpp
 )
