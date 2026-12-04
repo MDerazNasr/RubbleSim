@@ -70,7 +70,8 @@ public:
   //    moving into anything;
   // 5. moves every awake, non-static object by its new velocity and backs the
   //    pusher out of any wall it reached;
-  // 6. pushes apart objects that still overlap by more than a small slop;
+  // 6. pushes apart objects that still overlap by more than a small slop,
+  //    and slides boxes whose centre hangs beyond their support off the edge;
   // 7. lifts free objects that went below the floor back onto it (bouncing if
   //    they hit it fast enough);
   // 8. puts objects that have stayed nearly still long enough to sleep;

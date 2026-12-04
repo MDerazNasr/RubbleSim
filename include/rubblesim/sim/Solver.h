@@ -30,6 +30,9 @@ struct SolverSettings {
   // The floor's friction coefficient. Combined with an object's own like two
   // objects' are: sqrt(a x b).
   float floorFriction = 0.5F;
+  // How fast (m/s) a box whose centre hangs beyond its support is moved off
+  // the edge, standing in for tipping (see Support.h). 0 turns it off.
+  float tipSpeed = 0.5F;
 };
 
 // A free object resting on the floor plane, and the total upward impulse the

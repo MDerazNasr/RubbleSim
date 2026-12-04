@@ -1,6 +1,7 @@
 #include "rubblesim/sim/World.h"
 
 #include "rubblesim/sim/Broadphase.h"
+#include "rubblesim/sim/Support.h"
 
 #include <utility>
 
@@ -141,6 +142,10 @@ void World::step(const InputCommand &command) {
   // overlap that already exists: push those apart directly, a little each
   // step. Then the floor, last, so no correction leaves anything in it.
   correctPositions(current.objects, current.contacts.contacts, settings.solver);
+  // Objects can't rotate, so one balanced on an edge with its centre beyond the
+  // support is slid off instead of tipping.
+  nudgeUnsupported(current.objects, current.contacts.contacts,
+                   settings.floorHeight, settings.solver.tipSpeed, timestep);
   for (Object &object : current.objects) {
     if (isFree(object)) {
       resolveFloor(object, settings.floorHeight,
