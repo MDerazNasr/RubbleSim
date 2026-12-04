@@ -484,3 +484,20 @@ records the reasoning in a form you can say out loud.
   backend; and one `WorldState` means snapshots, replay, debug views and
   exports are written once for both engines.
 
+## D41. Orientation as a quaternion in the world state (P4.4)
+
+- **Chose:** `Transform::rotation` is a `glm::quat`; `Object` gains
+  `angularVelocity` (rad/s, world axes); scenario files keep angles in degrees,
+  converted once with `rotationFromEulerRadians` (X, then Y, then Z, matching
+  the old order); the pusher keeps its heading as a number in `Pusher`; the box
+  engine never writes rotation and zeroes angular velocity each step.
+- **Alternatives:** keep three angles (gimbal lock, conversions to and from
+  MuJoCo every step, slow to combine); a 3×3 rotation matrix (9 numbers,
+  drifts away from a pure rotation and is hard to repair); keep rotation only
+  inside the MuJoCo backend (snapshots, replay and drawing would miss it);
+  rely on GLM's implicit vec3-to-quaternion constructor (works, but hides the
+  angle order).
+- **Why:** MuJoCo stores quaternions, so the backend can copy them; the state
+  must hold everything that changes; and four floats keep `Object` plain data
+  with no padding. Cost: the physics output differs from before in the last
+  bit for objects that start turned (measured: at most 2.4e-7).

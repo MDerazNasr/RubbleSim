@@ -850,3 +850,26 @@ A scene asking for MuJoCo today gets a clear message instead of a crash:
 stand-in engine that records exactly what the world asks of it. Five planted
 bugs were all caught.
 
+## P4.4 Rotation in the world state
+
+Every object can now say which way it is facing and how fast it is spinning.
+Facing is stored as a quaternion (four numbers that describe any turn without
+the flaws of three angles), and spin as a speed about an axis. Our box engine
+still can't turn things, so it keeps both fixed; MuJoCo will be the first
+engine to change them (P4.6, P4.7).
+
+Nothing looks different, and that's the point: the turned crates, the
+laid-down pipe and the angled planks are exactly where they were.
+
+![The blocked doorway, with rotations now stored as quaternions](demos/P4.4-doorway-quaternions.png)
+
+A small example: a quarter turn about the vertical axis is the quaternion
+(0.707, 0, 0.707, 0), and turning a 2 m plank that way makes it lie along the
+other axis. A test checks exactly this from a scenario file.
+
+**Physics unchanged:** of 31,229 numbers recorded from 15 scripted runs, 624
+changed, by at most 0.00000024 (the last digit a float can hold), only for
+objects that start turned.
+
+**Tests:** 8 new (256 in all), all passing, no warnings. Five planted bugs
+were all caught.

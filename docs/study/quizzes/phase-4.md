@@ -230,3 +230,82 @@ You:
 
 You:
 
+## P4.4 Rotation in the world state
+
+**Q4.4a** Why store orientation as a quaternion instead of the three angles
+we had?
+
+> Angles are easy to write but awkward to work with: turns combine in a fixed
+> order, the same facing has several angle sets, and at 90° tilt two angles
+> turn about the same axis (gimbal lock). A unit quaternion has none of these
+> problems, combines turns by multiplication, and is what MuJoCo stores, so
+> the backend copies four numbers instead of converting.
+
+You:
+
+**Q4.4b** What does `angleAxis(z, Z) * angleAxis(y, Y) * angleAxis(x, X)`
+do, and why that order?
+
+> It builds one rotation that turns about X first, then Y, then Z: products
+> act right to left, like matrices. That's the order the old matrix code used,
+> so scenario files keep their meaning; a test compares all 16 matrix entries
+> with the old three-matrix result.
+
+You:
+
+**Q4.4c** What is angular velocity, and why is it a vector and not a
+quaternion?
+
+> How fast and about which axis an object spins: the vector points along the
+> axis (right-hand rule) and its length is the rate in rad/s. A rate isn't a
+> facing; it's what you integrate to change the facing:
+> q ← normalise(q + ½·(0, ω)·q·dt).
+
+You:
+
+**Q4.4d** What does the box engine do with rotation and spin, and why?
+
+> Rotation is never written, so it stays as the object started; angular
+> velocity is set to zero at the start of every step. The box engine can't
+> turn things, and a state that says "spinning" while nothing turns would be
+> lying to the renderer, snapshots and exports.
+
+You:
+
+**Q4.4e** *Interview:* How do you guarantee a struct has no padding bytes,
+and why would you care?
+
+> `static_assert(sizeof(Object) == sum of sizeof each member)` plus
+> `is_trivially_copyable`. Padding bytes hold whatever was in memory, so
+> hashing or comparing the struct as raw bytes would give different answers
+> for equal objects; replay and state hashes (Phase 6) depend on it.
+
+You:
+
+**Q4.4f** Why did the pusher's heading move into the `Pusher` struct?
+
+> It used to be the y angle of the blade's three angles. A quaternion has no
+> separate y angle to edit, so the heading is kept as its own number in the
+> world state and the blade's rotation is rebuilt from it each step
+> (`headingRotation`). `headingOf` reads it back from a pre-turned blade when
+> the pusher is set.
+
+You:
+
+**Q4.4g** *Interview:* The refactor changed 624 of 31,229 recorded numbers,
+by at most 2.4e-7. Is that a bug?
+
+> No: one quaternion-made matrix rounds differently from three rotation
+> matrices multiplied together, in the last bit of a float, and only for
+> objects that start turned. Determinism means the same build gives the same
+> bits; a code change can change bits, so replays are tied to the build that
+> recorded them. The important thing was measuring it and explaining it.
+
+You:
+
+**Q4.4h** GLM's `quat{0, 0, 0, 1}`: what turn is it?
+
+> GLM's constructor takes w first, so that's w = 0, z = 1: a half turn about
+> z, not "no turn". The identity is `{1, 0, 0, 0}`.
+
+You:

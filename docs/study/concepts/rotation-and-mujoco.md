@@ -41,7 +41,26 @@ to keep valid (rescale to length 1), and each step's spin is added as
 `q += ½ · (0, ω) · q · dt`, then normalised. RubbleSim's scenario files keep
 degrees for people; the world state stores the quaternion (P4.4).
 
-## 3. Inertia: shape decides how things turn
+### Quaternions in practice (P4.4)
+
+- **Combining turns.** `q2 * q1` means "turn by q1, then by q2": like
+  matrices, products act right to left. RubbleSim's angles from scenario files
+  become `qz * qy * qx`: X first, then Y, then Z, matching the old matrix
+  order exactly.
+- **Turning a vector.** `q * v` (GLM) turns the vector v; underneath it is
+  `q v q⁻¹`. RubbleSim uses it to find where the pusher's front points.
+- **To a matrix.** `glm::mat4_cast(q)` gives the 3×3 rotation inside a 4×4
+  matrix, which the model matrix uses: `T * R * S`.
+- **Two quaternions per turn.** q and −q describe the same turn (each number
+  negated). Compare turns by what they do to vectors, not by their four
+  numbers.
+- **Angular velocity is a vector,** not a quaternion: its direction is the
+  axis (right-hand rule: curl your right hand's fingers the way it turns,
+  your thumb points along the vector) and its length the rate in rad/s. An
+  object spinning at 2 rad/s about the vertical has angular velocity
+  (0, 2, 0).
+
+
 
 Inertia depends on **how the mass is spread**, not just how much. Mass far from
 the axis is harder to spin.

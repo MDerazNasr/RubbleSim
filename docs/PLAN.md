@@ -271,7 +271,7 @@ quaternions, inertia, model and data, mocap bodies.
 - [x] **P4.1 MuJoCo trial** — outside the repo: build MuJoCo, push a ball, a cube and a pipe with a mocap block; check rolling, stacking and repeatability on this Mac.
 - [x] **P4.2 Fetch MuJoCo** — pinned tag through CMake, linked into the core; no change in behaviour.
 - [x] **P4.3 Physics backend interface** — [core] `World` steps through a `PhysicsBackend`; Phase 3's solver becomes the box backend; scenarios choose `"physics"`.
-- [ ] **P4.4 Rotation in the world state** — [core] orientation as a quaternion and angular velocity in `Object`; the box backend keeps them fixed; snapshots stay plain data.
+- [x] **P4.4 Rotation in the world state** — [core] orientation as a quaternion and angular velocity in `Object`; the box backend keeps them fixed; snapshots stay plain data.
 - [ ] **P4.5 Shapes and materials** — sphere, capsule and cylinder in scenarios; density, friction, rolling friction and bounciness per object.
 - [ ] **P4.6 Build the MuJoCo model** — [core] scenario to `mjSpec`: floor, walls, free bodies, the pusher as a mocap body.
 - [ ] **P4.7 Step and sync** — [core] commands move the mocap pusher; MuJoCo steps at our timestep; poses and velocities copied back into objects.
