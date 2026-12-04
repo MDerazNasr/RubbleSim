@@ -9,7 +9,8 @@ Lessons: [P3.1](../lessons/P3.1-aabb-type.md) ·
 [P3.4](../lessons/P3.4-contact-generation.md) ·
 [P3.5](../lessons/P3.5-impulse-solver.md) ·
 [P3.6](../lessons/P3.6-position-correction.md) ·
-[P3.7](../lessons/P3.7-friction.md) · Concept notes:
+[P3.7](../lessons/P3.7-friction.md) ·
+[P3.8](../lessons/P3.8-pusher-contacts.md) · Concept notes:
 [collision-detection.md](../concepts/collision-detection.md),
 [integration.md](../concepts/integration.md),
 [collision-response.md](../concepts/collision-response.md)
@@ -416,6 +417,48 @@ You:
 
 > Friction needs the normal impulse for its limit, and the normal constraint
 > (don't sink in) matters more, so it gets the last word in each pass.
+
+You:
+
+## P3.8 Pusher contacts
+
+**Q3.8a** *Interview:* What is a kinematic body, and what happens when two
+immovable bodies meet in an impulse solver?
+
+> A body moved by commands, acting as infinite mass (inverse mass 0): contacts
+> don't change it. Two of them meeting give 1/m_a + 1/m_b = 0, so there's no
+> impulse to compute; the pair is skipped and game logic must decide.
+
+You:
+
+**Q3.8b** How does the pusher slide along a wall instead of stopping dead?
+
+> Only the velocity component into the wall is removed: v −= n(v·n) when
+> v·n > 0. The component along the wall remains.
+
+You:
+
+**Q3.8c** How does the pusher know a crate in front is pinned against a wall?
+
+> Breadth-first search over the contact graph from the crate, following only
+> contacts in the push direction; reaching a static object means blocked. Each
+> object is visited once, so a row of crates against a wall works too.
+
+You:
+
+**Q3.8d** Why both limit the pusher's velocity and back it out of walls?
+
+> It only detects a wall once it overlaps it, so it can end a step up to one
+> step's travel inside. Limiting velocity stops it going further; backing out
+> removes the overlap that already happened.
+
+You:
+
+**Q3.8e** Why block instead of modelling a motor force limit?
+
+> A force limit needs the solver's impulses first and then a re-solve, and a
+> tuned limit. Blocking gives the same visible behaviour in RubbleSim's scenes,
+> deterministically and cheaply; a force limit can come later if needed.
 
 You:
 

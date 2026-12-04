@@ -326,3 +326,17 @@ records the reasoning in a form you can say out loud.
   (stopping distance, slope angle). The circle treats all directions alike.
   One μ keeps scenario files simple.
 
+## D31. The pusher is blocked by walls and pinned objects (P3.8)
+
+- **Chose:** before solving, remove the part of the pusher's velocity that
+  drives into a static object it touches, or into an object whose chain of
+  contacts in that direction ends at a static one (breadth-first search);
+  after moving, back it straight out of any static object.
+- **Alternatives:** let it pass through walls (the old behaviour); a motor
+  force limit, stalling when the solver's impulses exceed it (needs a
+  re-solve and tuning); treat the pusher as a very heavy dynamic body
+  (it could then be pushed back, and stacks would squash under it).
+- **Why:** robots don't drive through walls, and squeezing crates through
+  walls breaks every later metric. Blocking is deterministic, cheap and keeps
+  the pusher purely command-driven elsewhere.
+

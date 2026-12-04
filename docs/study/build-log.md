@@ -572,3 +572,31 @@ them (friction not carried over between ticks) slipped past the first tests,
 so I measured its effect (a stack on a slope creeping 3 cm in 10 s) and added a
 test that catches it.
 
+## P3.8 Pusher contacts
+
+The pusher no longer drives through walls. It stops when it reaches one, and
+it also stops when something it's pushing gets trapped against a wall (or a
+row of things ends at a wall), so nothing is squeezed through anything. Driven
+at an angle into a wall, it slides along it instead of stopping dead. Anything
+that can move is still shoved at full speed, however heavy.
+
+**Demo:** a new test scene. The pusher shoves a crate, sweeps a heavy drum
+sideways, then pins the drum against the far wall and stops there.
+
+![Clip: the pusher pins a drum against the far wall and stops](demos/P3.8-pusher.gif)
+
+The same run in numbers: the pusher's speed drops to zero once the drum
+touches the wall.
+
+```text
+time    pusher z   pusher speed   drum z (far wall at -1.5)
+1.25 s   -0.20        2.0 sideways  -1.00
+1.50 s   -0.70        2.0 forward   -1.07
+1.75 s   -0.85        0             -1.22   drum against the wall: stopped
+2.00 s   -0.85        0             -1.22   still trying to drive forward
+```
+
+**Tests:** 8 new tests (188 in all), all passing. Four planted bugs, all
+caught: no blocking, no backing out of walls, ignoring rows of crates, and a
+full stop instead of sliding along walls.
+
