@@ -236,8 +236,7 @@ PhysicsEngine readEngine(const json &node) {
     return PhysicsEngine::Box;
   }
   if (name == "mujoco") {
-    // Listed so the error says what's coming; P4.7 builds the engine.
-    fail("/physics", "the \"mujoco\" engine isn't available yet (P4.7)");
+    return PhysicsEngine::Mujoco;
   }
   fail("/physics", "expected \"box\" or \"mujoco\", got \"" + name + "\"");
 }

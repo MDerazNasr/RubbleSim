@@ -1,6 +1,7 @@
 // P4.3: the World steps through a PhysicsBackend. The box engine behaves as
 // before, copies are independent, and scenarios choose the engine.
 #include "rubblesim/physics/BoxBackend.h"
+#include "rubblesim/physics/MujocoBackend.h"
 #include "rubblesim/physics/PhysicsBackend.h"
 #include "rubblesim/sim/Scenario.h"
 #include "rubblesim/sim/SceneBuilder.h"
@@ -183,8 +184,7 @@ TEST_CASE("Copying a world clones the engine instead of sharing it") {
   CHECK(calls->steps == 1);
 }
 
-TEST_CASE("The engine factory makes the box engine and refuses MuJoCo for "
-          "now") {
+TEST_CASE("The engine factory makes either engine") {
   PhysicsSettings settings;
   settings.cellSize = 0.5F;
   const std::unique_ptr<PhysicsBackend> box =
@@ -194,9 +194,12 @@ TEST_CASE("The engine factory makes the box engine and refuses MuJoCo for "
   CHECK(dynamic_cast<rubblesim::BoxBackend *>(box.get()) != nullptr);
 
   settings.engine = PhysicsEngine::Mujoco;
-  CHECK_THROWS_AS(rubblesim::makePhysicsBackend(settings, 1.0F / 120.0F),
-                  std::invalid_argument);
-  CHECK_THROWS_AS(World(1.0F / 120.0F, settings), std::invalid_argument);
+  const std::unique_ptr<PhysicsBackend> mujoco =
+      rubblesim::makePhysicsBackend(settings, 1.0F / 120.0F);
+  REQUIRE(mujoco != nullptr);
+  CHECK(mujoco->engine() == PhysicsEngine::Mujoco);
+  CHECK(dynamic_cast<rubblesim::MujocoBackend *>(mujoco.get()) != nullptr);
+  CHECK(World(1.0F / 120.0F, settings).engine() == PhysicsEngine::Mujoco);
 }
 
 TEST_CASE("Scenarios choose the engine with \"physics\"") {
@@ -207,9 +210,10 @@ TEST_CASE("Scenarios choose the engine with \"physics\"") {
   CHECK(chosen.engine == PhysicsEngine::Box);
   CHECK(rubblesim::buildScene(chosen).world.engine() == PhysicsEngine::Box);
 
-  CHECK(scenarioError(R"({"name": "A", "physics": "mujoco"})") ==
-        "test.json: /physics: the \"mujoco\" engine isn't available yet "
-        "(P4.7)");
+  const rubblesim::Scenario mujoco = rubblesim::parseScenario(
+      R"({"name": "A", "physics": "mujoco"})", "t.json");
+  CHECK(mujoco.engine == PhysicsEngine::Mujoco);
+  CHECK(rubblesim::buildScene(mujoco).world.engine() == PhysicsEngine::Mujoco);
   CHECK(scenarioError(R"({"name": "A", "physics": "bullet"})") ==
         "test.json: /physics: expected \"box\" or \"mujoco\", got \"bullet\"");
   CHECK(scenarioError(R"({"name": "A", "physics": 3})").find("/physics") !=

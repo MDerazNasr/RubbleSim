@@ -1,12 +1,12 @@
-// Shapes test (P4.5): one of every shape, with everyday materials. In the box
-// engine everything slides as its bounding box; with MuJoCo (from P4.7) the
-// ball and the pipe roll, the crates stack and the ball on the crate rolls off
-// when the crate is pushed. Units: metres, kilograms, seconds; densities in kg
+// Shapes test (P4.5): one of every shape, with everyday materials, run by
+// MuJoCo: the ball and the pipe roll, the crates stack and the ball on the
+// crate rolls off when the crate is pushed. With "physics": "box" everything
+// slides as its bounding box instead. Units: metres, kilograms, seconds; densities in kg
 // per cubic metre; rolling friction in metres.
 {
   "name": "Shapes test",
   "seed": 1,
-  "physics": "box",
+  "physics": "mujoco",
   "arena": { "width": 8, "depth": 8, "wall_height": 0.6, "wall_thickness": 0.2 },
 
   "pusher": { "position": [0, 3], "width": 1.4, "height": 0.5,

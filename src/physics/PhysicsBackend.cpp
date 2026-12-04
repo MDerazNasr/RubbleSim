@@ -1,6 +1,7 @@
 #include "rubblesim/physics/PhysicsBackend.h"
 
 #include "rubblesim/physics/BoxBackend.h"
+#include "rubblesim/physics/MujocoBackend.h"
 
 #include <stdexcept>
 
@@ -22,9 +23,9 @@ makePhysicsBackend(const PhysicsSettings &settings, float timestepSeconds) {
   case PhysicsEngine::Box:
     return std::make_unique<BoxBackend>(settings, timestepSeconds);
   case PhysicsEngine::Mujoco:
-    break;
+    return std::make_unique<MujocoBackend>(settings, timestepSeconds);
   }
-  throw std::invalid_argument("the MuJoCo engine isn't built yet (P4.7)");
+  throw std::invalid_argument("unknown physics engine");
 }
 
 } // namespace rubblesim

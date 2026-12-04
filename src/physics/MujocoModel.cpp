@@ -71,6 +71,19 @@ void copyTo(double *destination, const std::array<double, N> &source) {
   std::copy(source.begin(), source.end(), destination);
 }
 
+// Which pairs of geoms can touch: two touch if either's "type" bits overlap
+// the other's "affinity" bits. Everything is in both groups except the
+// ground (group 1 only) and the pusher's blade (group 2 only), so the blade
+// slides over the ground without rubbing on it but hits everything else.
+constexpr int kGroundGroup = 1;
+constexpr int kBladeGroup = 2;
+constexpr int kEveryGroup = kGroundGroup | kBladeGroup;
+
+void setGroup(mjsGeom &geom, int group) {
+  geom.contype = group;
+  geom.conaffinity = group;
+}
+
 // The shape and material of one object, as a MuJoCo geom.
 void describeGeom(mjsGeom &geom, const Object &object) {
   geom.type = geomType(object.shape);
@@ -81,9 +94,75 @@ void describeGeom(mjsGeom &geom, const Object &object) {
   geom.friction[2] = object.rollingFriction;
   // Sliding, twisting and rolling friction all act (MuJoCo's condim 6).
   geom.condim = 6;
+  setGroup(geom, kEveryGroup);
   // Bounciness (restitution) is not passed on: MuJoCo's contacts keep their
   // default, critically damped spring (no bounce). Bouncy springs need
   // smaller steps than ours to stay stable (measured in the P4.6 lesson).
+}
+
+// The pusher: a body at its height (sliding joints give its x and y, the
+// hinge its heading, all as absolute values in MuJoCo's axes), with a motor
+// on each joint. Motors make it behave like a robot: it reaches the
+// commanded speed quickly, but a wall or a pinned crate stalls it instead of
+// being driven through. It never sleeps, so commands always reach it.
+void addDrivenBody(mjSpec &spec, mjsBody &world, const Object &object) {
+  const std::string name = nameOf(object);
+  mjsBody *body = mjs_addBody(&world, nullptr);
+  mjs_setName(body->element, name.c_str());
+  copyTo(body->pos,
+         toMujoco(glm::vec3(0.0F, object.transform.position.y, 0.0F)));
+  body->sleep = mjSLEEP_NEVER;
+
+  struct JointSpec {
+    const char *suffix;
+    mjtJoint type;
+    std::array<double, 3> axis;
+  };
+  const std::array<JointSpec, 3> joints{
+      {{"_slide_x", mjJNT_SLIDE, {1.0, 0.0, 0.0}},
+       {"_slide_y", mjJNT_SLIDE, {0.0, 1.0, 0.0}},
+       {"_turn", mjJNT_HINGE, {0.0, 0.0, 1.0}}}};
+  for (const JointSpec &joint : joints) {
+    mjsJoint *added = mjs_addJoint(body, nullptr);
+    mjs_setName(added->element, (name + joint.suffix).c_str());
+    added->type = joint.type;
+    copyTo(added->axis, joint.axis);
+  }
+
+  mjsGeom *geom = mjs_addGeom(body, nullptr);
+  describeGeom(*geom, object);
+  geom->mass = kPusherMassKg;
+  setGroup(*geom, kBladeGroup);
+
+  // Sliding motors: force = gain x (commanded - actual speed), at most
+  // mass x max acceleration. Gain = mass / response time.
+  const double force = kPusherMassKg * kPusherMaxAcceleration;
+  for (int axis = 0; axis < 2; ++axis) {
+    mjsActuator *motor = mjs_addActuator(&spec, nullptr);
+    mjs_setName(motor->element, (name + joints[axis].suffix).c_str());
+    motor->trntype = mjTRN_JOINT;
+    mjs_setString(motor->target, (name + joints[axis].suffix).c_str());
+    mjs_setToVelocity(motor, kPusherMassKg / kPusherResponseSeconds);
+    motor->forcelimited = mjLIMITED_TRUE;
+    motor->forcerange[0] = -force;
+    motor->forcerange[1] = force;
+  }
+  // Turning motor: a spring to the commanded heading, critically damped (no
+  // overshoot), stiffness inertia x rate^2. The inertia about the vertical of
+  // a box w by t: mass (w^2 + t^2) / 12.
+  const glm::vec3 size = object.transform.scale;
+  const double inertia =
+      kPusherMassKg * (size.x * size.x + size.z * size.z) / 12.0;
+  mjsActuator *turn = mjs_addActuator(&spec, nullptr);
+  mjs_setName(turn->element, (name + joints[2].suffix).c_str());
+  turn->trntype = mjTRN_JOINT;
+  mjs_setString(turn->target, (name + joints[2].suffix).c_str());
+  double criticallyDamped[1] = {1.0};
+  mjs_setToPosition(turn, inertia * kPusherTurnRate * kPusherTurnRate, nullptr,
+                    criticallyDamped, nullptr, 0.0);
+  turn->forcelimited = mjLIMITED_TRUE;
+  turn->forcerange[0] = -inertia * kPusherMaxTurnAcceleration;
+  turn->forcerange[1] = inertia * kPusherMaxTurnAcceleration;
 }
 
 } // namespace
@@ -94,11 +173,15 @@ MujocoModel buildMujocoModel(const WorldState &state,
   MujocoModel result;
   result.spec.reset(mj_makeSpec());
   mjSpec &spec = *result.spec;
-  spec.option.timestep = timestepSeconds;
+  spec.option.timestep = timestepSeconds / kMujocoSubsteps;
   copyTo(spec.option.gravity, toMujoco(settings.gravity));
   // Bodies that stay slow are left out of the solve until something touches
   // them, like the box engine's sleeping (P3.9).
   spec.option.enableflags |= mjENBL_SLEEP;
+  // MuJoCo's recommended integrator: it treats velocity-dependent forces
+  // (the pusher's motors, damping) implicitly. With the default (Euler), a
+  // thin heavy pipe caught by the 500 kg blade blew up in 2 of 20 drives.
+  spec.option.integrator = mjINT_IMPLICITFAST;
 
   mjsBody *world = mjs_findBody(&spec, "world");
   // The ground: an endless plane (MuJoCo's size 0 means endless) at the floor
@@ -106,6 +189,7 @@ MujocoModel buildMujocoModel(const WorldState &state,
   mjsGeom *ground = mjs_addGeom(world, nullptr);
   mjs_setName(ground->element, "ground");
   ground->type = mjGEOM_PLANE;
+  setGroup(*ground, kGroundGroup);
   copyTo(ground->size, std::array<double, 3>{0.0, 0.0, 1.0});
   copyTo(ground->pos, toMujoco(glm::vec3(0.0F, settings.floorHeight, 0.0F)));
 
@@ -120,24 +204,22 @@ MujocoModel buildMujocoModel(const WorldState &state,
       copyTo(geom->quat, toMujoco(object.transform.rotation));
       continue;
     }
+    if (object.isKinematic) {
+      addDrivenBody(spec, *world, object);
+      continue;
+    }
     mjsBody *body = mjs_addBody(world, nullptr);
     mjs_setName(body->element, name.c_str());
     copyTo(body->pos, toMujoco(object.transform.position));
     copyTo(body->quat, toMujoco(object.transform.rotation));
+    mjs_addFreeJoint(body);
     mjsGeom *geom = mjs_addGeom(body, nullptr);
     describeGeom(*geom, object);
-    if (object.isKinematic) {
-      // Moved by setting its position each step (P4.7); its mass doesn't
-      // matter, as nothing can push it.
-      body->mocap = 1;
-    } else {
-      mjs_addFreeJoint(body);
-      geom->mass = object.mass;
-      // Against the ground, walls and pusher, a free object's own material
-      // decides (higher priority wins outright). Between two free objects
-      // MuJoCo combines them: the larger friction, the average spring.
-      geom->priority = 1;
-    }
+    geom->mass = object.mass;
+    // Against the ground, walls and pusher, a free object's own material
+    // decides (higher priority wins outright). Between two free objects
+    // MuJoCo combines them: the larger friction, the average spring.
+    geom->priority = 1;
   }
 
   result.model.reset(mj_compile(&spec, nullptr));
@@ -150,11 +232,18 @@ MujocoModel buildMujocoModel(const WorldState &state,
     if (object.isStatic) {
       continue;
     }
+    const mjModel &model = *result.model;
     MujocoBinding binding;
     binding.objectId = object.id;
-    binding.bodyId =
-        mj_name2id(result.model.get(), mjOBJ_BODY, nameOf(object).c_str());
-    binding.mocapId = result.model->body_mocapid[binding.bodyId];
+    binding.bodyId = mj_name2id(&model, mjOBJ_BODY, nameOf(object).c_str());
+    const int firstJoint = model.body_jntadr[binding.bodyId];
+    binding.driven = object.isKinematic;
+    binding.qposAddress = model.jnt_qposadr[firstJoint];
+    binding.dofAddress = model.jnt_dofadr[firstJoint];
+    if (binding.driven) {
+      binding.actuatorAddress = mj_name2id(
+          &model, mjOBJ_ACTUATOR, (nameOf(object) + "_slide_x").c_str());
+    }
     result.bodies.push_back(binding);
   }
   return result;

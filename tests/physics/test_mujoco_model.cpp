@@ -117,14 +117,18 @@ TEST_CASE("The shapes scene compiles into the right bodies") {
   CHECK(loose == 7);
   // The world body, one per free object, and the pusher.
   CHECK(model.nbody == 1 + loose + 1);
-  CHECK(model.njnt == loose);   // one free joint each
-  CHECK(model.nv == 6 * loose); // six ways to move each
-  CHECK(model.nmocap == 1);
+  // One free joint each, and the pusher's two sliding joints and hinge.
+  CHECK(model.njnt == loose + 3);
+  CHECK(model.nv == 6 * loose + 3); // six ways to move each, three for it
+  CHECK(model.nu == 3);             // its three motors
+  CHECK(model.nmocap == 0);
   // The ground, the statics, and one shape per body.
   CHECK(model.ngeom == 1 + statics + loose + 1);
   CHECK(mujoco.bodies.size() == static_cast<std::size_t>(loose + 1));
 
-  CHECK(model.opt.timestep == doctest::Approx(kStep));
+  CHECK(model.opt.timestep ==
+        doctest::Approx(kStep / rubblesim::kMujocoSubsteps));
+  CHECK(model.opt.integrator == mjINT_IMPLICITFAST);
   checkNear(model.opt.gravity, {0.0, 0.0, -9.81});
   CHECK((model.opt.enableflags & mjENBL_SLEEP) != 0);
 }
@@ -153,19 +157,49 @@ TEST_CASE("Every free object keeps its place, shape, mass and material") {
   }
 }
 
-TEST_CASE("The pusher is a mocap body; walls are fixed to the world") {
+TEST_CASE("The pusher is driven by motors; walls are fixed to the world") {
   const rubblesim::Scene scene = shapesScene();
   const MujocoModel mujoco = build(scene.world);
+  const mjModel &model = *mujoco.model;
   const std::uint32_t pusherId = scene.world.pusher()->objectId;
-  int mocaps = 0;
+  int driven = 0;
   for (const rubblesim::MujocoBinding &binding : mujoco.bodies) {
-    if (binding.mocapId >= 0) {
-      ++mocaps;
+    if (binding.driven) {
+      ++driven;
       CHECK(binding.objectId == pusherId);
-      CHECK(mujoco.model->body_mocapid[binding.bodyId] == binding.mocapId);
+      CHECK(model.body_jntnum[binding.bodyId] == 3);
+      CHECK(model.jnt_type[model.body_jntadr[binding.bodyId]] == mjJNT_SLIDE);
+      CHECK(model.jnt_type[model.body_jntadr[binding.bodyId] + 2] ==
+            mjJNT_HINGE);
+      // Its first motor moves its first joint.
+      CHECK(model.actuator_trnid[2 * binding.actuatorAddress] ==
+            model.body_jntadr[binding.bodyId]);
+      CHECK(model.body_mass[binding.bodyId] ==
+            doctest::Approx(rubblesim::kPusherMassKg));
+    } else {
+      CHECK(model.body_jntnum[binding.bodyId] == 1);
+      CHECK(model.jnt_type[model.body_jntadr[binding.bodyId]] == mjJNT_FREE);
     }
   }
-  CHECK(mocaps == 1);
+  CHECK(driven == 1);
+
+  // The blade stands on the ground but never touches it: no contact to slow
+  // it, and none to report.
+  rubblesim::MujocoDataPtr data(mj_makeData(&model));
+  mj_forward(&model, data.get());
+  const int ground = mj_name2id(&model, mjOBJ_GEOM, "ground");
+  const std::string bladeName = "object" + std::to_string(pusherId);
+  const int blade =
+      model.body_geomadr[mj_name2id(&model, mjOBJ_BODY, bladeName.c_str())];
+  REQUIRE(model.geom_bodyid[blade] != 0);
+  for (int i = 0; i < data->ncon; ++i) {
+    const mjContact &contact = data->contact[i];
+    CHECK_FALSE(((contact.geom[0] == blade && contact.geom[1] == ground) ||
+                 (contact.geom[0] == ground && contact.geom[1] == blade)));
+  }
+  // Without the groups it would: the check above can fail.
+  CHECK((model.geom_contype[blade] & model.geom_conaffinity[ground]) == 0);
+  CHECK((model.geom_contype[ground] & model.geom_conaffinity[blade]) == 0);
   // A wall is a geom of the world body (body 0), not a body of its own.
   const int wall = mj_name2id(mujoco.model.get(), mjOBJ_GEOM, "object1");
   REQUIRE(wall >= 0);
@@ -213,7 +247,8 @@ TEST_CASE("A dropped ball barely bounces, even a bouncy one") {
     rubblesim::MujocoDataPtr data(mj_makeData(mujoco.model.get()));
     double fastestDown = 0.0;
     double fastestUp = 0.0;
-    for (int tick = 0; tick < 240; ++tick) {
+    // 2 s of MuJoCo's own steps.
+    for (int step = 0; step < 240 * rubblesim::kMujocoSubsteps; ++step) {
       mj_step(mujoco.model.get(), data.get());
       const double up = data->qvel[2]; // free joint: linear velocity first
       if (fastestUp == 0.0 && up < 0.0) {
@@ -244,7 +279,8 @@ TEST_CASE("Against the ground, the object's own friction decides") {
     const MujocoModel mujoco = build(world);
     rubblesim::MujocoDataPtr data(mj_makeData(mujoco.model.get()));
     data->qvel[0] = 1.0; // sliding along x at 1 m/s
-    for (int tick = 0; tick < 60; ++tick) {
+    // Half a second of MuJoCo's own steps.
+    for (int step = 0; step < 60 * rubblesim::kMujocoSubsteps; ++step) {
       mj_step(mujoco.model.get(), data.get());
     }
     CAPTURE(friction);
