@@ -46,6 +46,12 @@ endif()
 # makes its CMake target available to our project.
 include(FetchContent)
 
+# Every dependency is built as a static library unless its own CMake insists
+# otherwise (MuJoCo does: libmujoco is always shared). GLFW's own default is
+# already OFF, but MuJoCo's default is ON, and whichever is added first would
+# set it for everyone; saying it here keeps that independent of their order.
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "Build dependencies as static libraries" FORCE)
+
 # GLAD's generator is a Python module. Prefer the Python interpreter available
 # from the command line so its installed modules are used during the build.
 find_program(RUBBLESIM_PYTHON_EXECUTABLE NAMES python3 REQUIRED)
@@ -162,6 +168,27 @@ target_include_directories(imgui SYSTEM
 )
 target_link_libraries(imgui PUBLIC glfw)
 
+# MuJoCo: the second physics engine (Phase 4, decision D38), for objects that
+# roll, tip and stack by shape. Its release archive is pinned by hash like GLM's.
+# SYSTEM: warnings inside MuJoCo's headers are not ours to fix. Only the core
+# library is needed: no examples, viewer, tests or Python helpers.
+FetchContent_Declare(
+    mujoco
+    URL https://github.com/google-deepmind/mujoco/archive/refs/tags/4.1.0.tar.gz
+    URL_HASH SHA256=9d99e3066fa5901b6cdaf98efd768779b1f6fff18d2f4765ee30f8e2f374b59e
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    SYSTEM
+)
+set(MUJOCO_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(MUJOCO_BUILD_SIMULATE OFF CACHE BOOL "" FORCE)
+set(MUJOCO_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(MUJOCO_TEST_PYTHON_UTIL OFF CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(mujoco)
+# MuJoCo always builds as a shared library (libmujoco.dylib). We never step
+# through its code in a debugger, so optimise it even in our Debug builds:
+# unoptimised physics would make Debug tests and the app needlessly slow.
+target_compile_options(mujoco PRIVATE $<$<CONFIG:Debug>:-O2>)
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -193,6 +220,7 @@ add_library(rubblesim_core STATIC
     src/sim/Support.cpp
     src/sim/Transform.cpp
     src/sim/World.cpp
+    src/physics/MujocoInfo.cpp
 )
 
 # PUBLIC: rubblesim_core needs these to build, and so does anything that links to
@@ -208,6 +236,8 @@ target_link_libraries(rubblesim_core
     # PRIVATE: only Scenario.cpp uses it; no core header includes it.
     PRIVATE
         nlohmann_json::nlohmann_json
+        # PRIVATE as well: MuJoCo stays behind our own headers (decision D38).
+        mujoco::mujoco
 )
 
 # Pass the version from project() into the code as a string literal.

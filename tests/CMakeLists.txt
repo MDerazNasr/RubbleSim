@@ -5,6 +5,7 @@ add_executable(rubblesim_tests
     test_command_line.cpp
     rendering/test_camera.cpp
     rendering/test_orbit_camera.cpp
+    physics/test_mujoco_link.cpp
     rendering/test_primitive_factory.cpp
     sim/test_aabb.cpp
     sim/test_broadphase.cpp
@@ -38,6 +39,8 @@ target_link_libraries(rubblesim_tests
     PRIVATE
         rubblesim_core
         doctest::doctest
+        # The link test calls MuJoCo directly to check the library works.
+        mujoco::mujoco
 )
 
 # Where the tests find the example scenario files.
