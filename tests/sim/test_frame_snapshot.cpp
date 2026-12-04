@@ -18,6 +18,7 @@ TEST_CASE("A frame shows the tick, simulated time and objects") {
   World world;
   Object box;
   box.velocity = {1.0F, 0.0F, 0.0F};
+  box.friction = 0.0F; // slides on the floor without slowing
   world.addObject(box);
   for (int i = 0; i < 60; ++i) {
     world.step({});

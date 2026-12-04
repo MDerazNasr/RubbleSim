@@ -197,9 +197,9 @@ TEST_CASE("The pusher drives a crate ahead of it") {
   CHECK(pushed.transform.position.z < -1.0F);                // moved well along
   CHECK(pushed.bounds.max.z <= pusher.bounds.min.z + 0.05F); // still in front
   CHECK(pushed.transform.position.y == doctest::Approx(0.5F)); // on the floor
-  // Hit at 2 m/s (above the bounce threshold) with restitution 0.1, it springs
-  // ahead a little faster than the pusher and slides on (no friction yet).
-  CHECK(pushed.velocity.z == doctest::Approx(-2.2F));
+  // Hit at 2 m/s it springs ahead at 2.2 m/s (restitution 0.1), then floor
+  // friction (P3.7) slows it until the pusher catches up and drives it along.
+  CHECK(pushed.velocity.z == doctest::Approx(-2.0F));
 }
 
 TEST_CASE("Contacts are solved and recorded in sorted pair order") {

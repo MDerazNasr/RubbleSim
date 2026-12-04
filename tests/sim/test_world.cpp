@@ -13,6 +13,8 @@ namespace {
 Object movingBox(const glm::vec3 &velocity) {
   Object object;
   object.velocity = velocity;
+  // It rests on the floor; frictionless, so these tests see pure motion.
+  object.friction = 0.0F;
   return object;
 }
 

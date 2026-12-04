@@ -11,6 +11,7 @@ add_executable(rubblesim_tests
     sim/test_contact.cpp
     sim/test_fixed_step_clock.cpp
     sim/test_frame_snapshot.cpp
+    sim/test_friction.cpp
     sim/test_generator.cpp
     sim/test_input_source.cpp
     sim/test_object.cpp

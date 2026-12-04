@@ -3,6 +3,7 @@
 #include <glm/geometric.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <optional>
 
 namespace rubblesim {
@@ -40,10 +41,12 @@ void copyPreviousImpulses(std::span<Contact> contacts,
       ++p;
     }
     contact.normalImpulse = 0.0F;
+    contact.frictionImpulse = glm::vec3(0.0F);
     if (p < previous.size() && previous[p].first == contact.first &&
         previous[p].second == contact.second &&
         previous[p].normal == contact.normal) {
       contact.normalImpulse = previous[p].normalImpulse;
+      contact.frictionImpulse = previous[p].frictionImpulse;
     }
   }
 }
@@ -55,9 +58,13 @@ void copyPreviousImpulses(std::span<FloorContact> floor,
     while (p < previous.size() && previous[p].id < support.id) {
       ++p;
     }
-    support.impulse = p < previous.size() && previous[p].id == support.id
-                          ? previous[p].impulse
-                          : 0.0F;
+    if (p < previous.size() && previous[p].id == support.id) {
+      support.impulse = previous[p].impulse;
+      support.frictionImpulse = previous[p].frictionImpulse;
+    } else {
+      support.impulse = 0.0F;
+      support.frictionImpulse = glm::vec3(0.0F);
+    }
   }
 }
 
@@ -68,6 +75,30 @@ void copyPreviousImpulses(std::span<FloorContact> floor,
 float accumulate(float oldTotal, float wanted) {
   return std::max(oldTotal + wanted, 0.0F);
 }
+
+// The new total friction impulse: the one that would stop all sliding, cut
+// down to at most `limit` (friction x normal impulse) long. Like the normal
+// impulse, the running total is clamped, not each pass's part.
+glm::vec3 accumulateFriction(const glm::vec3 &oldTotal,
+                             const glm::vec3 &sliding, float inverseSum,
+                             float limit) {
+  glm::vec3 total = oldTotal - sliding / inverseSum;
+  const float length = glm::length(total);
+  if (length > limit) {
+    total *= limit / length;
+  }
+  return total;
+}
+
+// The part of a relative velocity that slides across a surface with this
+// normal (the rest moves along the normal).
+glm::vec3 slidingPart(const glm::vec3 &relative, const glm::vec3 &normal) {
+  return relative - normal * glm::dot(relative, normal);
+}
+
+// Friction coefficient of two surfaces together (Box2D's rule): either one
+// being frictionless makes the pair frictionless.
+float mixFriction(float a, float b) { return std::sqrt(a * b); }
 
 } // namespace
 
@@ -91,7 +122,7 @@ void solveContacts(std::span<Object> objects, ContactSet &found,
   for (const Object &object : objects) {
     if (responseInverseMass(object) > 0.0F &&
         object.bounds.min.y <= floorHeight + kFloorTouch) {
-      found.floor.push_back({object.id, 0.0F});
+      found.floor.push_back({object.id, 0.0F, glm::vec3(0.0F)});
     }
   }
 
@@ -104,27 +135,42 @@ void solveContacts(std::span<Object> objects, ContactSet &found,
   } else {
     for (Contact &contact : contacts) {
       contact.normalImpulse = 0.0F;
+      contact.frictionImpulse = glm::vec3(0.0F);
     }
   }
   for (const FloorContact &support : found.floor) {
     Object &object = objects[support.id];
-    object.velocity.y += support.impulse * responseInverseMass(object);
+    object.velocity +=
+        (glm::vec3(0.0F, support.impulse, 0.0F) + support.frictionImpulse) *
+        responseInverseMass(object);
   }
   for (const Contact &contact : contacts) {
     Object &a = objects[contact.first];
     Object &b = objects[contact.second];
-    a.velocity -=
-        contact.normal * (contact.normalImpulse * responseInverseMass(a));
-    b.velocity +=
-        contact.normal * (contact.normalImpulse * responseInverseMass(b));
+    const glm::vec3 impulse =
+        contact.normal * contact.normalImpulse + contact.frictionImpulse;
+    a.velocity -= impulse * responseInverseMass(a);
+    b.velocity += impulse * responseInverseMass(b);
   }
 
   for (int pass = 0; pass < settings.iterations; ++pass) {
     // The floor: stop downward motion of the objects lying on it. The floor
     // is immovable, so the object takes the whole impulse.
+    // Friction first in each pass, using the normal impulse so far: the
+    // normal step then has the last word, so nothing ends up sinking.
     for (FloorContact &support : found.floor) {
       Object &object = objects[support.id];
       const float inverse = responseInverseMass(object);
+
+      const glm::vec3 up{0.0F, 1.0F, 0.0F};
+      const float limit = mixFriction(object.friction, settings.floorFriction) *
+                          support.impulse;
+      const glm::vec3 friction =
+          accumulateFriction(support.frictionImpulse,
+                             slidingPart(object.velocity, up), inverse, limit);
+      object.velocity += (friction - support.frictionImpulse) * inverse;
+      support.frictionImpulse = friction;
+
       const float total =
           accumulate(support.impulse, -object.velocity.y / inverse);
       object.velocity.y += (total - support.impulse) * inverse;
@@ -141,6 +187,19 @@ void solveContacts(std::span<Object> objects, ContactSet &found,
       if (inverseSum == 0.0F) {
         continue; // neither can move
       }
+
+      // Friction: resist b sliding across a, up to friction x the normal
+      // impulse so far.
+      const float limit =
+          mixFriction(a.friction, b.friction) * contact.normalImpulse;
+      const glm::vec3 friction = accumulateFriction(
+          contact.frictionImpulse,
+          slidingPart(b.velocity - a.velocity, contact.normal), inverseSum,
+          limit);
+      const glm::vec3 frictionApplied = friction - contact.frictionImpulse;
+      contact.frictionImpulse = friction;
+      a.velocity -= frictionApplied * inverseA;
+      b.velocity += frictionApplied * inverseB;
 
       // How fast b moves away from a along the normal (negative: closing).
       const float separating =

@@ -3,6 +3,8 @@
 #include "rubblesim/sim/Contact.h"
 #include "rubblesim/sim/Object.h"
 
+#include <glm/vec3.hpp>
+
 #include <cstdint>
 #include <span>
 #include <vector>
@@ -25,6 +27,9 @@ struct SolverSettings {
   // every tick. Beyond it, each step removes this share of the excess.
   float slop = 0.005F;
   float correctionRate = 0.4F;
+  // The floor's friction coefficient. Combined with an object's own like two
+  // objects' are: sqrt(a x b).
+  float floorFriction = 0.5F;
 };
 
 // A free object resting on the floor plane, and the total upward impulse the
@@ -32,6 +37,7 @@ struct SolverSettings {
 struct FloorContact {
   std::uint32_t id = 0;
   float impulse = 0.0F;
+  glm::vec3 frictionImpulse{0.0F, 0.0F, 0.0F}; // along the floor (y = 0)
 };
 
 // Everything the solver found and pushed in one step. Kept in the world state:
@@ -50,11 +56,14 @@ struct ContactSet {
 //   their closing speed (the higher restitution of the two);
 // - contacts only push, never pull: the total impulse on each stays >= 0;
 // - free objects resting on the floor (bounds within 0.1 mm of it) can't move
-//   down into it.
+//   down into it;
+// - friction resists sliding across each contact (and along the floor), with
+//   an impulse up to friction x the normal impulse (Coulomb's law): enough to
+//   stop gentle sliding completely, not enough to stop a hard shove at once.
 //
 // `found.contacts` are the contacts to solve; the floor contacts are found
 // here. Contacts that existed in `previous` (same pair, same normal) start
-// from last step's impulse. Contacts are solved in the order given (sorted
+// from last step's impulses. Contacts are solved in the order given (sorted
 // pairs) on every pass, so the result is deterministic. Each contact's
 // normalImpulse ends as its total. Positions are not changed.
 void solveContacts(std::span<Object> objects, ContactSet &found,
