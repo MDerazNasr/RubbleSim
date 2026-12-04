@@ -8,6 +8,7 @@ add_executable(rubblesim_tests
     rendering/test_primitive_factory.cpp
     sim/test_aabb.cpp
     sim/test_broadphase.cpp
+    sim/test_broadphase_compare.cpp
     sim/test_contact.cpp
     sim/test_fixed_step_clock.cpp
     sim/test_frame_snapshot.cpp
