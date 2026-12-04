@@ -540,3 +540,35 @@ a second.
 **Tests:** 7 new tests (171 in all), all passing. Four planted bugs were each
 caught.
 
+## P3.7 Friction
+
+Things now grip. Pushed crates slow down and stop instead of sliding across the
+arena as if on ice, a box riding on another box is carried along, and a stack
+on a slope stays put. Friction follows the textbook rule: it can resist up to a
+fixed share of how hard two things press together, so heavy objects grip
+harder, but a heavy and a light crate slide the same distance.
+
+**Demo:** the doorway again. In P3.5 the shoved rubble skidded to the far
+walls; now it stops a short way past the pusher.
+
+![Clip: the doorway with friction, rubble stops near the pusher](demos/P3.7-doorway.gif)
+![The collision scene with friction](demos/P3.7-collisions.gif)
+
+**Checked against the textbook:** a crate sliding at 2 m/s should stop after
+v^2 / (2 x friction x g):
+
+```text
+friction   mass     slid      textbook
+  0.1        1 kg   2.03 m      2.04 m
+  0.1      500 kg   2.03 m      2.04 m
+  0.3        1 kg   0.67 m      0.68 m
+  0.5        1 kg   0.40 m      0.41 m
+  0.5      500 kg   0.40 m      0.41 m
+  0.8        1 kg   0.25 m      0.25 m
+```
+
+**Tests:** 9 new tests (180 in all), all passing. Four planted bugs; one of
+them (friction not carried over between ticks) slipped past the first tests,
+so I measured its effect (a stack on a slope creeping 3 cm in 10 s) and added a
+test that catches it.
+

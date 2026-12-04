@@ -219,7 +219,7 @@ Goal: debris reacts, stacks hold, scenes settle. Concepts: broadphase and narrow
 - [x] **P3.4 Contact generation** — [core] normal from the smallest overlap axis, point at the center of the overlap region, penetration depth.
 - [x] **P3.5 Impulse solver** — [core] mass-weighted normal impulse with restitution, iterated in sorted pair order.
 - [x] **P3.6 Position correction** — remove penetration gradually with a slop allowance.
-- [ ] **P3.7 Friction** — tangential impulse limited by the normal impulse.
+- [x] **P3.7 Friction** — tangential impulse limited by the normal impulse.
 - [ ] **P3.8 Pusher contacts** — infinite-mass kinematic response.
 - [ ] **P3.9 Sleeping** — sleep after staying under motion thresholds; wake on contact with a moving body or lost support.
 - [ ] **P3.10 Support heuristic** — nudge boxes whose center is not above their support.

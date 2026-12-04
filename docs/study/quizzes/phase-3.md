@@ -8,7 +8,8 @@ Lessons: [P3.1](../lessons/P3.1-aabb-type.md) ·
 [P3.3](../lessons/P3.3-brute-force-pairs.md) ·
 [P3.4](../lessons/P3.4-contact-generation.md) ·
 [P3.5](../lessons/P3.5-impulse-solver.md) ·
-[P3.6](../lessons/P3.6-position-correction.md) · Concept notes:
+[P3.6](../lessons/P3.6-position-correction.md) ·
+[P3.7](../lessons/P3.7-friction.md) · Concept notes:
 [collision-detection.md](../concepts/collision-detection.md),
 [integration.md](../concepts/integration.md),
 [collision-response.md](../concepts/collision-response.md)
@@ -374,6 +375,47 @@ You:
 
 > The contacts were found before the move, and earlier corrections in the pass
 > move objects too. The current overlap is what needs fixing.
+
+You:
+
+## P3.7 Friction
+
+**Q3.7a** *Interview:* State Coulomb's friction law and how it becomes an
+impulse in a solver.
+
+> Friction ≤ μ × normal force. In the solver: compute the tangential impulse
+> that would stop all sliding, add it to the running total, and cut the total to
+> length μ × the contact's normal impulse.
+
+You:
+
+**Q3.7b** A crate slides at 2 m/s with μ = 0.5. How far does it go, and does
+its mass matter?
+
+> v²/(2μg) = 4 / 9.81 ≈ 0.41 m. Mass doesn't matter: friction μmg gives
+> deceleration μg.
+
+You:
+
+**Q3.7c** How can you test friction without a sloped floor?
+
+> Tilt gravity instead. At 20° (tan = 0.36) a crate with μ = 0.5 holds; with
+> μ = 0.2 it accelerates at g(sin θ − μ cos θ).
+
+You:
+
+**Q3.7d** Friction circle or friction box: what's the difference?
+
+> Circle: clamp the tangential impulse vector's length (same resistance in
+> every direction). Box: clamp each tangent direction separately; cheaper, but
+> diagonal sliding gets up to √2 more friction allowance.
+
+You:
+
+**Q3.7e** Why is friction solved before the normal impulse in each pass?
+
+> Friction needs the normal impulse for its limit, and the normal constraint
+> (don't sink in) matters more, so it gets the last word in each pass.
 
 You:
 

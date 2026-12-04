@@ -92,6 +92,54 @@ The floor is a special immovable plane. Objects resting on it (bottom within
 0.1 mm) get a floor constraint in the solver: "no downward velocity". It's
 solved first in each pass, so the support starts at the bottom of a stack.
 
+## Friction
+
+Friction resists **sliding**: motion across a contact surface, at right angles
+to the normal. Coulomb's law, the standard model:
+
+```text
+friction force ≤ μ × normal force
+```
+
+- `μ` (mu) is the **friction coefficient**: about 0.5 for wood on concrete,
+  0.1 for ice, 1 for rubber on asphalt.
+- If the force needed to stop the sliding is under the limit, the surfaces
+  **stick** (static friction). If not, they slide, with friction at the limit
+  (kinetic friction). RubbleSim uses one μ for both.
+- The limit grows with how hard the surfaces press together. That's why a
+  heavy crate is harder to drag than a light one, and why stopping distance
+  doesn't depend on mass: friction force μ·m·g gives deceleration μ·g.
+
+### As impulses
+
+Per contact, in each solver pass:
+
+```text
+sliding  = v_rel − n (v_rel · n)                 the part across the surface
+wanted   = −sliding / (1/m_a + 1/m_b)            the impulse that stops it
+total    = old total + wanted, cut to length ≤ μ × normal impulse
+apply      total − old total
+```
+
+- It's a **vector** across the surface (two directions in 3D), clamped by
+  length: friction resists sliding in any direction equally (a "friction
+  circle"; Box2D's 3D cousins sometimes clamp each direction separately, a
+  "friction box").
+- Like the normal impulse, the **running total** is clamped, and it's
+  **warm-started** from last step.
+- Friction is solved before the normal impulse in each pass, using the normal
+  impulse so far; the normal step then has the last word, so nothing sinks.
+- Two surfaces combine as `μ = sqrt(μ_a × μ_b)` (Box2D): if either is
+  frictionless, the pair is.
+
+The floor gets the same treatment with its own μ (0.5).
+
+### Checks that come straight from the physics
+
+- A crate sliding at v stops after `v² / (2 μ g)`: 0.41 m at 2 m/s with μ 0.5.
+- On a slope at angle θ a crate holds if `μ > tan θ`, otherwise accelerates at
+  `g (sin θ − μ cos θ)`. (RubbleSim tilts gravity instead of the floor.)
+
 ## Where it sits in the step
 
 1. Forces: velocity += gravity · dt, damping.
@@ -146,6 +194,9 @@ b moves +n × correction × (1/m_b) / (1/m_a + 1/m_b)
   contacts don't jitter."
 - "Many contacts: sequential impulses (projected Gauss–Seidel), 8 iterations,
   accumulated impulses clamped, fixed order for determinism."
+- "Friction is a tangential impulse that would stop sliding, clamped to μ
+  times the normal impulse: Coulomb's law. Stopping distance v²/(2μg) and the
+  slope test μ vs tan θ check it."
 - "Leftover overlap is removed by projecting positions, 40% of the excess over
   a 5 mm slop per step, shared by inverse mass. Unlike Baumgarte it adds no
   velocity, so nothing pops apart."

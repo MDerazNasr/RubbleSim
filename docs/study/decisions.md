@@ -314,3 +314,15 @@ records the reasoning in a form you can say out loud.
 - **Why:** projection adds no energy, which the "no speed added" test checks,
   and is a few lines. 5 mm matches Box2D's linear slop.
 
+## D30. Coulomb friction circle, sqrt mixing, floor μ 0.5 (P3.7)
+
+- **Chose:** a tangential friction impulse per contact and per floor contact,
+  clamped by vector length to μ × normal impulse, warm-started; μ of a pair =
+  sqrt(μ_a μ_b); the floor's μ is a setting (0.5); one μ for sticking and
+  sliding.
+- **Alternatives:** friction box (per-axis clamp); separate static and kinetic
+  coefficients; averaging coefficients; a viscous model (force ∝ speed).
+- **Why:** Coulomb is the standard, testable against textbook results
+  (stopping distance, slope angle). The circle treats all directions alike.
+  One μ keeps scenario files simple.
+
