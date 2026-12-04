@@ -86,7 +86,8 @@ TEST_CASE("merge encloses both boxes and nothing more") {
   CHECK(merge(a, inside).max == a.max);
 }
 
-TEST_CASE("an unrotated box's AABB is its position plus and minus half its size") {
+TEST_CASE(
+    "an unrotated box's AABB is its position plus and minus half its size") {
   Transform transform;
   transform.position = {1.0F, 0.5F, -2.0F};
   transform.scale = {2.0F, 1.0F, 0.5F};
@@ -129,8 +130,7 @@ TEST_CASE("the AABB matches the extremes of the transformed corners") {
     transform.rotationRadians = {random.uniform(-3.2F, 3.2F),
                                  random.uniform(-3.2F, 3.2F),
                                  random.uniform(-3.2F, 3.2F)};
-    transform.scale = {random.uniform(0.05F, 4.0F),
-                       random.uniform(0.05F, 4.0F),
+    transform.scale = {random.uniform(0.05F, 4.0F), random.uniform(0.05F, 4.0F),
                        random.uniform(0.05F, 4.0F)};
 
     const glm::mat4 model = rubblesim::modelMatrix(transform);
