@@ -87,6 +87,15 @@ void World::step(const InputCommand &command) {
         pusherHeading(command.pusherMove, blade.transform.rotationRadians.y);
   }
 
+  // Contacts from where everything is now (bounds are up to date). They are
+  // found before gravity, so a sleeper's neighbours are judged by how they
+  // moved last step, not by this step's pull of gravity.
+  ContactSet found;
+  found.contacts =
+      makeContacts(current.objects, bruteForcePairs(current.objects));
+  wakeObjects(current.objects, found.contacts, settings.floorHeight,
+              settings.sleep);
+
   // Objects are visited in id order, every tick, so the result never depends on
   // anything but the state and the command.
   //
@@ -99,11 +108,8 @@ void World::step(const InputCommand &command) {
     }
   }
 
-  // Contacts from where everything is now (bounds are up to date), solved in
-  // sorted pair order, starting from last step's impulses.
-  ContactSet found;
-  found.contacts =
-      makeContacts(current.objects, bruteForcePairs(current.objects));
+  // Contacts are solved in sorted pair order, starting from last step's
+  // impulses.
   // The pusher has infinite mass, so nothing it touches slows it, except what
   // can't move at all: walls, and crates pinned against them. Stop it going
   // that way (it can still slide along) before the solver uses its velocity.
@@ -141,6 +147,8 @@ void World::step(const InputCommand &command) {
                    settings.solver.restitutionThreshold);
     }
   }
+
+  updateSleep(current.objects, timestep, settings.sleep);
 
   current.lastCommand = command;
   ++current.tick;

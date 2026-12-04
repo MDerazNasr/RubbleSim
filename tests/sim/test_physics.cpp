@@ -155,16 +155,21 @@ TEST_CASE("Static, kinematic and sleeping objects ignore gravity") {
   World world;
   Object wall = boxAt(3.0F);
   wall.isStatic = true;
-  Object sleeper = boxAt(3.0F);
+  // A sleeper wakes if nothing holds it up (P3.9), so this one rests on the
+  // wall's top.
+  Object sleeper = boxAt(4.0F);
   sleeper.isSleeping = true;
   world.addObject(wall);
   world.addObject(sleeper);
-  world.addObject(boxAt(3.0F));
+  world.addObject(boxAt(3.0F, {0.0F, 0.0F, 0.0F}));
   world.setPusher(2, 2.0F); // kinematic
   run(world, 120);
 
+  CHECK(world.objects()[0].transform.position.y == 3.0F);
+  CHECK(world.objects()[1].transform.position.y == 4.0F);
+  CHECK(world.objects()[1].isSleeping);
+  CHECK(world.objects()[2].transform.position.y == 3.0F);
   for (const Object &object : world.objects()) {
-    CHECK(object.transform.position.y == 3.0F);
     CHECK(object.velocity.y == 0.0F);
   }
 }

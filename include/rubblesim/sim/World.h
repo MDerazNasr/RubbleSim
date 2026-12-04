@@ -5,6 +5,7 @@
 #include "rubblesim/sim/InputCommand.h"
 #include "rubblesim/sim/Object.h"
 #include "rubblesim/sim/Pusher.h"
+#include "rubblesim/sim/Sleep.h"
 #include "rubblesim/sim/Solver.h"
 
 #include <glm/vec3.hpp>
@@ -39,6 +40,7 @@ struct PhysicsSettings {
   // it.
   float floorHeight = 0.0F;
   SolverSettings solver;
+  SleepSettings sleep;
 };
 
 // The simulated world. It only changes in step(), by exactly one fixed
@@ -60,17 +62,19 @@ public:
 
   // Advances the world by one timestep:
   // 1. sets the pusher's velocity and heading from the command;
-  // 2. adds gravity and damping to every awake free object's velocity;
-  // 3. finds the contacts (pairs whose bounds overlap), stops the pusher
-  //    driving into walls or into objects pinned against them, and solves
-  //    the contacts, changing velocities so nothing is still moving into
-  //    anything;
-  // 4. moves every awake, non-static object by its new velocity and backs the
+  // 2. finds the contacts (pairs whose bounds overlap) and wakes sleeping
+  //    objects that are hit by something moving or have lost their support;
+  // 3. adds gravity and damping to every awake free object's velocity;
+  // 4. stops the pusher driving into walls or into objects pinned against
+  //    them, and solves the contacts, changing velocities so nothing is still
+  //    moving into anything;
+  // 5. moves every awake, non-static object by its new velocity and backs the
   //    pusher out of any wall it reached;
-  // 5. pushes apart objects that still overlap by more than a small slop;
-  // 6. lifts free objects that went below the floor back onto it (bouncing if
+  // 6. pushes apart objects that still overlap by more than a small slop;
+  // 7. lifts free objects that went below the floor back onto it (bouncing if
   //    they hit it fast enough);
-  // 7. counts the tick.
+  // 8. puts objects that have stayed nearly still long enough to sleep;
+  // 9. counts the tick.
   void step(const InputCommand &command);
 
   const std::vector<Object> &objects() const { return current.objects; }

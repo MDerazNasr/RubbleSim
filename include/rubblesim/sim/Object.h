@@ -38,6 +38,9 @@ struct Object {
   std::uint8_t reserved = 0;
 
   Aabb bounds; // the region it occupies; the world keeps it up to date
+  // How long it has been slower than the sleep speed limit, in seconds; it
+  // falls asleep when this reaches the limit (see Sleep.h).
+  float restSeconds = 0.0F;
 };
 
 // 1 / mass, or 0 for objects nothing can push (static or kinematic). The solver

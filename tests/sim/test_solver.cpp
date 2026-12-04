@@ -254,6 +254,7 @@ TEST_CASE("With warm starting a stack holds itself up") {
   // Measure the velocity solve alone: position correction (P3.6) would hide
   // part of the sinking.
   physics.solver.correctionRate = 0.0F;
+  physics.sleep.enabled = false; // asleep, a stack stops sinking (P3.9)
   CHECK(stackSinking(physics) < 0.005F);
   physics.solver.warmStart = false;
   CHECK(stackSinking(physics) > 0.1F);
