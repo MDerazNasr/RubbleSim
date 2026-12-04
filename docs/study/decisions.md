@@ -466,3 +466,21 @@ records the reasoning in a form you can say out loud.
   command builds everything), plus keeping MuJoCo out of our headers so both
   engines stay behind one interface.
 
+## D40. A virtual PhysicsBackend owned by the World (P4.3)
+
+- **Chose:** an abstract `PhysicsBackend` (engine, step, clone) owned by the
+  World through `unique_ptr`, made by a factory from `PhysicsSettings::engine`;
+  the World keeps pusher driving, command recording and tick counting; engines
+  read and write the shared `WorldState`. Phase 3's step moved unchanged into
+  `BoxBackend`.
+- **Alternatives:** `std::variant` of engines (no heap, copyable, but a closed
+  set visible to every user); a template parameter `World<Engine>` (fastest,
+  but fixed at compile time and spreads templates through the program);
+  branches on the engine inside World (simple for two, but World fills with
+  engine details); engines owning their own state (each would need its own
+  snapshot, replay and export code).
+- **Why:** the engine comes from a scenario file at run time; one virtual call
+  per step costs nothing measurable; MuJoCo stays out of every header but its
+  backend; and one `WorldState` means snapshots, replay, debug views and
+  exports are written once for both engines.
+

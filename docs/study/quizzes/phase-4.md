@@ -4,8 +4,10 @@ Answer each question out loud or on paper **before** reading the model answer.
 Then mark it in the **You** line: `confident` or `shaky`, plus a note.
 
 Lessons: [P4.1](../lessons/P4.1-mujoco-trial.md) ·
-[P4.2](../lessons/P4.2-fetch-mujoco.md) · Concept notes:
-[rotation-and-mujoco](../concepts/rotation-and-mujoco.md)
+[P4.2](../lessons/P4.2-fetch-mujoco.md) ·
+[P4.3](../lessons/P4.3-physics-backend.md) · Concept notes:
+[rotation-and-mujoco](../concepts/rotation-and-mujoco.md),
+[interfaces-and-ownership](../concepts/interfaces-and-ownership.md)
 
 ## P4.1 MuJoCo trial
 
@@ -135,6 +137,96 @@ You:
 > That the MuJoCo headers our code was compiled with match the library loaded
 > at run time. A mismatch means a stale build whose structure layouts could
 > differ, so nothing should run.
+
+You:
+
+## P4.3 The physics engine switch
+
+**Q4.3a** What does the World still do itself, and what does it hand to the
+engine? Why split it that way?
+
+> The World drives the pusher from the command, records the command and counts
+> the tick; the engine finds and resolves contacts and moves everything. The
+> World's parts are identical for every engine, so keeping them in one place
+> means no engine can do them differently.
+
+You:
+
+**Q4.3b** *Interview:* What do `virtual`, `= 0`, `override` and `final` each
+mean?
+
+> virtual: calls through a base pointer or reference run the real type's
+> version. = 0: pure virtual, no version here, so the class is abstract.
+> override: the compiler checks this really replaces a base function.
+> final: nothing may derive from this class (or override this function).
+
+You:
+
+**Q4.3c** *Interview:* How does a virtual call work, and what does it cost?
+
+> Each class with virtual functions has a table of function addresses (the
+> vtable); each object has a hidden pointer to its class's table. A call
+> follows the pointer, looks up the entry and calls it indirectly. Cost: a
+> pointer per object, an indirect call that usually can't be inlined. Once per
+> step it's negligible; that's why the interface steps the whole world.
+
+You:
+
+**Q4.3d** *Interview:* Why must `PhysicsBackend` have a virtual destructor?
+
+> The World deletes its engine through a base pointer. Without a virtual
+> destructor only the base part is destroyed (undefined behaviour), so the
+> engine's own resources, like MuJoCo's model and data, would leak. Clang warns
+> about it from inside unique_ptr.
+
+You:
+
+**Q4.3e** *Interview:* World holds a `unique_ptr`. How did copying Worlds keep
+working?
+
+> unique_ptr can't be copied, so World writes its copy constructor and copy
+> assignment: copy settings and state, and give the copy its own engine via a
+> virtual clone(). Assignment clones first so a failure leaves the World
+> unchanged (strong exception guarantee). Moves and the destructor are
+> defaulted; all five are declared (rule of five).
+
+You:
+
+**Q4.3f** What is slicing, and how does `PhysicsBackend` prevent it?
+
+> Copying a derived object into a base-type variable keeps only the base part.
+> The base's copy constructor is protected: engines can use it inside clone(),
+> outside code can't copy a PhysicsBackend by value.
+
+You:
+
+**Q4.3g** *Interview:* Why a virtual interface rather than `std::variant` or a
+template parameter?
+
+> The engine is chosen at run time from a scenario file, which rules out
+> templates. A variant would avoid the heap and copy for free but makes every
+> engine's type visible to every user and must be edited per engine; the
+> interface keeps MuJoCo out of every header but its backend. One call per
+> step makes the virtual cost irrelevant.
+
+You:
+
+**Q4.3h** How do you know the refactor didn't change the physics?
+
+> A characterisation test: before the change, 15 scripted runs (five scenes,
+> three seeds, 900 steps) dumped the raw bytes of objects, contacts and
+> strengths; after it, the same program gave an identical file. Plus all 241
+> earlier tests, and planted bugs to show the new tests can fail.
+
+You:
+
+**Q4.3i** What is a fake engine used for in the tests?
+
+> To test the World's side of the contract without physics: it records each
+> call (ticks seen, pusher velocity, clone count) and does something trivial
+> (moves everything 1 m), so the tests check call order, tick counting and
+> cloning directly. Handing a component a stand-in like this is dependency
+> injection.
 
 You:
 

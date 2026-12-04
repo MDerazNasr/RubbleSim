@@ -57,3 +57,4 @@ Targets: L4 for `[core]` tasks, L2 for plumbing.
 | P3.14 | plumbing | yes | — | Lesson + quiz: Phase 3 |
 | P4.1 | plumbing | yes | — | Lesson + quiz: Phase 4 |
 | P4.2 | plumbing | yes | — | Lesson + quiz: Phase 4 |
+| P4.3 | core | yes | — | Lesson + quiz: Phase 4 |

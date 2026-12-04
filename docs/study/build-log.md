@@ -820,3 +820,33 @@ scratch now takes about 5 minutes (MuJoCo is about half of that); after that
 only changed files rebuild. MuJoCo is compiled optimised even in our debug
 build, so tests that use it stay fast.
 
+## P4.3 The physics engine switch
+
+The world no longer does the physics itself: it hands each step to a
+**physics engine**, and each scene file can say which one with
+`"physics": "box"`. Our own engine was lifted out into its own piece,
+unchanged, and MuJoCo will plug into the same socket in P4.6. Everything
+else (saving and restoring, replays, the debug views and exports to come)
+works the same whichever engine runs.
+
+**Demo:** proof that moving 80 lines of physics changed nothing. Before the
+change I recorded every number of 15 scripted runs (five scenes, three
+layouts, 900 steps each); after it, the same runs gave the same file, down to
+the last bit:
+
+```text
+before.bin  d1d2cb3cb5be1a5d3a147c31050c2928f89b4e9f  (244,012 bytes)
+after.bin   d1d2cb3cb5be1a5d3a147c31050c2928f89b4e9f
+IDENTICAL
+```
+
+A scene asking for MuJoCo today gets a clear message instead of a crash:
+
+```text
+/physics: the "mujoco" engine isn't available yet (P4.6)
+```
+
+**Tests:** 7 new (248 in all), all passing, no warnings, including a
+stand-in engine that records exactly what the world asks of it. Five planted
+bugs were all caught.
+
