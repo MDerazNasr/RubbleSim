@@ -7,11 +7,12 @@ interview. Each note ends with "How to say it in an interview".
 | --- | --- |
 | [build-systems.md](build-systems.md) | P0.1, P0.2, every build |
 | [transforms-and-matrices.md](transforms-and-matrices.md) | P1.4, P1.5, every draw call |
-| [camera-and-projection.md](camera-and-projection.md) | P1.5, P1.7, every draw call, P8.3 |
+| [camera-and-projection.md](camera-and-projection.md) | P1.5, P1.7, every draw call, P9.3 |
 | [lighting.md](lighting.md) | P1.8, every lit object |
-| [simulation-loop.md](simulation-loop.md) | P2.2, P2.3, P2.4, Phase 5 |
-| [randomness-and-seeds.md](randomness-and-seeds.md) | P2.9, Phase 5, Phase 7 |
+| [simulation-loop.md](simulation-loop.md) | P2.2, P2.3, P2.4, Phase 6 |
+| [randomness-and-seeds.md](randomness-and-seeds.md) | P2.9, Phase 6, Phase 8 |
 | [collision-detection.md](collision-detection.md) | P3.1, P3.3, P3.4, P3.11 |
-| [spatial-hashing.md](spatial-hashing.md) | P3.11, P3.12, P4.5, P6.1 |
+| [spatial-hashing.md](spatial-hashing.md) | P3.11, P3.12, P5.5, P7.1 |
 | [integration.md](integration.md) | P3.2, P3.5 onwards, every tick |
 | [collision-response.md](collision-response.md) | P3.5 to P3.10, P3.13 |
+| [rotation-and-mujoco.md](rotation-and-mujoco.md) | P4.1, Phase 4 |

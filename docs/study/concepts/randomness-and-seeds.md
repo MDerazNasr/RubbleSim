@@ -1,6 +1,6 @@
 # Randomness and seeds
 
-Used in: P2.9 (seeded generation), Phase 5 (replay), Phase 7 (benchmarks).
+Used in: P2.9 (seeded generation), Phase 6 (replay), Phase 8 (benchmarks).
 
 ## Computers fake randomness
 
@@ -17,7 +17,7 @@ seed 43 → a completely different sequence
 ## Why seeds matter
 
 - **Reproducibility:** "seed 42 crashed" lets anyone rebuild the exact same
-  scene. Scenario files store the seed; replays (Phase 5) rely on it.
+  scene. Scenario files store the seed; replays (Phase 6) rely on it.
 - **Variety on demand:** a new seed gives a new layout without editing the file.
 - **Testing:** tests can check exact results, and a benchmark can run 100 seeds.
 

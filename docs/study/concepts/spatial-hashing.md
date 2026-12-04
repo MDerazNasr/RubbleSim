@@ -1,7 +1,7 @@
 # Spatial hashing: finding nearby objects fast
 
 Used in: P3.11 (the broadphase grid), P3.12 (checked against brute force),
-P4.5 (drawing the cells), P6.1 (the occupancy grid uses the same cell maths).
+P5.5 (drawing the cells), P7.1 (the occupancy grid uses the same cell maths).
 Builds on [collision-detection.md](collision-detection.md) (broadphase,
 AABBs).
 
@@ -93,7 +93,7 @@ Why sort instead of a hash map:
 
 - **Deterministic:** the order depends only on keys and ids, never on memory
   addresses or the hash map's internal layout. RubbleSim must give the same
-  result on every run (Phase 5 replays depend on it).
+  result on every run (Phase 6 replays depend on it).
 - **Cache-friendly:** one flat array, read front to back.
 - **Simple:** no buckets to clear, nothing allocated per cell.
 

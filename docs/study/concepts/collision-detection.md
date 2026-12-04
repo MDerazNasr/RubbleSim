@@ -149,6 +149,11 @@ thinnest object per tick (docs/PLAN.md, "Physics model").
 
 ## Shapes collide as boxes in RubbleSim
 
+> **Update (2026-12-04, Phase 4):** this limit belongs to the box engine.
+> Scenes can now choose MuJoCo, which has real rotation: towers tip, balls
+> and pipes roll. See decision D38 and
+> [rotation-and-mujoco.md](rotation-and-mujoco.md).
+
 RubbleSim uses the AABB as the collision shape too, not just the broadphase
 filter (docs/PLAN.md, "Physics model"). A cylinder, or a box turned 30°, collides
 as the upright box around it. That costs some accuracy: a turned plank has an

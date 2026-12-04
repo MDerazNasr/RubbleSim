@@ -14,6 +14,8 @@ with friction, warm starting, position correction and sleeping. It's
 deterministic: the same scenario, seed and commands always give the same
 result, and the core library runs headless and is covered by over 200 unit
 tests, including tests that check the physics against textbook results.
+Next I'm adding MuJoCo as a second engine, so everyday objects behave by shape:
+balls and pipes roll, towers topple.
 
 ## 2 minutes
 
@@ -33,8 +35,10 @@ removed by moving positions, not velocities, so nothing pops apart, and objects
 that stay still fall asleep.
 
 The pusher is a kinematic body with infinite mass, but it stops at walls and at
-crates pinned against them. Because I don't simulate rotation, a support
-heuristic slides boxes off edges their centre hangs past.
+crates pinned against them. Because my engine doesn't simulate rotation, a
+support heuristic slides boxes off edges their centre hangs past; for real
+tipping and rolling I'm adding MuJoCo behind the same interface, after a trial
+that checked it against textbook rolling results.
 
 I test performance and correctness separately: the grid finds pairs 47 times
 faster than brute force at 4,000 objects, and it is checked against the brute
@@ -74,5 +78,7 @@ ready.
 6. **Testing (1 min).** Over 230 tests: physics checked against textbook
    results, planted bugs to prove each test can fail, every "done when"
    turned into thresholds, invariants checked every tick.
-7. **Next (30 s).** Debug overlays to inspect contacts (Phase 4), state hashes
-   and replay (Phase 5), sensor-style maps (Phase 6), benchmarks (Phase 7).
+7. **Next (30 s).** MuJoCo as a second engine for shape-aware objects
+   (Phase 4), debug overlays to inspect contacts (Phase 5), state hashes and
+   replay (Phase 6), scenarios (Phase 7), benchmarks (Phase 8), sensor-style
+   maps (Phase 9).

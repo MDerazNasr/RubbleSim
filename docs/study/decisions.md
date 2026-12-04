@@ -75,7 +75,7 @@ records the reasoning in a form you can say out loud.
 - **Alternatives:** a camera class that stores yaw and pitch; reading the window
   size from GLFW inside the camera; storing cached matrices.
 - **Why:** no OpenGL or GLFW, so it is unit tested without a window, and the
-  fixed sensor camera in Phase 8 can reuse it with its own resolution.
+  fixed sensor camera in Phase 9 can reuse it with its own resolution.
   Position and target are easy to write in scenario files; the mouse controls
   (P1.7) can convert orbit angles to a position.
 
@@ -135,7 +135,7 @@ records the reasoning in a form you can say out loud.
   enforced by a `static_assert`.
 - **Alternatives:** a class hierarchy (`Box`, `Cylinder` with virtual methods);
   objects holding pointers or containers.
-- **Why:** snapshots, replay and hashing (Phase 5) can copy and compare bytes,
+- **Why:** snapshots, replay and hashing (Phase 6) can copy and compare bytes,
   and systems loop over arrays of objects quickly. Cost: per-object data that
   varies in size (contact lists) must live elsewhere, in the world.
 
@@ -147,7 +147,7 @@ records the reasoning in a form you can say out loud.
   separate containers per system.
 - **Why:** determinism (replays, bit-for-bit tests) and snapshots by copy. Cost:
   the frame loop must convert real time into whole ticks (P2.3), and copying
-  state costs memory as worlds grow (keyframes are taken every 120 ticks, P5.6).
+  state costs memory as worlds grow (keyframes are taken every 120 ticks, P6.6).
 
 ## D16. Accumulator with a cap of 8 steps per frame (P2.3)
 
@@ -162,7 +162,7 @@ records the reasoning in a form you can say out loud.
 ## D17. An `InputSource` interface for commands (P2.5)
 
 - **Chose:** a small virtual interface `commandFor(tick)`, with keyboard (app)
-  and scripted (core) sources; replay joins in Phase 5.
+  and scripted (core) sources; replay joins in Phase 6.
 - **Alternatives:** read GLFW keys inside the simulation; a `std::function`
   callback; an `std::variant` of source types.
 - **Why:** the world sees only commands, keeping it testable and replayable. A
@@ -231,7 +231,7 @@ records the reasoning in a form you can say out loud.
   grows); `#pragma pack` (unaligned, slower, not portable); compare and hash
   member by member (correct but slower and easy to forget a field); zero the
   memory before constructing (fragile: every creation path must remember).
-- **Why:** snapshots and hashes work on raw bytes (Phase 5), so every byte must
+- **Why:** snapshots and hashes work on raw bytes (Phase 6), so every byte must
   be defined. The test catches any future member that adds padding.
 
 ## D24. AABBs as min/max corners; touching counts (P3.1)
@@ -351,7 +351,7 @@ records the reasoning in a form you can say out loud.
   (kinetic energy instead of speed); no sleeping.
 - **Why:** per-object rules are simple, testable and deterministic, and give
   the visible results the plan asks for: settled piles freeze exactly and
-  wake when hit. Islands can come later; Phase 4 builds the contact graph.
+  wake when hit. Islands can come later; Phase 5 builds the contact graph.
 
 ## D33. Tipping stands in as a sideways slide (P3.10)
 
@@ -365,6 +365,8 @@ records the reasoning in a form you can say out loud.
 - **Why:** rotation is out of scope for V1, but boxes balanced on their
   edges look wrong and would make piles unrealistically tall. A position
   nudge is simple, deterministic and always gets the box off.
+- **Update (2026-12-04):** still true for the box engine; scenes that need
+  rotation now use MuJoCo (D38).
 
 ## D34. Sorted-entry spatial hash with packed keys (P3.11)
 
@@ -403,7 +405,7 @@ records the reasoning in a form you can say out loud.
   sleeping objects keep reporting the impulse they had when they fell asleep.
   Floor contacts are not included (the floor isn't an object).
 - **Alternatives:** a running log of every contact ever (unbounded memory;
-  exports in Phase 8 can append records each step); strength as penetration
+  exports in Phase 9 can append records each step); strength as penetration
   depth (not physical, depends on correction) or as closing speed (ignores
   mass and resting load); force instead of impulse (needs a divide, and the
   solver works in impulses).
@@ -426,4 +428,25 @@ records the reasoning in a form you can say out loud.
   considering rotation. The limits are measured and visible, and the visual
   checkpoint after Phase 3 is where the learner decides whether collapse looks
   convincing enough.
+- **Update (2026-12-04):** still true for the box engine; scenes that need
+  rotation now use MuJoCo (D38).
 
+## D38. MuJoCo as a second physics engine (Phase 4, decided 2026-12-04)
+
+- **Chose:** add MuJoCo 4.1.0 behind a `PhysicsBackend` interface as the main
+  engine for the product; keep Phase 3's box engine as the simple, fully
+  understood reference. Each scenario picks one. Build MuJoCo scenes in code
+  (`mjSpec`) from our JSON; no MJCF files. The pusher becomes a mocap body.
+  The new phase goes before debug visualization, so overlays are built once
+  for both engines; later phases were renumbered by one.
+- **Alternatives:** write rotation and real shapes ourselves (30–40 h, the
+  best interview story but delays the project's real goals); replace our
+  engine with a library outright (loses "I wrote the solver"); Jolt Physics
+  (game-engine standard, deterministic across platforms by design) or Bullet
+  or PhysX; leave rotation out (towers can't tip, balls can't roll).
+- **Why:** the learner's vision needs objects that behave by shape, and
+  MuJoCo provides it; it is the robotics standard and appears in job
+  descriptions. The P4.1 trial confirmed it builds here in under 2 minutes,
+  matches a textbook rolling result, topples towers, repeats bit for bit and
+  runs 250 objects well inside the step budget with sleep on. Keeping both
+  engines gives two interview stories and a comparison (P4.11).

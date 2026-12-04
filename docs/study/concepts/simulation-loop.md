@@ -1,6 +1,6 @@
 # The simulation loop
 
-Used in: P2.2 (world), P2.3 (fixed timestep loop), P2.4 (pause and step), Phase 5
+Used in: P2.2 (world), P2.3 (fixed timestep loop), P2.4 (pause and step), Phase 6
 (replay). The most important idea in Phase 2.
 
 ## The problem
@@ -60,7 +60,7 @@ repeating, not about being exact.
 ## Snapshots
 
 If all changing state is in one value, a snapshot is a copy and a restore is an
-assignment. Rewinding, keyframes for replay scrubbing (P5.6) and "reset the
+assignment. Rewinding, keyframes for replay scrubbing (P6.6) and "reset the
 scenario" all reduce to this.
 
 ## How to say it in an interview

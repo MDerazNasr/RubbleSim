@@ -349,7 +349,7 @@ display   frames   ticks   pusher x     pusher z
 
 **What the tests caught:** a hidden flaw. Each object had one spare byte the
 computer slipped in for alignment and never cleared, so two identical scenes
-could look different to a byte-by-byte check. Replays in Phase 5 compare exactly
+could look different to a byte-by-byte check. Replays in Phase 6 compare exactly
 that way, so this would have caused false "replay doesn't match" errors later.
 Fixed, and a test now guards against it.
 
@@ -763,4 +763,37 @@ starting, fewer solver passes, no sleeping, no overlap correction, no floor
 push-back) were all caught. The tests also found two limits, now measured and
 recorded: stacks get soft when a crate sits on one many times lighter, and tall
 towers ride along on their bottom crate instead of falling.
+
+## P4.1 MuJoCo trial (Phase 4 starts)
+
+At the graphics checkpoint you described the final product: a robot pushing
+everyday objects that each behave their own way. Our own physics can't do that
+(its boxes never turn), so we added a new Phase 4: **MuJoCo**, the physics
+engine robotics teams use, alongside ours. Before changing any project code I
+tried it out in a scratch folder.
+
+**Demo:** drawn from MuJoCo's results, seen from the side. The yellow bar is
+the blade; the red line on the ball and pipe turns as they spin.
+
+![Side view: tower topples, ball rolls off, pipe rolls](demos/P4.1-mujoco-trial.gif)
+
+- **A tower knocked at its base really topples.** It falls backwards over the
+  blade, as a real one would.
+- **A ball sitting on a crate rolls off when the crate is pushed.** Left
+  alone, it stays balanced on top, which is also what happens in reality.
+- **A pipe pushed side-on rolls away.** Pushed end-on, it slides and stops.
+- **A rolled ball behaves like a real one.** It settled at exactly the speed
+  the textbook predicts (3/5 of its launch speed), then slowed with rolling
+  friction.
+- **The same run twice gave identical results**, and 250 objects took a tiny
+  fraction of each step.
+
+**What went wrong:** MuJoCo's own code comment lists the friction settings in
+the wrong order, so my first rolling-friction test did nothing; printing what
+MuJoCo actually used found it. And a settled heap was slow until sleeping was
+switched on.
+
+**Plan changes:** the new Phase 4 has 11 tasks (22 hours); the old Phases 4 to
+9 are now 5 to 10, and every reference in the study notes was updated. Older
+lessons that said "no rotation" now point to the new phase.
 

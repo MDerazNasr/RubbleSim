@@ -97,7 +97,7 @@ main ─> CommandLine ─> Options
   DemoScene, Renderer, Shader, Mesh, Screenshot.
 - Determinism so far: fixed ticks, one command per tick, plain-data state in id
   order, seeded generation with a portable generator. Phase 3 adds collisions;
-  Phase 5 adds state hashes and replay files.
+  Phase 6 adds state hashes and replay files.
 
 ## Architecture after Phase 3
 
@@ -130,7 +130,8 @@ World.step(command)
   outside the world state.
 - **Known limits, measured:** stacks soften past about 10:1 mass ratios; towers
   drop straight rather than tip; motion under 5 cm/s freezes when objects
-  sleep.
+  sleep. Phase 4 adds MuJoCo as a second engine with real rotation
+  (decision D38).
 - **Speed:** finding pairs for 4,000 objects takes 0.8 ms with the grid (39 ms
   brute force).
 

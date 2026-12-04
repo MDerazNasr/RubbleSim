@@ -1,6 +1,6 @@
 # Camera and projection
 
-Used in: P1.5 (camera), P1.7 (mouse controls), every draw call, P8.3 (depth
+Used in: P1.5 (camera), P1.7 (mouse controls), every draw call, P9.3 (depth
 export). Read [transforms-and-matrices.md](transforms-and-matrices.md) first.
 
 ## The problem
@@ -75,7 +75,7 @@ NDC depth depends on 1/distance, not on distance, so most of the precision is
 close to the near plane. With near 0.1 and far 100, half of the whole depth range
 is used up by things closer than 0.2 m. Far away, two close surfaces can round to the same
 depth and flicker: **z-fighting**. The fix is to push the **near** plane out;
-pulling in the far plane helps very little. P8.3 has to undo this curve to
+pulling in the far plane helps very little. P9.3 has to undo this curve to
 export depth in metres ("linearize").
 
 ## Perspective vs orthographic

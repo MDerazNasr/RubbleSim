@@ -568,6 +568,8 @@ You:
 > the corners. The contact impulses then make a turning moment and the box
 > tips on its own. RubbleSim leaves rotation out of V1 (the plan's physics
 > section: no angular velocity in V1).
+>
+> Since Phase 4, MuJoCo does exactly this for scenes that choose it (D38).
 
 You:
 
