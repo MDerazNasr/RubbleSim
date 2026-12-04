@@ -59,6 +59,12 @@
       "id": "collision",
       "label": "Collision",
       "paths": [
+        "tests/sim/test_pusher_contacts.cpp",
+        "tests/sim/test_position_correction.cpp",
+        "tests/sim/test_friction.cpp",
+        "tests/sim/test_sleep.cpp",
+        "include/rubblesim/sim/Sleep.h",
+        "src/sim/Sleep.cpp",
         "src/sim/Solver.cpp",
         "include/rubblesim/sim/Solver.h",
         "tests/sim/test_solver.cpp",
