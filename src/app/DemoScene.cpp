@@ -18,44 +18,48 @@ Scene makeDemoScene() {
     scene.colors.push_back(color);
   };
   const glm::vec3 none{0.0F, 0.0F, 0.0F};
+  // Position, turn (angles in radians, X then Y then Z) and size.
+  const auto place = [](const glm::vec3 &position, const glm::vec3 &angles,
+                        const glm::vec3 &size) {
+    return Transform{position, rotationFromEulerRadians(angles), size};
+  };
   const glm::vec3 wallColor{0.34F, 0.36F, 0.40F};
 
   // Floor, reaching under the walls. Its top is 1 cm below the grid at y = 0:
   // at the same height the two would flicker (z-fighting).
-  add(Shape::Box, {{0.0F, -0.06F, 0.0F}, none, {10.4F, 0.1F, 10.4F}},
+  add(Shape::Box, place({0.0F, -0.06F, 0.0F}, none, {10.4F, 0.1F, 10.4F}),
       {0.16F, 0.18F, 0.20F}, true);
 
   // Walls, 1 m high and 0.2 m thick, around a 10 x 10 m area. They stand 1 cm
   // outside it so the grid's outer lines don't flicker against them.
-  add(Shape::Box, {{0.0F, 0.5F, -5.11F}, none, {10.42F, 1.0F, 0.2F}}, wallColor,
-      true);
-  add(Shape::Box, {{0.0F, 0.5F, 5.11F}, none, {10.42F, 1.0F, 0.2F}}, wallColor,
-      true);
-  add(Shape::Box, {{-5.11F, 0.5F, 0.0F}, none, {0.2F, 1.0F, 10.02F}}, wallColor,
-      true);
-  add(Shape::Box, {{5.11F, 0.5F, 0.0F}, none, {0.2F, 1.0F, 10.02F}}, wallColor,
-      true);
+  add(Shape::Box, place({0.0F, 0.5F, -5.11F}, none, {10.42F, 1.0F, 0.2F}),
+      wallColor, true);
+  add(Shape::Box, place({0.0F, 0.5F, 5.11F}, none, {10.42F, 1.0F, 0.2F}),
+      wallColor, true);
+  add(Shape::Box, place({-5.11F, 0.5F, 0.0F}, none, {0.2F, 1.0F, 10.02F}),
+      wallColor, true);
+  add(Shape::Box, place({5.11F, 0.5F, 0.0F}, none, {0.2F, 1.0F, 10.02F}),
+      wallColor, true);
 
   // Crate, plank, pipe (a cylinder laid down by a quarter turn) and drum. All
   // but the crate slide slowly, and the tilted plank drops to the floor.
   // Objects don't collide with each other or the walls yet (P3.4 onwards), so
   // after about ten seconds they pass through the walls.
-  add(Shape::Box, {{0.0F, 0.5F, 0.0F}, none, {1.0F, 1.0F, 1.0F}},
+  add(Shape::Box, place({0.0F, 0.5F, 0.0F}, none, {1.0F, 1.0F, 1.0F}),
       {0.85F, 0.45F, 0.20F}, false);
   add(Shape::Box,
-      {{-1.3F, 0.45F, 0.9F}, {0.0F, 0.5F, 0.4F}, {1.6F, 0.2F, 0.5F}},
+      place({-1.3F, 0.45F, 0.9F}, {0.0F, 0.5F, 0.4F}, {1.6F, 0.2F, 0.5F}),
       {0.35F, 0.55F, 0.75F}, false, {0.0F, 0.0F, 0.3F});
   add(Shape::Cylinder,
-      {{-2.6F, 0.2F, -1.0F},
-       {glm::half_pi<float>(), 0.6F, 0.0F},
-       {0.4F, 1.8F, 0.4F}},
+      place({-2.6F, 0.2F, -1.0F}, {glm::half_pi<float>(), 0.6F, 0.0F},
+            {0.4F, 1.8F, 0.4F}),
       {0.55F, 0.60F, 0.62F}, false, {-0.25F, 0.0F, 0.2F});
-  add(Shape::Cylinder, {{1.3F, 0.4F, -2.3F}, none, {0.6F, 0.8F, 0.6F}},
+  add(Shape::Cylinder, place({1.3F, 0.4F, -2.3F}, none, {0.6F, 0.8F, 0.6F}),
       {0.75F, 0.25F, 0.22F}, false, {0.4F, 0.0F, 0.3F});
 
   // The robot pusher: a yellow blade 1.4 m wide, 0.5 m high and 0.15 m thick,
   // near the front wall, facing into the arena. It drives at up to 2 m/s.
-  add(Shape::Box, {{0.0F, 0.25F, 3.5F}, none, {1.4F, 0.5F, 0.15F}},
+  add(Shape::Box, place({0.0F, 0.25F, 3.5F}, none, {1.4F, 0.5F, 0.15F}),
       {0.95F, 0.75F, 0.15F}, false);
   scene.world.setPusher(
       static_cast<std::uint32_t>(scene.world.objects().size() - 1), 2.0F);

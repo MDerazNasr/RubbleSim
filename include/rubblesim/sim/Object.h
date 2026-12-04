@@ -23,6 +23,10 @@ struct Object {
   Shape shape = Shape::Box;
   Transform transform;
   glm::vec3 velocity{0.0F, 0.0F, 0.0F}; // metres per second
+  // How fast it spins, in radians per second, as a vector: its direction is
+  // the axis it turns about (right-hand rule) and its length the rate, in
+  // world axes. The box engine keeps it at zero; MuJoCo sets it.
+  glm::vec3 angularVelocity{0.0F, 0.0F, 0.0F};
 
   float mass = 1.0F;        // kilograms; ignored for static objects
   float friction = 0.5F;    // how much sliding is resisted, usually 0 to 1

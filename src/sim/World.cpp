@@ -57,7 +57,8 @@ void World::setPusher(std::uint32_t objectId, float maxSpeed) {
   Object &blade = current.objects.at(objectId); // throws if there is no such id
   blade.isKinematic = true;
   blade.isStatic = false;
-  current.pusher = Pusher{objectId, maxSpeed};
+  current.pusher =
+      Pusher{objectId, maxSpeed, headingOf(blade.transform.rotation)};
 }
 
 std::vector<ContactRecord> World::contactRecords() const {
@@ -75,8 +76,9 @@ void World::step(const InputCommand &command) {
     Object &blade = current.objects[current.pusher->objectId];
     blade.velocity =
         pusherVelocity(command.pusherMove, current.pusher->maxSpeed);
-    blade.transform.rotationRadians.y =
-        pusherHeading(command.pusherMove, blade.transform.rotationRadians.y);
+    current.pusher->headingRadians =
+        pusherHeading(command.pusherMove, current.pusher->headingRadians);
+    blade.transform.rotation = headingRotation(current.pusher->headingRadians);
   }
 
   // Everything else is the engine's job: contacts, forces and movement.

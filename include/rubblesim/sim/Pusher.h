@@ -3,6 +3,7 @@
 #include "rubblesim/sim/Contact.h"
 #include "rubblesim/sim/Object.h"
 
+#include <glm/ext/quaternion_float.hpp>
 #include <glm/vec2.hpp>
 #include <glm/vec3.hpp>
 
@@ -17,6 +18,9 @@ namespace rubblesim {
 struct Pusher {
   std::uint32_t objectId = 0; // the blade, in the world's objects
   float maxSpeed = 2.0F;      // metres per second
+  // Its turn about the vertical axis, in radians; 0 faces -z. The blade's
+  // rotation is always exactly this turn.
+  float headingRadians = 0.0F;
 };
 
 // The blade's velocity for a command's move: the move's direction at up to
@@ -27,6 +31,14 @@ glm::vec3 pusherVelocity(const glm::vec2 &move, float maxSpeed);
 // The turn about the vertical axis that points the blade's front (-z in its
 // own space) along the move. Standing still keeps the current heading.
 float pusherHeading(const glm::vec2 &move, float currentHeading);
+
+// The heading (as pusherHeading measures it) of an object turned by
+// `rotation`: which way its front (-z in its own space) points, seen from
+// above. Tilts are ignored.
+float headingOf(const glm::quat &rotation);
+
+// The rotation of a blade with this heading: a turn about the vertical axis.
+glm::quat headingRotation(float headingRadians);
 
 // The pusher's velocity with every part removed that would drive it into
 // something it can't move: a static object it touches, or a chain of touching

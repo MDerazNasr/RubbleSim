@@ -58,6 +58,12 @@ std::unique_ptr<PhysicsBackend> BoxBackend::clone() const {
 void BoxBackend::step(WorldState &state) {
   std::vector<Object> &objects = state.objects;
 
+  // This engine can't turn things: rotations never change, and any spin an
+  // object was given is dropped.
+  for (Object &object : objects) {
+    object.angularVelocity = glm::vec3(0.0F);
+  }
+
   // Contacts from where everything is now (bounds are up to date), for the
   // pairs the grid finds. They are found before gravity, so a sleeper's
   // neighbours are judged by how they moved last step, not by this step's pull

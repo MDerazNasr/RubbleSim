@@ -1,6 +1,8 @@
 #include "rubblesim/sim/Pusher.h"
 
+#include <glm/ext/quaternion_trigonometric.hpp>
 #include <glm/geometric.hpp>
+#include <glm/gtc/quaternion.hpp>
 
 #include <cmath>
 #include <deque>
@@ -80,6 +82,17 @@ float pusherHeading(const glm::vec2 &move, float currentHeading) {
   // Turning by angle a about y takes the front (0, 0, -1) to (-sin a, 0, -cos
   // a). Setting that equal to the move gives a = atan2(-x, -z).
   return std::atan2(-move.x, -move.y);
+}
+
+float headingOf(const glm::quat &rotation) {
+  // Where the front ends up, flattened onto the floor; the same atan2 as
+  // pusherHeading.
+  const glm::vec3 front = rotation * glm::vec3(0.0F, 0.0F, -1.0F);
+  return std::atan2(-front.x, -front.z);
+}
+
+glm::quat headingRotation(float headingRadians) {
+  return glm::angleAxis(headingRadians, glm::vec3(0.0F, 1.0F, 0.0F));
 }
 
 glm::vec3 unblockedPusherVelocity(std::span<const Object> objects,

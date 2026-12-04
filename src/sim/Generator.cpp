@@ -34,7 +34,9 @@ Footprint footprintOf(const glm::vec3 &position,
   // Each corner of the box is centre + R * (±half size). Its furthest reach
   // along world x is |R row x| . half size, and the same for z.
   const glm::mat3 rotation(
-      modelMatrix({{0.0F, 0.0F, 0.0F}, rotationRadians, {1.0F, 1.0F, 1.0F}}));
+      modelMatrix({{0.0F, 0.0F, 0.0F},
+                   rotationFromEulerRadians(rotationRadians),
+                   {1.0F, 1.0F, 1.0F}}));
   const glm::vec3 half = size / 2.0F;
   float reachX = 0.0F;
   float reachZ = 0.0F;

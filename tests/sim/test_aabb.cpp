@@ -99,7 +99,8 @@ TEST_CASE(
 TEST_CASE("a quarter turn about y swaps the box's x and z extents") {
   Transform transform;
   transform.scale = {4.0F, 1.0F, 0.5F}; // a plank along x
-  transform.rotationRadians.y = glm::half_pi<float>();
+  transform.rotation =
+      rubblesim::rotationFromEulerRadians({0.0F, glm::half_pi<float>(), 0.0F});
   const Aabb box = aabbFromTransform(transform);
   // cos(90°) is not exactly 0 in floats, so allow a tiny error.
   CHECK(box.max.x == doctest::Approx(0.25F).epsilon(1e-5));
@@ -109,7 +110,8 @@ TEST_CASE("a quarter turn about y swaps the box's x and z extents") {
 
 TEST_CASE("a box turned 45 degrees gets a larger enclosing AABB") {
   Transform transform;
-  transform.rotationRadians.y = glm::quarter_pi<float>();
+  transform.rotation = rubblesim::rotationFromEulerRadians(
+      {0.0F, glm::quarter_pi<float>(), 0.0F});
   const Aabb box = aabbFromTransform(transform);
   // The unit square's corners now point along x and z, at half the diagonal.
   const float halfDiagonal = 0.5F * glm::root_two<float>();
@@ -127,9 +129,9 @@ TEST_CASE("the AABB matches the extremes of the transformed corners") {
     transform.position = {random.uniform(-5.0F, 5.0F),
                           random.uniform(-5.0F, 5.0F),
                           random.uniform(-5.0F, 5.0F)};
-    transform.rotationRadians = {random.uniform(-3.2F, 3.2F),
-                                 random.uniform(-3.2F, 3.2F),
-                                 random.uniform(-3.2F, 3.2F)};
+    transform.rotation = rubblesim::rotationFromEulerRadians(
+        {random.uniform(-3.2F, 3.2F), random.uniform(-3.2F, 3.2F),
+         random.uniform(-3.2F, 3.2F)});
     transform.scale = {random.uniform(0.05F, 4.0F), random.uniform(0.05F, 4.0F),
                        random.uniform(0.05F, 4.0F)};
 

@@ -8,7 +8,8 @@ namespace rubblesim {
 
 // RubbleSim's own engine (Phase 3): axis-aligned boxes, a spatial hash grid,
 // sequential impulses with friction and warm starting, position correction,
-// the support heuristic and sleeping. No rotation.
+// the support heuristic and sleeping. No rotation: objects keep the rotation
+// they start with, and their angular velocity is held at zero.
 class BoxBackend final : public PhysicsBackend {
 public:
   BoxBackend(const PhysicsSettings &settings, float timestepSeconds);

@@ -177,7 +177,8 @@ TEST_CASE("Static, kinematic and sleeping objects ignore gravity") {
 TEST_CASE("Every object's bounds follow its transform") {
   World world;
   Object tilted = boxAt(2.0F, {0.5F, 0.0F, 0.2F});
-  tilted.transform.rotationRadians = {0.3F, 0.7F, -0.2F};
+  tilted.transform.rotation =
+      rubblesim::rotationFromEulerRadians({0.3F, 0.7F, -0.2F});
   tilted.transform.scale = {2.0F, 0.3F, 0.6F};
   world.addObject(tilted);
   Object wall = boxAt(0.5F);

@@ -75,9 +75,9 @@ std::vector<Object> randomScene(Random &random) {
                               scale * random.uniform(0.2F, 1.0F),
                               scale * random.uniform(0.2F, 1.0F)};
     if (random.uniform(0.0F, 1.0F) < 0.5F) {
-      object.transform.rotationRadians = {random.uniform(-3.2F, 3.2F),
-                                          random.uniform(-3.2F, 3.2F),
-                                          random.uniform(-3.2F, 3.2F)};
+      object.transform.rotation = rubblesim::rotationFromEulerRadians(
+          {random.uniform(-3.2F, 3.2F), random.uniform(-3.2F, 3.2F),
+           random.uniform(-3.2F, 3.2F)});
     }
     const float role = random.uniform(0.0F, 1.0F);
     object.isStatic = role < 0.1F;

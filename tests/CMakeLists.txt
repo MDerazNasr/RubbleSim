@@ -7,6 +7,7 @@ add_executable(rubblesim_tests
     rendering/test_orbit_camera.cpp
     physics/test_mujoco_link.cpp
     physics/test_physics_backend.cpp
+    physics/test_rotation_state.cpp
     rendering/test_primitive_factory.cpp
     sim/test_aabb.cpp
     sim/test_broadphase.cpp

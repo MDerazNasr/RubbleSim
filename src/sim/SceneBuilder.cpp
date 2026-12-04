@@ -86,7 +86,9 @@ Scene buildScene(const Scenario &scenario) {
   for (const ObjectSpec &spec : objects) {
     Object object;
     object.shape = spec.shape;
-    object.transform = {spec.position, spec.rotationRadians, spec.size};
+    object.transform = {spec.position,
+                        rotationFromEulerRadians(spec.rotationRadians),
+                        spec.size};
     object.mass = spec.mass;
     object.friction = spec.friction;
     object.restitution = spec.restitution;
