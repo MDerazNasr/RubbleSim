@@ -26,6 +26,7 @@ void addStaticBox(Scene &scene, const glm::vec3 &position,
 
 Scene buildScene(const Scenario &scenario) {
   PhysicsSettings physics;
+  physics.engine = scenario.engine;
   physics.gravity = scenario.gravity;
   physics.linearDamping = scenario.linearDamping;
   physics.cellSize = scenario.cellSize;

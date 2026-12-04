@@ -220,7 +220,9 @@ add_library(rubblesim_core STATIC
     src/sim/Support.cpp
     src/sim/Transform.cpp
     src/sim/World.cpp
+    src/physics/BoxBackend.cpp
     src/physics/MujocoInfo.cpp
+    src/physics/PhysicsBackend.cpp
 )
 
 # PUBLIC: rubblesim_core needs these to build, and so does anything that links to

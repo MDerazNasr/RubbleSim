@@ -89,13 +89,12 @@
     },
     {
       "id": "mujoco",
-      "label": "MuJoCo backend",
+      "label": "Physics engines",
       "paths": [
         "src/physics/**",
         "include/rubblesim/physics/**",
-        "**/PhysicsBackend.*",
-        "**/MujocoBackend.*",
-        "tests/physics/**"
+        "tests/physics/**",
+        "**/WorldState.h"
       ],
       "cmds": [
         "mujoco"

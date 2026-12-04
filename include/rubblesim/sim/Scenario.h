@@ -1,5 +1,6 @@
 #pragma once
 
+#include "rubblesim/physics/PhysicsEngine.h"
 #include "rubblesim/sim/Shape.h"
 
 #include <glm/vec2.hpp>
@@ -67,10 +68,11 @@ struct Scenario {
   std::string name;
   std::uint64_t seed = 0;
   int stepsPerSecond = 120;
-  glm::vec3 gravity{0.0F, -9.81F, 0.0F}; // metres per second squared
-  float linearDamping = 0.05F;           // per second; see PhysicsSettings
-  float angularDamping = 0.05F;          // unused: objects don't spin in V1
-  float cellSize = 1.0F;                 // spatial hash cell, metres
+  PhysicsEngine engine = PhysicsEngine::Box; // "physics": "box" or "mujoco"
+  glm::vec3 gravity{0.0F, -9.81F, 0.0F};     // metres per second squared
+  float linearDamping = 0.05F;               // per second; see PhysicsSettings
+  float angularDamping = 0.05F;              // unused: objects don't spin in V1
+  float cellSize = 1.0F;                     // spatial hash cell, metres
   ArenaSpec arena;
   std::optional<PusherSpec> pusher;
   std::vector<ObjectSpec> objects;

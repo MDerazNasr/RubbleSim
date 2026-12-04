@@ -63,10 +63,11 @@ TEST_CASE("Broken JSON reports the line and column") {
 }
 
 TEST_CASE("A misspelt setting is an error, not ignored") {
-  CHECK(errorFor(R"({"name": "x", "gravty": [0, -9.81, 0]})") ==
-        "test.json: /gravty: unknown setting (allowed: name, seed, "
-        "steps_per_second, gravity, damping, cell_size, arena, pusher, "
-        "objects, generate, cameras, outputs)");
+  CHECK(
+      errorFor(R"({"name": "x", "gravty": [0, -9.81, 0]})") ==
+      "test.json: /gravty: unknown setting (allowed: name, seed, "
+      "steps_per_second, physics, gravity, damping, cell_size, arena, pusher, "
+      "objects, generate, cameras, outputs)");
 }
 
 TEST_CASE("Errors point at the exact place in the file") {

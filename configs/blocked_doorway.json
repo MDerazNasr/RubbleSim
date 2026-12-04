@@ -5,6 +5,7 @@
   "name": "Blocked doorway",
   "seed": 42,
   "steps_per_second": 120,
+  "physics": "box",   // the engine: "box" (ours) or "mujoco"
   "gravity": [0, -9.81, 0],
   "damping": { "linear": 0.05, "angular": 0.05 },
   "cell_size": 1.0,

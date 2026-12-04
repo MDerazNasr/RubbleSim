@@ -1,59 +1,43 @@
 #pragma once
 
+#include "rubblesim/physics/PhysicsBackend.h"
 #include "rubblesim/sim/Contact.h"
 #include "rubblesim/sim/FrameSnapshot.h"
 #include "rubblesim/sim/InputCommand.h"
 #include "rubblesim/sim/Object.h"
 #include "rubblesim/sim/Pusher.h"
-#include "rubblesim/sim/Sleep.h"
-#include "rubblesim/sim/Solver.h"
-#include "rubblesim/sim/SpatialHash.h"
-
-#include <glm/vec3.hpp>
+#include "rubblesim/sim/WorldState.h"
 
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <vector>
 
 namespace rubblesim {
 
-// Everything in the world that changes over time, in one copyable value.
-// Copying it is a complete snapshot; assigning it back restores the world.
-struct WorldState {
-  std::uint64_t tick = 0; // steps taken since the start
-  std::vector<Object> objects;
-  InputCommand lastCommand;     // the command of the most recent step
-  std::optional<Pusher> pusher; // empty until setPusher is called
-  // The contacts found and solved in the most recent step, in pair order.
-  ContactSet contacts;
-};
-
-// The physical constants of a world. The defaults are plain Earth gravity, no
-// damping and a floor at y = 0; a scenario file can change them.
-struct PhysicsSettings {
-  // Acceleration on every free object, in metres per second squared.
-  glm::vec3 gravity{0.0F, -9.81F, 0.0F};
-  // How quickly free objects lose speed on their own, as a rate per second:
-  // each step multiplies velocity by 1 / (1 + linearDamping x timestep).
-  // 0 keeps speed forever; 0.05 loses about 5% a second.
-  float linearDamping = 0.0F;
-  // The height of the ground plane. No free object's bounding box goes below
-  // it.
-  float floorHeight = 0.0F;
-  // The broadphase grid's cell size in metres (see SpatialHash.h).
-  float cellSize = 1.0F;
-  SolverSettings solver;
-  SleepSettings sleep;
-};
-
 // The simulated world. It only changes in step(), by exactly one fixed
 // timestep, so the same objects and the same commands always give the same
-// result.
+// result. It holds the state and the pusher's rules; a physics engine (a
+// PhysicsBackend, chosen by physics.engine) moves the objects.
 class World {
 public:
-  // 1/120 s by default: 120 steps per simulated second.
+  // 1/120 s by default: 120 steps per simulated second. Makes the engine
+  // physics.engine names; throws std::invalid_argument if it isn't available.
   explicit World(float timestepSeconds = 1.0F / 120.0F,
                  const PhysicsSettings &physics = {});
+  // Uses the given engine instead (tests use a stand-in engine this way). It
+  // must not be null.
+  World(float timestepSeconds, const PhysicsSettings &physics,
+        std::unique_ptr<PhysicsBackend> engine);
+
+  // A World owns its engine through a unique_ptr, which can't be copied, so
+  // copying is written out: the copy gets its own clone of the engine. Moving
+  // just hands the engine over.
+  World(const World &other);
+  World &operator=(const World &other);
+  World(World &&other) noexcept = default;
+  World &operator=(World &&other) noexcept = default;
+  ~World() = default;
 
   // Adds an object and returns its id, which is also its index in objects().
   // The id field of the argument is ignored.
@@ -65,21 +49,9 @@ public:
 
   // Advances the world by one timestep:
   // 1. sets the pusher's velocity and heading from the command;
-  // 2. finds the contacts (pairs whose bounds overlap, from the spatial hash)
-  //    and wakes sleeping objects that are hit by something moving or have
-  //    lost their support;
-  // 3. adds gravity and damping to every awake free object's velocity;
-  // 4. stops the pusher driving into walls or into objects pinned against
-  //    them, and solves the contacts, changing velocities so nothing is still
-  //    moving into anything;
-  // 5. moves every awake, non-static object by its new velocity and backs the
-  //    pusher out of any wall it reached;
-  // 6. pushes apart objects that still overlap by more than a small slop,
-  //    and slides boxes whose centre hangs beyond their support off the edge;
-  // 7. lifts free objects that went below the floor back onto it (bouncing if
-  //    they hit it fast enough);
-  // 8. puts objects that have stayed nearly still long enough to sleep;
-  // 9. counts the tick.
+  // 2. lets the physics engine find and resolve contacts and move everything
+  //    (BoxBackend.h lists the box engine's steps);
+  // 3. records the command and counts the tick.
   void step(const InputCommand &command);
 
   const std::vector<Object> &objects() const { return current.objects; }
@@ -93,6 +65,7 @@ public:
   std::vector<ContactRecord> contactRecords() const;
   float timestepSeconds() const { return timestep; }
   const PhysicsSettings &physics() const { return settings; }
+  PhysicsEngine engine() const { return backend->engine(); }
 
   // A read-only view for drawing this frame; valid until the world next
   // changes.
@@ -107,10 +80,9 @@ private:
   float timestep;
   PhysicsSettings settings;
   WorldState current;
-  // Scratch space for finding pairs, reused every step. Not part of the state:
-  // copying or restoring a world never needs it, and results don't depend on
-  // what it held before.
-  SpatialHash grid;
+  // The engine that moves the objects. Never null (except in a World that was
+  // moved from, which may only be assigned to or destroyed).
+  std::unique_ptr<PhysicsBackend> backend;
 };
 
 } // namespace rubblesim

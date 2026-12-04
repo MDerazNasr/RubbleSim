@@ -187,6 +187,19 @@ Shape readShape(const json &node, const std::string &where) {
        "expected \"box\" or \"cylinder\", got \"" + name + "\"");
 }
 
+PhysicsEngine readEngine(const json &node) {
+  std::string name;
+  read(node, "physics", "", name);
+  if (name == "box") {
+    return PhysicsEngine::Box;
+  }
+  if (name == "mujoco") {
+    // Listed so the error says what's coming; P4.6 builds the engine.
+    fail("/physics", "the \"mujoco\" engine isn't available yet (P4.6)");
+  }
+  fail("/physics", "expected \"box\" or \"mujoco\", got \"" + name + "\"");
+}
+
 ObjectSpec readObject(const json &node, const std::string &where) {
   checkObject(node, where,
               {"shape", "position", "rotation_degrees", "size", "mass",
@@ -261,9 +274,9 @@ CameraSpec readCamera(const json &node, const std::string &where) {
 
 Scenario readScenario(const json &root) {
   checkObject(root, "",
-              {"name", "seed", "steps_per_second", "gravity", "damping",
-               "cell_size", "arena", "pusher", "objects", "generate", "cameras",
-               "outputs"});
+              {"name", "seed", "steps_per_second", "physics", "gravity",
+               "damping", "cell_size", "arena", "pusher", "objects", "generate",
+               "cameras", "outputs"});
   Scenario scenario;
   if (!root.contains("name")) {
     fail("/", "a scenario needs a \"name\"");
@@ -278,6 +291,9 @@ Scenario readScenario(const json &root) {
   readWhole(root, "steps_per_second", "", rate, 10, 10000);
   scenario.stepsPerSecond = static_cast<int>(rate);
 
+  if (root.contains("physics")) {
+    scenario.engine = readEngine(root);
+  }
   read(root, "gravity", "", scenario.gravity);
   if (root.contains("damping")) {
     const json &damping = root.at("damping");
