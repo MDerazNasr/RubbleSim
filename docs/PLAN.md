@@ -217,7 +217,7 @@ Goal: debris reacts, stacks hold, scenes settle. Concepts: broadphase and narrow
 - [x] **P3.2 Gravity and integration** — [core] semi-implicit Euler with damping; floor contact.
 - [x] **P3.3 Brute-force pairs** — all-pairs broadphase, kept as the reference for testing.
 - [x] **P3.4 Contact generation** — [core] normal from the smallest overlap axis, point at the center of the overlap region, penetration depth.
-- [ ] **P3.5 Impulse solver** — [core] mass-weighted normal impulse with restitution, iterated in sorted pair order.
+- [x] **P3.5 Impulse solver** — [core] mass-weighted normal impulse with restitution, iterated in sorted pair order.
 - [ ] **P3.6 Position correction** — remove penetration gradually with a slop allowance.
 - [ ] **P3.7 Friction** — tangential impulse limited by the normal impulse.
 - [ ] **P3.8 Pusher contacts** — infinite-mass kinematic response.

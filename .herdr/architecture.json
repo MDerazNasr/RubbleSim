@@ -59,6 +59,9 @@
       "id": "collision",
       "label": "Collision",
       "paths": [
+        "src/sim/Solver.cpp",
+        "include/rubblesim/sim/Solver.h",
+        "tests/sim/test_solver.cpp",
         "src/sim/Contact.cpp",
         "include/rubblesim/sim/Contact.h",
         "tests/sim/test_contact.cpp",

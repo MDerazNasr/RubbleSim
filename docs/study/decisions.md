@@ -288,3 +288,18 @@ records the reasoning in a form you can say out loud.
   costs a few subtractions, and pushing out by it provably separates the boxes
   (tested on 500 random pairs). One point is enough without rotation.
 
+## D28. Sequential impulses with warm starting (P3.5)
+
+- **Chose:** sequential impulses, 8 passes, accumulated normal impulse clamped
+  at 0, contacts in sorted pair order, floor constraints first; restitution =
+  the higher of the two, bounce only above 1 m/s; warm starting from last
+  step's impulses (same pair and normal), with last step's contacts kept in
+  `WorldState`.
+- **Alternatives:** no warm starting (the plan's minimum: a 5-box stack sank
+  702 mm in 10 s); more iterations instead (16 passes still sank 217 mm and
+  cost twice as much); an exact LCP solve (slow, complex); averaging or
+  multiplying restitution.
+- **Why:** this is Box2D's design, well understood and robust. Warm starting is
+  cheap (sorted lists merge in linear time) and is what makes stacks hold.
+  Keeping the contacts in the state keeps snapshots and replays exact.
+

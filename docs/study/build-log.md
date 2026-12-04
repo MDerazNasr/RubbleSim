@@ -470,3 +470,40 @@ some direction. The hand-written examples all passed; a randomized test with 500
 random pairs failed 24 times and found it. Fixed. Four planted bugs were each
 caught.
 
+## P3.5 Impulse solver (things collide)
+
+Objects now react to each other. Every tick the world finds what is touching
+and gives each pair a push to stop them moving into each other. Heavier objects
+push lighter ones harder, walls and the pusher never give way, and bouncy
+objects bounce. Boxes dropped on boxes stay stacked.
+
+**Demo:** a new test scene, `configs/collision_test.json`. The pusher shoves a
+crate into a second crate; three crates fall onto each other and form a stack;
+a bouncy red drum bounces on the floor. There is no friction yet, so pushed
+crates slide on as if on ice (P3.7 fixes that).
+
+![Clip: pusher, falling stack and bouncing drum](demos/P3.5-collisions.gif)
+![After 3 seconds: the stack holds](demos/P3.5-collisions-3s.png)
+
+The doorway with collisions: the pusher now shoves the rubble instead of
+passing through it.
+
+![Clip: the doorway, rubble pushed aside](demos/P3.5-doorway.gif)
+
+**A problem found and fixed:** the first version made a stack of 5 boxes sink
+into itself by 70 cm in 10 seconds, because each tick rebuilt the support from
+scratch. The standard fix is to start each tick from the pushes of the last
+one ("warm starting"). Now the stack sinks 1.6 mm in 10 s, and P3.6 will remove
+even that.
+
+```text
+5-box stack, 10 s     without warm start    with warm start
+8 passes per tick          702 mm               1.6 mm
+```
+
+**Tests:** 16 new tests (164 in all), all passing, including momentum being
+conserved over 200 random collisions. Six planted bugs were each caught.
+
+**Try it live:** `./build/rubblesim --scenario configs/collision_test.json`,
+then drive with WASD or the arrow keys.
+

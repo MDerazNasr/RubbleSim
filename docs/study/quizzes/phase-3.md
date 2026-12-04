@@ -6,9 +6,11 @@ Then mark it in the **You** line: `confident` or `shaky`, plus a note.
 Lessons: [P3.1](../lessons/P3.1-aabb-type.md) ·
 [P3.2](../lessons/P3.2-gravity-and-integration.md) ·
 [P3.3](../lessons/P3.3-brute-force-pairs.md) ·
-[P3.4](../lessons/P3.4-contact-generation.md) · Concept notes:
+[P3.4](../lessons/P3.4-contact-generation.md) ·
+[P3.5](../lessons/P3.5-impulse-solver.md) · Concept notes:
 [collision-detection.md](../concepts/collision-detection.md),
-[integration.md](../concepts/integration.md)
+[integration.md](../concepts/integration.md),
+[collision-response.md](../concepts/collision-response.md)
 
 ## P3.1 AABB type
 
@@ -265,6 +267,71 @@ You:
 > A randomized property test: for 500 random pairs, pushing the second box out
 > by the depth along the normal must leave them exactly touching. Random cases
 > included containment, which the hand-picked examples didn't.
+
+You:
+
+## P3.5 Impulse solver
+
+**Q3.5a** *Interview:* Derive the impulse for one contact.
+
+> Relative normal velocity v_rel = (v_b − v_a)·n. An impulse J along n changes
+> v_b by J/m_b and v_a by −J/m_a, so v_rel changes by J(1/m_a + 1/m_b). To reach
+> the target: J = (v_target − v_rel) / (1/m_a + 1/m_b).
+
+You:
+
+**Q3.5b** A 10 kg crate at 1 m/s hits a 1 kg box at rest, no bounce. Final
+speeds and impulse?
+
+> Both 10/11 ≈ 0.909 m/s (momentum 10 shared by 11 kg). Impulse on the box =
+> 1 kg × 0.909 m/s ≈ 0.909 N·s.
+
+You:
+
+**Q3.5c** How do walls and the pusher stay put without special-case code?
+
+> Their inverse mass is 0, so impulses change their velocity by nothing and
+> the other object takes the whole correction.
+
+You:
+
+**Q3.5d** Why is there a restitution threshold?
+
+> Gravity gives resting objects a small downward speed every tick. With bounce
+> applied to that, they would hop forever. Below 1 m/s closing speed the target
+> is 0, so they settle.
+
+You:
+
+**Q3.5e** *Interview:* Why clamp the accumulated impulse instead of each
+iteration's impulse?
+
+> Gauss–Seidel can overshoot in an early pass. Clamping the total lets later
+> passes take some back (negative increments) while the contact overall only
+> pushes. Clamping each increment would lock in the overshoot and cause jitter.
+
+You:
+
+**Q3.5f** *Interview:* What is warm starting and what did it change here?
+
+> Starting each contact from last step's impulse (same pair, same normal)
+> instead of 0. A 5-box stack sank 702 mm in 10 s without it and 1.6 mm with
+> it at 8 iterations.
+
+You:
+
+**Q3.5g** Why is the bounce target computed before the iterations?
+
+> It must come from the speed at impact. Inside the loop, later passes would
+> see the already-reduced speed and bounce less (or not at all).
+
+You:
+
+**Q3.5h** Why are last step's contacts part of `WorldState`?
+
+> Warm starting reads them, so they affect the next step. A snapshot without
+> them would restore a world that steps differently from the original, which
+> breaks replays.
 
 You:
 
