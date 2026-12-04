@@ -620,3 +620,27 @@ slipped past the first tests (a sleeper keeping its old speed, and the
 half-second count not starting again after a shove), so I added a test for
 each, and both are now caught.
 
+## P3.10 Support heuristic
+
+Objects in RubbleSim can't rotate, so until now a box hanging with its middle
+past the edge of the box below just balanced there. Now such a box slides off
+the edge and drops, standing in for tipping over. A box with its middle still
+over its support stays put, and a plank across two crates is held up by both.
+
+**Demo:** four arrangements, left to right: a box with its middle 15 cm past
+the edge (slides off), one 15 cm inside the edge (stays), a plank across two
+crates (stays), and a leaning staircase of three (the top two come down).
+
+![Clip: overhanging boxes slide off; supported ones stay](demos/P3.10-support.gif)
+
+**It's a stand-in, and says so:** a real box would tip and land on its side;
+here it slides off and lands upright. And each box is only checked against
+what's directly under it, so a tower where each box is just supported stands
+even if the tower as a whole leans too far.
+
+**Tests:** 9 new tests (209 in all), all passing. An older test caught a
+problem: a box being slid off was pushed into its neighbour faster than
+overlaps get cleared. Now it leans on the neighbour instead. Five planted
+bugs; one slipped past at first (the floor not counting as support), so I added
+a test that catches it.
+

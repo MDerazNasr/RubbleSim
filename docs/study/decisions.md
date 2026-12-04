@@ -353,3 +353,16 @@ records the reasoning in a form you can say out loud.
   the visible results the plan asks for: settled piles freeze exactly and
   wake when hit. Islands can come later; Phase 4 builds the contact graph.
 
+## D33. Tipping stands in as a sideways slide (P3.10)
+
+- **Chose:** an awake object off the floor whose centre isn't above the
+  rectangle around its support overlaps is moved sideways at 0.5 m/s, away
+  from that rectangle, until it slides off and falls. It is kept awake while
+  this happens and isn't moved into neighbours at its side.
+- **Alternatives:** full rigid-body rotation (angular velocity, inertia,
+  corner contacts); adding a sideways velocity (friction cancels it); leaving
+  boxes balanced on edges.
+- **Why:** rotation is out of scope for V1, but boxes balanced on their
+  edges look wrong and would make piles unrealistically tall. A position
+  nudge is simple, deterministic and always gets the box off.
+

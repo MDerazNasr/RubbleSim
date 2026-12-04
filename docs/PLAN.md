@@ -222,7 +222,7 @@ Goal: debris reacts, stacks hold, scenes settle. Concepts: broadphase and narrow
 - [x] **P3.7 Friction** — tangential impulse limited by the normal impulse.
 - [x] **P3.8 Pusher contacts** — infinite-mass kinematic response.
 - [x] **P3.9 Sleeping** — sleep after staying under motion thresholds; wake on contact with a moving body or lost support.
-- [ ] **P3.10 Support heuristic** — nudge boxes whose center is not above their support.
+- [x] **P3.10 Support heuristic** — nudge boxes whose center is not above their support.
 - [ ] **P3.11 Spatial hash grid** — [core] insert bounds into cells, deduplicate and sort pairs; keep the floor out of the grid.
 - [ ] **P3.12 Compare broadphases** — test that the hash finds every overlapping pair the brute force finds, over many seeds.
 - [ ] **P3.13 Contact records** — tick, object pair, position, normal, relative velocity, strength proxy.

@@ -11,7 +11,8 @@ Lessons: [P3.1](../lessons/P3.1-aabb-type.md) ·
 [P3.6](../lessons/P3.6-position-correction.md) ·
 [P3.7](../lessons/P3.7-friction.md) ·
 [P3.8](../lessons/P3.8-pusher-contacts.md) ·
-[P3.9](../lessons/P3.9-sleeping.md) · Concept notes:
+[P3.9](../lessons/P3.9-sleeping.md) ·
+[P3.10](../lessons/P3.10-support-heuristic.md) · Concept notes:
 [collision-detection.md](../concepts/collision-detection.md),
 [integration.md](../concepts/integration.md),
 [collision-response.md](../concepts/collision-response.md)
@@ -509,6 +510,60 @@ handle it?
 > (groups of touching objects) together, so a pile sleeps and wakes as one;
 > RubbleSim sleeps objects one by one, and waking spreads through contacts a
 > step at a time.
+
+You:
+
+## P3.10 Support heuristic
+
+**Q3.10a** Why does RubbleSim need a support heuristic at all?
+
+> Objects don't rotate. A box whose centre hangs past an edge would tip off
+> in reality, but without rotation nothing makes it fall: it balances forever.
+
+You:
+
+**Q3.10b** *Interview:* When is a resting body stable, physically?
+
+> When its centre of mass is above its support polygon: the convex outline
+> around all its contact points with what's under it. Otherwise gravity makes
+> a turning moment about the edge and it tips.
+
+You:
+
+**Q3.10c** How does RubbleSim approximate the support polygon, and when is
+that wrong?
+
+> The rectangle around the footprint overlaps with every object under it.
+> For axis-aligned boxes this is close; for rotated objects or supports in an
+> L shape the rectangle is bigger than the true outline, so some boxes are
+> called supported when they would tip. It also checks each box only against
+> what's directly under it, not a whole tower's combined centre.
+
+You:
+
+**Q3.10d** Why does the nudge move the position instead of adding velocity?
+
+> Friction with the support would cancel a small added velocity every step
+> (it can resist up to μg), and a slow box would fall asleep on the edge. A
+> fixed sideways move each step (0.5 m/s) always gets it off, and it is kept
+> awake while it happens.
+
+You:
+
+**Q3.10e** What happens when a tipping box has a neighbour on that side?
+
+> It isn't moved into it: the part of the nudge towards a side contact is
+> removed, so it leans on the neighbour. Without that it was pushed 15 mm
+> into a neighbour in the doorway scene.
+
+You:
+
+**Q3.10f** *Interview:* How would a full engine handle this instead?
+
+> With rotation: angular velocity, an inertia tensor and contact points at
+> the corners. The contact impulses then make a turning moment and the box
+> tips on its own. RubbleSim leaves rotation out of V1 (the plan's physics
+> section: no angular velocity in V1).
 
 You:
 
