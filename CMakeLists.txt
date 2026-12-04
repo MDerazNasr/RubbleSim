@@ -176,6 +176,7 @@ add_library(rubblesim_core STATIC
     src/rendering/OrbitCamera.cpp
     src/rendering/PrimitiveFactory.cpp
     src/sim/Aabb.cpp
+    src/sim/Broadphase.cpp
     src/sim/FixedStepClock.cpp
     src/sim/Generator.cpp
     src/sim/InputSource.cpp
