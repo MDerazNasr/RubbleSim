@@ -443,3 +443,103 @@ walls?
 > (P4.7) has to stop it, as the box engine's pusher rules do.
 
 You:
+
+## P4.7 Step and sync
+
+**Q4.7a** *Interview:* MuJoCo has its own copy of the world. Which copy is
+the master, and when do you copy between them?
+
+> MuJoCo's `mjData` between steps (doubles, warm start, sleep state). After
+> every step its results are copied into RubbleSim's state for rendering,
+> tests and snapshots. RubbleSim's state is written into MuJoCo only when it
+> was changed from outside (restore, a velocity set by hand), detected by
+> comparing it with what the backend last wrote.
+
+You:
+
+**Q4.7b** Why not write RubbleSim's state into MuJoCo before every step?
+
+> It would round MuJoCo's doubles to floats every step and throw away its
+> warm start (last step's forces), making it slower to converge and less
+> precise. Only real outside changes need a reload.
+
+You:
+
+**Q4.7c** Why was the pusher changed from a mocap body to a body with
+motors?
+
+> A mocap body counts as fixed to the world, and MuJoCo makes no contacts
+> between fixed things, so the blade drove through walls. A weld to a mocap
+> target was held back by the weld's damping (1.7 of 2 m/s). Motors with
+> force limits give the commanded speed when free and stall against walls
+> and pinned crates, like a real robot.
+
+You:
+
+**Q4.7d** What does a velocity servo do, and why does it need a force
+limit?
+
+> Force = gain × (commanded − actual speed): it settles at the commanded
+> speed. Without a limit, pushing a crate into a wall it would apply ever
+> larger forces, squeezing the crate into the wall.
+
+You:
+
+**Q4.7e** Why read `qpos` and not `xpos` after `mj_step`?
+
+> `mj_step` computes world poses (`xpos`, `xquat`) at the start of the step,
+> before integrating, so afterwards they are one step old. `qpos` and `qvel`
+> are updated by the integration itself.
+
+You:
+
+**Q4.7f** A free joint's angular velocity: which axes is it in, and how do
+you get world axes?
+
+> The body's own axes. Rotate it by the body's orientation quaternion
+> (`mju_rotVecQuat(out, qvel + 3, qpos + 3)`).
+
+You:
+
+**Q4.7g** *Interview:* How did you choose MuJoCo's step size?
+
+> By a stress test: 90 random 10 s drives in three scenes. One step per
+> 120 Hz tick threw objects over walls in 18 of them (soft contacts with big
+> overlaps push objects out upward); four substeps (480 Hz, near MuJoCo's
+> 500 Hz default) gave none, at about 40 µs a tick.
+
+You:
+
+**Q4.7h** What does `nearestAngle` solve?
+
+> Headings wrap at ±180°. Without it, a target of −179° from a hinge at 179°
+> makes the motor swing 358° instead of 2°. It adds whole turns to the target
+> to bring it within half a turn of the current angle.
+
+You:
+
+**Q4.7i** What happens when MuJoCo goes unstable, and what does the backend
+do about it?
+
+> MuJoCo prints a warning, counts it in `data->warning`, and resets the
+> simulation to its start. The backend checks the count after stepping and
+> throws, so the world never silently jumps back in time.
+
+You:
+
+**Q4.7j** How is a `MujocoBackend` copied, and why that way?
+
+> The compiled model is read-only, so copies share it (`shared_ptr<const>`).
+> `mjData` is deep-copied with `mj_copyData`, including warm start and sleep
+> state, so a copied world continues byte for byte like the original.
+
+You:
+
+**Q4.7k** *Interview:* Does restoring a snapshot replay exactly on MuJoCo?
+
+> Not yet: snapshots hold RubbleSim's floats, not MuJoCo's doubles, warm
+> start or sleep state, so a restored run is close but not bit-identical to
+> the original (two restores of the same snapshot do agree). Exact replay
+> needs MuJoCo's state in the snapshot, or replaying from tick 0 (Phase 6).
+
+You:

@@ -935,3 +935,31 @@ bounciness.
 
 **Tests:** 10 new (273 in all), all passing, no warnings. Seven planted bugs
 were all caught.
+
+## P4.7 Step and sync
+
+MuJoCo now runs the world. Put `"physics": "mujoco"` in a scenario and things
+behave by shape for the first time: balls and pipes roll, a pushed stack
+topples, a crate lands on its side, a ball rolls off the crate it sat on.
+
+![The shapes scene on MuJoCo after the pusher's sweep: the top crate on its side, the ball rolled off, the canister knocked over](demos/P4.7-after-push.png)
+
+Animation: [P4.7-mujoco-shapes.gif](demos/P4.7-mujoco-shapes.gif) (balls and
+the canister still look like cylinders until P4.9).
+
+**Two changes, found by testing:**
+
+- The pusher is now a heavy body driven by motors with a strength limit,
+  like a real robot. The first plan (a body MuJoCo moves without collisions)
+  let it drive straight through walls.
+- MuJoCo takes 4 small steps for every one of ours. With one, objects
+  squeezed against a wall were sometimes thrown over it (18 of 90 random
+  test drives); with four, none.
+
+**Checks against textbook results:** a ball falls exactly as gravity says; a
+ball thrown sliding settles into rolling at 5/7 of its speed.
+
+**Tests:** 14 new (287 in all), all passing, no warnings; our own engine's
+results unchanged. Seven planted bugs were all caught.
+
+**Try it:** `./build/rubblesim --scenario configs/shapes_test.json`

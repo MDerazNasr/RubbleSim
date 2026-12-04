@@ -136,10 +136,35 @@ gives all six ways to move (3 sliding, 3 turning): right for loose rubble. A
 body with no joint is welded to its parent (walls, floor).
 
 **Mocap bodies.** A body marked `mocap` is moved by setting its position each
-step; contacts never push it. That is RubbleSim's kinematic pusher. Caveat:
-moving it by "teleporting" gives MuJoCo no velocity for it, so very fast or
-heavy pushes are better done by joining a real body to the mocap body with a
-spring-like weld (decided in P4.7).
+step; contacts never push it. It counts as fixed to the world, so MuJoCo
+makes no contacts between it and the walls: a mocap blade drives straight
+through them. Joining a real body to the mocap body with a spring-like
+**weld** fixes that, but the weld's damping holds the body back (it reached
+1.7 of 2 m/s in a trial).
+
+**Actuators (motors).** What RubbleSim uses for the pusher (P4.7). The blade
+is a real body with three joints (slide x, slide y, turn about z), and each
+joint has an actuator:
+
+- a **velocity servo** on each slide: force = gain × (commanded − actual
+  speed), so it settles at exactly the commanded speed;
+- a **position servo** on the turn: torque = stiffness × (target − angle) −
+  damping × spin, critically damped so it doesn't overshoot;
+- a **force limit** on all three, so a wall or a pinned crate *stalls* the
+  motor instead of being driven through. That is how a real robot behaves.
+
+**Step size and integrators.** MuJoCo's default step is 2 ms (500 a second).
+RubbleSim ticks at 120 a second and lets MuJoCo take **4 substeps** per tick
+(480 a second): at 120, objects squeezed between the blade and a wall were
+thrown over it. The integrator is **implicitfast**, MuJoCo's recommendation:
+it treats speed-dependent forces (the motors' damping) implicitly, which kept
+a thin heavy pipe from blowing up.
+
+**Reading results.** `qpos`/`qvel` are the joints' own numbers and are up to
+date after `mj_step`. `xpos`/`xquat` (world poses) are computed at the
+*start* of the step, so they lag one step behind. A free joint's 6 velocities
+are 3 linear in world axes and 3 angular in the **body's own axes**; turn the
+angular part by the body's rotation to get world axes.
 
 **Soft (compliant) contacts.** Phase 3's solver treated contacts as hard:
 impulses stop all interpenetration, and a slop absorbs the rest. MuJoCo
@@ -194,7 +219,7 @@ default, stable contact, and bounciness stays a box-engine setting.
 ## 6. How to say it in an interview
 
 - **Robotics and simulation:** "My main engine is MuJoCo: free bodies for the
-  debris, a mocap body for the robot's blade, soft contacts with rolling
+  debris, a motor-driven body for the robot's blade, soft contacts with rolling
   friction. I build the model in code from my scenario files with `mjSpec`, and
   copy `mjData` for snapshots. I checked it against textbook results, like a
   hollow ball settling into rolling at 3/5 of its launch speed."

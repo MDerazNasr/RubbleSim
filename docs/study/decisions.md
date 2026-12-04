@@ -536,6 +536,8 @@ records the reasoning in a form you can say out loud.
 - **Why:** one function holds every MuJoCo convention; the rest of the
   program never sees MuJoCo's types; the spec can still be saved as MJCF for
   debugging.
+- **Update (P4.7):** the pusher is a motor-driven body, not a mocap body
+  (D45).
 
 ## D44. MuJoCo contacts stay critically damped; bounce is box-engine only (P4.6)
 
@@ -550,3 +552,29 @@ records the reasoning in a form you can say out loud.
 - **Why:** the shape behaviours we want (rolling, stacking, toppling) don't
   need bounce, and stability matters more. Revisit with the stepping rate in
   P4.7 or P4.10 if a bouncing ball is wanted.
+
+## D45. The MuJoCo pusher is a body driven by force-limited motors (P4.7)
+
+- **Chose:** a 500 kg blade with slide, slide and hinge joints (no vertical
+  joint); velocity servos on the slides (response 0.02 s, at most 2 g),
+  a critically damped position servo on the hinge; never sleeps; contact
+  groups keep it off the ground. Replaces the mocap body of D43.
+- **Alternatives:** a mocap body (drives through walls: no contacts between
+  world-fixed bodies); a free body welded to a mocap target (reached 1.7 of
+  2 m/s, weld damping); setting the blade's velocity directly every step (no
+  force limit: pinned crates get crushed into walls); the box engine's
+  blocking rules ported to MuJoCo (a second set of special cases).
+- **Why:** force-limited motors are how real robots behave and how MuJoCo
+  users drive robots; walls and pinned crates need no special rules.
+
+## D46. Four MuJoCo steps per tick, implicitfast integrator (P4.7)
+
+- **Chose:** MuJoCo steps at 1/480 s (4 per 120 Hz tick) with
+  `mjINT_IMPLICITFAST`; the backend throws if MuJoCo reports instability.
+- **Alternatives:** one step per tick (18 of 90 random drives threw objects
+  over walls; with Euler, 2 of 20 blew up); a lighter blade with 2 substeps
+  (also 0 of 90, but a 100 kg blade is pushed around by crates); RK4 (stable
+  but 4× the force evaluations).
+- **Why:** measured: 0 failures in 90 drives, about 40 µs a tick; 480 Hz is
+  near MuJoCo's own 500 Hz default. Revisit D44 (bounce) with it: at 480 Hz,
+  bounce up to restitution 0.7 was close to asked.

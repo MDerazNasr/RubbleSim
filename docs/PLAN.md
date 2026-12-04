@@ -168,8 +168,12 @@ pipes roll, cubes stack, a ball on a cube rolls off).
   capsule).
 - Mass from density × volume unless the scenario gives a mass. Rolling friction
   (contact dimension 6) so balls slow down.
-- The pusher is a **mocap body**: moved by us, never by contacts, like our
-  kinematic pusher.
+- The pusher is a **motor-driven body**: two sliding joints and a turning one,
+  each with a force-limited motor, so walls and pinned crates stall it like a
+  real robot (P4.7, decision D45; first planned as a mocap body).
+- MuJoCo takes 4 steps per tick (480 a second) with the implicitfast
+  integrator: at 120 a second, objects squeezed against walls were thrown over
+  them (D46).
 - The model is built in code from our JSON scenario (`mjSpec`); no MJCF files.
 - Our contact records, sleep rules and snapshots are filled from MuJoCo's data,
   so debug views, replay and exports work with both engines.
@@ -274,7 +278,7 @@ quaternions, inertia, model and data, mocap bodies.
 - [x] **P4.4 Rotation in the world state** — [core] orientation as a quaternion and angular velocity in `Object`; the box backend keeps them fixed; snapshots stay plain data.
 - [x] **P4.5 Shapes and materials** — sphere, capsule and cylinder in scenarios; density, friction, rolling friction and bounciness per object.
 - [x] **P4.6 Build the MuJoCo model** — [core] scenario to `mjSpec`: floor, walls, free bodies, the pusher as a mocap body.
-- [ ] **P4.7 Step and sync** — [core] commands move the mocap pusher; MuJoCo steps at our timestep; poses and velocities copied back into objects.
+- [x] **P4.7 Step and sync** — [core] commands move the mocap pusher; MuJoCo steps at our timestep; poses and velocities copied back into objects. *(Built: the pusher became a motor-driven body and MuJoCo takes 4 steps per tick; D45, D46.)*
 - [ ] **P4.8 Contacts and sleeping** — MuJoCo contacts into `ContactRecord`; our sleep and settling rules on its velocities.
 - [ ] **P4.9 Draw what rotates** — sphere and capsule meshes; orientation in the model matrix.
 - [ ] **P4.10 Shape behaviour tests** — a ball rolls and slows; a ball on a cube rolls off; a pipe rolls sideways, not lengthwise; cubes stack; the same run twice is identical.
