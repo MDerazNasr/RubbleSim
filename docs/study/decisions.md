@@ -262,3 +262,15 @@ records the reasoning in a form you can say out loud.
   is the simplest possible contact, keeps everything resting from the first
   tick, and matches P3.11's plan to keep the floor out of the grid.
 
+## D26. Pairs need a dynamic object; brute force stays as the oracle (P3.3)
+
+- **Chose:** `ObjectPair {first < second}` sorted by ids; a pair is kept only
+  if at least one object is dynamic (not static, not kinematic); sleeping
+  objects count. The O(n²) brute force stays in the code as the reference.
+- **Alternatives:** keep all overlapping pairs and let the solver skip useless
+  ones (wasted work, noisier pair counts); collision layers and masks (more
+  general, not needed yet); delete the brute force once the hash exists.
+- **Why:** infinite-mass pairs can never respond, so filtering early is free.
+  A simple oracle is the cheapest way to prove the fast broadphase correct
+  (P3.12).
+

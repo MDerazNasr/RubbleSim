@@ -410,3 +410,38 @@ P3.1's test file had gone in untidy. The check now covers new files.
 **Try it live:** `./build/rubblesim --scenario configs/drop_test.json` (press R
 to drop them again).
 
+## P3.3 Brute-force pairs
+
+The world can now list which pairs of objects might be touching: every pair
+whose bounding boxes overlap. It simply checks every object against every other
+one. Pairs that could never matter are skipped: a wall against a wall, or the
+pusher against a wall (neither can be pushed). This list is what the next tasks
+turn into real collisions.
+
+**Demo 1, the doorway:** the pusher drives straight at the doorway. Pairs it is
+in appear as it reaches the rubble and vanish once it has passed (it still goes
+through everything: no collision response yet).
+
+```text
+tick  time   pusher z  pairs  pusher pairs
+   0  0.00 s     3.50      4      0
+  90  0.75 s     2.00      6      2
+ 150  1.25 s     1.00      6      2
+ 180  1.50 s     0.50      7      3
+ 210  1.75 s     0.00      5      1
+ 240  2.00 s    -0.50      4      0
+```
+
+The 4 pairs that never go away are the rubble pieces whose boxes overlap from
+the start (seen in P3.1).
+
+**Demo 2, why this is only the reference:** checking every pair gets slow fast.
+Twice the objects take four times as long; 4,000 objects take 53 ms, six times a
+whole tick. P3.11 adds a faster method, and this simple one stays to check that
+the fast one finds exactly the same pairs.
+
+![Time to find pairs as the scene grows](demos/P3.3-brute-force-cost.png)
+
+**Tests:** 8 new tests (137 in all), all passing. Four planted bugs were each
+caught.
+

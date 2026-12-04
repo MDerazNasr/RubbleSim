@@ -4,7 +4,8 @@ Answer each question out loud or on paper **before** reading the model answer.
 Then mark it in the **You** line: `confident` or `shaky`, plus a note.
 
 Lessons: [P3.1](../lessons/P3.1-aabb-type.md) ·
-[P3.2](../lessons/P3.2-gravity-and-integration.md) · Concept notes:
+[P3.2](../lessons/P3.2-gravity-and-integration.md) ·
+[P3.3](../lessons/P3.3-brute-force-pairs.md) · Concept notes:
 [collision-detection.md](../concepts/collision-detection.md),
 [integration.md](../concepts/integration.md)
 
@@ -149,6 +150,49 @@ what's the rule now?
 > Floating-point rounding: `min.y + depth` and `(position.y + depth) - 0.5` can
 > differ in the last bit. Now bounds is always recomputed from the transform, so
 > it is exactly `aabbFromTransform(transform)` at all times.
+
+You:
+
+## P3.3 Brute-force pairs
+
+**Q3.3a** *Interview:* How many pair checks does an all-pairs broadphase do for
+n objects, and what happens when n doubles?
+
+> n(n-1)/2, from an inner loop starting at i + 1. O(n²): doubling n roughly
+> quadruples the work.
+
+You:
+
+**Q3.3b** Why keep the slow brute-force version once the spatial hash exists?
+
+> It's simple enough to be obviously correct, so it is the reference: tests run
+> both on many scenes and require identical pairs. Any difference is a bug in
+> the fast one.
+
+You:
+
+**Q3.3c** Which pairs does `canInteract` reject, and why?
+
+> Pairs where neither object is dynamic: static–static, static–kinematic,
+> kinematic–kinematic. Both have infinite mass, so a contact could change
+> nothing. Sleeping objects still count so a hit can wake them.
+
+You:
+
+**Q3.3d** Why must pairs come out in a fixed, sorted order?
+
+> The solver applies impulses pair by pair and the result depends on the order.
+> A fixed order (sorted by ids) keeps runs deterministic; a hash map's iteration
+> order must never decide it.
+
+You:
+
+**Q3.3e** What does `auto operator<=>(const ObjectPair &) const = default;`
+give you?
+
+> Compiler-written comparisons member by member (first, then second): `<`,
+> `>`, `<=`, `>=`, and with a defaulted `<=>` also `==` and `!=`. Enables
+> sorting, `std::is_sorted` and comparing vectors of pairs in tests.
 
 You:
 
