@@ -1,0 +1,20 @@
+// Pusher test (P3.8), driven by the demo script: the pusher shoves a crate,
+// sweeps a heavy drum sideways, then pins the drum against the far wall and
+// stops there. Walls, and objects pinned against them, stop the pusher.
+// Units: metres, kilograms, seconds; angles in degrees.
+{
+  "name": "Pusher test",
+  "seed": 1,
+  "arena": { "width": 5, "depth": 3, "wall_height": 0.6, "wall_thickness": 0.2 },
+
+  "pusher": { "position": [0, 0.8], "width": 1.4, "height": 0.5,
+              "thickness": 0.15, "max_speed": 2.0 },
+
+  "objects": [
+    // Straight ahead: shoved towards the far wall by the first push.
+    { "shape": "box", "position": [0, 0.3, -0.3], "size": [0.6, 0.6, 0.6], "mass": 20 },
+    // A heavy drum to the right: swept sideways, then pinned against the far wall.
+    { "shape": "cylinder", "position": [1.6, 0.35, -1.0], "size": [0.6, 0.7, 0.6],
+      "mass": 80, "color": [0.75, 0.25, 0.22] }
+  ]
+}

@@ -61,9 +61,12 @@ public:
   // Advances the world by one timestep:
   // 1. sets the pusher's velocity and heading from the command;
   // 2. adds gravity and damping to every awake free object's velocity;
-  // 3. finds the contacts (pairs whose bounds overlap) and solves them,
-  //    changing velocities so nothing is still moving into anything;
-  // 4. moves every awake, non-static object by its new velocity;
+  // 3. finds the contacts (pairs whose bounds overlap), stops the pusher
+  //    driving into walls or into objects pinned against them, and solves
+  //    the contacts, changing velocities so nothing is still moving into
+  //    anything;
+  // 4. moves every awake, non-static object by its new velocity and backs the
+  //    pusher out of any wall it reached;
   // 5. pushes apart objects that still overlap by more than a small slop;
   // 6. lifts free objects that went below the floor back onto it (bouncing if
   //    they hit it fast enough);

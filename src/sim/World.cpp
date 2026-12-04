@@ -104,6 +104,14 @@ void World::step(const InputCommand &command) {
   ContactSet found;
   found.contacts =
       makeContacts(current.objects, bruteForcePairs(current.objects));
+  // The pusher has infinite mass, so nothing it touches slows it, except what
+  // can't move at all: walls, and crates pinned against them. Stop it going
+  // that way (it can still slide along) before the solver uses its velocity.
+  if (current.pusher) {
+    current.objects[current.pusher->objectId].velocity =
+        unblockedPusherVelocity(current.objects, found.contacts,
+                                current.pusher->objectId);
+  }
   solveContacts(current.objects, found, current.contacts, settings.floorHeight,
                 settings.solver);
   current.contacts = std::move(found);
@@ -115,6 +123,12 @@ void World::step(const InputCommand &command) {
     // Distance = velocity x time. The pusher moves too, at its set velocity.
     object.transform.position += object.velocity * timestep;
     object.bounds = aabbFromTransform(object.transform);
+  }
+
+  // A step can end with the pusher slightly inside a wall it just reached (it
+  // only stops once touching); move it straight back out.
+  if (current.pusher) {
+    keepPusherOutOfStatics(current.objects, current.pusher->objectId);
   }
 
   // Velocities stop objects moving further into each other, but can't undo

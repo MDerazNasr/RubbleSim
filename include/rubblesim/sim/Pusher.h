@@ -1,9 +1,13 @@
 #pragma once
 
+#include "rubblesim/sim/Contact.h"
+#include "rubblesim/sim/Object.h"
+
 #include <glm/vec2.hpp>
 #include <glm/vec3.hpp>
 
 #include <cstdint>
+#include <span>
 
 namespace rubblesim {
 
@@ -23,5 +27,19 @@ glm::vec3 pusherVelocity(const glm::vec2 &move, float maxSpeed);
 // The turn about the vertical axis that points the blade's front (-z in its
 // own space) along the move. Standing still keeps the current heading.
 float pusherHeading(const glm::vec2 &move, float currentHeading);
+
+// The pusher's velocity with every part removed that would drive it into
+// something it can't move: a static object it touches, or a chain of touching
+// objects that ends in a static one in the same direction (a crate pinned
+// against a wall). What's left lets it slide along walls. Everything else it
+// touches is pushed with infinite mass by the solver. `contacts` are this
+// step's contacts (they never pair the pusher with static objects).
+glm::vec3 unblockedPusherVelocity(std::span<const Object> objects,
+                                  std::span<const Contact> contacts,
+                                  std::uint32_t pusherId);
+
+// Moves the pusher straight out of any static object it went into this step
+// (along the shortest way out), and updates its bounds.
+void keepPusherOutOfStatics(std::span<Object> objects, std::uint32_t pusherId);
 
 } // namespace rubblesim
