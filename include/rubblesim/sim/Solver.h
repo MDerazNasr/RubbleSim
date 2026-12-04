@@ -20,6 +20,11 @@ struct SolverSettings {
   float restitutionThreshold = 1.0F;
   // Start each contact from the impulse it needed last step (warm starting).
   bool warmStart = true;
+  // Position correction: overlap up to `slop` metres is left alone, so resting
+  // contacts stay in contact instead of being nudged apart and falling back
+  // every tick. Beyond it, each step removes this share of the excess.
+  float slop = 0.005F;
+  float correctionRate = 0.4F;
 };
 
 // A free object resting on the floor plane, and the total upward impulse the
@@ -55,5 +60,14 @@ struct ContactSet {
 void solveContacts(std::span<Object> objects, ContactSet &found,
                    const ContactSet &previous, float floorHeight,
                    const SolverSettings &settings);
+
+// Position correction: pushes apart objects that still overlap after moving,
+// by moving them directly (velocities are not touched, so no energy is added).
+// Each contact's pair is measured again at its current bounds; the overlap
+// beyond the slop is reduced by correctionRate, shared by inverse mass like an
+// impulse. Moved objects get new bounds. One pass in contact order.
+void correctPositions(std::span<Object> objects,
+                      std::span<const Contact> contacts,
+                      const SolverSettings &settings);
 
 } // namespace rubblesim

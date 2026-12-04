@@ -115,6 +115,13 @@ void World::step(const InputCommand &command) {
     // Distance = velocity x time. The pusher moves too, at its set velocity.
     object.transform.position += object.velocity * timestep;
     object.bounds = aabbFromTransform(object.transform);
+  }
+
+  // Velocities stop objects moving further into each other, but can't undo
+  // overlap that already exists: push those apart directly, a little each
+  // step. Then the floor, last, so no correction leaves anything in it.
+  correctPositions(current.objects, current.contacts.contacts, settings.solver);
+  for (Object &object : current.objects) {
     if (isFree(object)) {
       resolveFloor(object, settings.floorHeight,
                    settings.solver.restitutionThreshold);

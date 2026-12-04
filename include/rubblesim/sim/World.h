@@ -63,10 +63,11 @@ public:
   // 2. adds gravity and damping to every awake free object's velocity;
   // 3. finds the contacts (pairs whose bounds overlap) and solves them,
   //    changing velocities so nothing is still moving into anything;
-  // 4. moves every awake, non-static object by its new velocity and lifts
-  //    free objects that went below the floor back onto it (bouncing if they
-  //    hit it fast enough);
-  // 5. counts the tick.
+  // 4. moves every awake, non-static object by its new velocity;
+  // 5. pushes apart objects that still overlap by more than a small slop;
+  // 6. lifts free objects that went below the floor back onto it (bouncing if
+  //    they hit it fast enough);
+  // 7. counts the tick.
   void step(const InputCommand &command);
 
   const std::vector<Object> &objects() const { return current.objects; }

@@ -3,6 +3,7 @@
 #include <glm/geometric.hpp>
 
 #include <algorithm>
+#include <optional>
 
 namespace rubblesim {
 
@@ -154,6 +155,43 @@ void solveContacts(std::span<Object> objects, ContactSet &found,
 
       a.velocity -= contact.normal * (applied * inverseA);
       b.velocity += contact.normal * (applied * inverseB);
+    }
+  }
+}
+
+void correctPositions(std::span<Object> objects,
+                      std::span<const Contact> contacts,
+                      const SolverSettings &settings) {
+  for (const Contact &solved : contacts) {
+    Object &a = objects[solved.first];
+    Object &b = objects[solved.second];
+    const float inverseA = responseInverseMass(a);
+    const float inverseB = responseInverseMass(b);
+    const float inverseSum = inverseA + inverseB;
+    if (inverseSum == 0.0F) {
+      continue;
+    }
+    // Measure again: the objects have moved since the contact was found, and
+    // earlier corrections in this pass may have moved them too.
+    const std::optional<Contact> now = makeContact(a, b);
+    if (!now || now->penetration <= settings.slop) {
+      continue;
+    }
+    // Remove part of the excess, not all of it: a full correction in one step
+    // overshoots in piles, where pushing one pair apart squeezes another.
+    const float correction =
+        (now->penetration - settings.slop) * settings.correctionRate;
+    // Shared like an impulse: the lighter object moves further; static and
+    // kinematic ones don't move at all.
+    if (inverseA > 0.0F) {
+      a.transform.position -=
+          now->normal * (correction * inverseA / inverseSum);
+      a.bounds = aabbFromTransform(a.transform);
+    }
+    if (inverseB > 0.0F) {
+      b.transform.position +=
+          now->normal * (correction * inverseB / inverseSum);
+      b.bounds = aabbFromTransform(b.transform);
     }
   }
 }

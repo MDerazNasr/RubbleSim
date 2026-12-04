@@ -251,6 +251,9 @@ TEST_CASE("With warm starting a stack holds itself up") {
   // support doesn't have to be rebuilt from nothing in 8 passes. Without it,
   // the stack sinks into itself by most of a metre in 10 s.
   PhysicsSettings physics; // the defaults: warm starting on
+  // Measure the velocity solve alone: position correction (P3.6) would hide
+  // part of the sinking.
+  physics.solver.correctionRate = 0.0F;
   CHECK(stackSinking(physics) < 0.005F);
   physics.solver.warmStart = false;
   CHECK(stackSinking(physics) > 0.1F);
