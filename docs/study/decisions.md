@@ -366,3 +366,18 @@ records the reasoning in a form you can say out loud.
   edges look wrong and would make piles unrealistically tall. A position
   nudge is simple, deterministic and always gets the box off.
 
+## D34. Sorted-entry spatial hash with packed keys (P3.11)
+
+- **Chose:** a uniform grid of 1 m cells (per scenario); cell coordinates
+  packed into 64-bit keys (21 bits each, clamped); (key, id) entries sorted
+  each step; pairs compared within each cell's run; objects over 64 cells
+  (the floor slab) checked directly; pairs sorted and de-duplicated. The
+  world's broadphase is now the grid; the brute force is the test reference.
+- **Alternatives:** `std::unordered_map` from cell to list (allocation, order
+  depends on the implementation); a fixed hash table with Teschner's primes
+  (collisions, self-pairs to guard against); sweep and prune; a dynamic AABB
+  tree (Box2D); an octree.
+- **Why:** RubbleSim rebuilds from scratch every step with many similar-sized
+  objects, the grid's best case. Sorting keeps it deterministic and simple.
+  Measured 47× faster than brute force at 4,000 objects (0.8 ms vs 39 ms).
+

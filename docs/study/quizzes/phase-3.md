@@ -12,7 +12,8 @@ Lessons: [P3.1](../lessons/P3.1-aabb-type.md) ·
 [P3.7](../lessons/P3.7-friction.md) ·
 [P3.8](../lessons/P3.8-pusher-contacts.md) ·
 [P3.9](../lessons/P3.9-sleeping.md) ·
-[P3.10](../lessons/P3.10-support-heuristic.md) · Concept notes:
+[P3.10](../lessons/P3.10-support-heuristic.md) ·
+[P3.11](../lessons/P3.11-spatial-hash-grid.md) · Concept notes:
 [collision-detection.md](../concepts/collision-detection.md),
 [integration.md](../concepts/integration.md),
 [collision-response.md](../concepts/collision-response.md)
@@ -564,6 +565,86 @@ You:
 > the corners. The contact impulses then make a turning moment and the box
 > tips on its own. RubbleSim leaves rotation out of V1 (the plan's physics
 > section: no angular velocity in V1).
+
+You:
+
+## P3.11 Spatial hash grid
+
+**Q3.11a** *Interview:* Explain how a spatial hash broadphase works and why
+it's faster than checking every pair.
+
+> Space is cut into equal cells; each object is listed in every cell its
+> bounds touch. Only objects sharing a cell can overlap, so only those are
+> compared (with the exact AABB test). With objects about cell-sized each cell
+> holds a few objects, so the work grows about with n instead of n².
+
+You:
+
+**Q3.11b** A from x = 0.2 to 1.0, B from x = 1.0 to 1.7, 1 m cells, same y and
+z. Which cells, compared, paired?
+
+> A: cells 0 and 1 (floor(1.0) = 1). B: cell 1. They share cell 1, so they're
+> compared, and paired because touching counts.
+
+You:
+
+**Q3.11c** Why `floor(x / s)` and not a cast to int?
+
+> A cast rounds towards zero: −0.5 and +0.5 both go to cell 0, which becomes
+> twice as wide. Not wrong (nothing is missed) but slower around the origin.
+
+You:
+
+**Q3.11d** How does RubbleSim find the objects in each cell without a hash
+table, and why?
+
+> It packs each cell's coordinates into a 64-bit key, makes (key, id) entries
+> and sorts them: each cell's objects become a run. Deterministic (no memory
+> addresses involved), cache-friendly, no per-cell allocation, no collisions.
+
+You:
+
+**Q3.11e** Why can the same pair be found more than once, and how is it
+handled?
+
+> Two objects can share several cells and are compared in each. The pairs are
+> sorted (needed anyway for the solver's fixed order) and std::unique drops the
+> repeats. Alternative: only report a pair in the cell holding the min corner of
+> their overlap.
+
+You:
+
+**Q3.11f** What would go wrong if two different cells could share a key, and
+how do table-based grids deal with it?
+
+> Extra comparisons, and one object can appear twice in a bucket, giving a
+> self-pair. Table-based versions skip a == b. RubbleSim's packed keys can't
+> collide.
+
+You:
+
+**Q3.11g** Why is the floor kept out of the grid, and how is it still found?
+
+> It would be listed in every floor-level cell and compared with everything in
+> them. Objects covering more than 64 cells are kept out and checked against
+> every object directly: a few objects × n checks is cheap.
+
+You:
+
+**Q3.11h** *Interview:* How do you choose the cell size, and when is a grid the
+wrong choice?
+
+> About the typical object size. Too small: many entries per object. Too big:
+> many objects per cell. Wrong for very mixed sizes or dense clumps (use a
+> hierarchical grid or a dynamic AABB tree); sweep and prune suits scenes where
+> little moves.
+
+You:
+
+**Q3.11i** Why is the grid a member of World but not of WorldState?
+
+> It's scratch space reused for speed. The result of a step doesn't depend on
+> what it held, so snapshots and replays don't need it.
 
 You:
 

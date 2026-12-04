@@ -644,3 +644,33 @@ overlaps get cleared. Now it leans on the neighbour instead. Five planted
 bugs; one slipped past at first (the floor not counting as support), so I added
 a test that catches it.
 
+## P3.11 Spatial hash grid
+
+Finding which objects might be touching is now fast. Until now the simulation
+compared every object with every other one, so twice the objects meant four
+times the work. Now space is divided into 1 m cubes, and only objects in the
+same cube are compared. The answers are exactly the same, just found much
+faster, so big scenes later on (thousands of pieces of rubble) are affordable.
+
+**Demo:** the time to find touching pairs, old way vs new:
+
+```text
+objects   compare everything   grid        faster
+  1,000        2.8 ms           0.13 ms      22x
+  4,000       39   ms           0.82 ms      47x
+ 16,000      427   ms           3.9  ms     110x
+```
+
+A simulation step has 8.3 ms, so the old way couldn't keep up past about
+2,000 objects.
+
+![Chart: time to find pairs, old way vs grid](demos/P3.11-broadphase-speed.png)
+
+The doorway seen from above: shaded squares are cells with something in them.
+The grid compares 112 pairs instead of 435, and the floor is kept out of it.
+
+![The doorway from above with its occupied cells](demos/P3.11-doorway-cells.png)
+
+**Tests:** 14 new tests (223 in all), all passing, and every older test now
+runs through the grid too. Seven planted bugs, all caught.
+

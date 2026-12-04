@@ -59,6 +59,9 @@
       "id": "collision",
       "label": "Collision",
       "paths": [
+        "tests/sim/test_spatial_hash.cpp",
+        "include/rubblesim/sim/SpatialHash.h",
+        "src/sim/SpatialHash.cpp",
         "tests/sim/test_support.cpp",
         "include/rubblesim/sim/Support.h",
         "src/sim/Support.cpp",
