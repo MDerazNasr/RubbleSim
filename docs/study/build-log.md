@@ -445,3 +445,28 @@ the fast one finds exactly the same pairs.
 **Tests:** 8 new tests (137 in all), all passing. Four planted bugs were each
 caught.
 
+## P3.4 Contact generation
+
+For every pair of objects whose boxes overlap, the simulation now works out
+**how** they touch: which way to push them apart (the "normal"), how far they
+overlap (the "depth"), and where they touch (the "contact point"). It picks the
+shortest way out. A box that sank 5 mm into the one below gets pushed straight
+up by 5 mm, not sideways by half a metre. Nothing reacts to these yet; the next
+task does that.
+
+**Demo:** the pusher driven 1.5 s into the doorway rubble (it still passes
+through everything). Each black dot is a contact point, each red arrow the
+direction to push, and the label the overlap. A red ring means "push upwards":
+a flat plank under the tall pusher is quickest to separate vertically. Depths
+here reach 12 cm only because nothing reacts yet; once the next task resolves
+contacts every tick, overlaps stay around a centimetre.
+
+![Doorway from above: contacts while the pusher drives through](demos/P3.4-doorway-contacts.png)
+
+**Tests:** 11 new tests (148 in all), all passing. **A real bug was caught:**
+the first version measured the overlap the obvious way, by the width of the
+shared region. That is wrong when one box sits entirely inside another along
+some direction. The hand-written examples all passed; a randomized test with 500
+random pairs failed 24 times and found it. Fixed. Four planted bugs were each
+caught.
+

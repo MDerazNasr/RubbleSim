@@ -59,6 +59,9 @@
       "id": "collision",
       "label": "Collision",
       "paths": [
+        "src/sim/Contact.cpp",
+        "include/rubblesim/sim/Contact.h",
+        "tests/sim/test_contact.cpp",
         "src/sim/Broadphase.cpp",
         "include/rubblesim/sim/Broadphase.h",
         "tests/sim/test_broadphase.cpp",

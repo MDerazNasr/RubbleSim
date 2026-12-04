@@ -274,3 +274,17 @@ records the reasoning in a form you can say out loud.
   A simple oracle is the cheapest way to prove the fast broadphase correct
   (P3.12).
 
+## D27. Box contacts from the minimum push-out axis (P3.4)
+
+- **Chose:** one contact per pair: normal along the axis with the smallest
+  push-out distance (min of a.max - b.min and b.max - a.min), pointing from
+  first to second; depth = that distance; point = centre of the overlap region;
+  ties go to x before y before z and to +.
+- **Alternatives:** normal from the largest component of the centres' offset
+  (fails for long thin objects); overlap-region width as depth (wrong when one
+  box spans the other); a manifold of up to 4 points per face contact (needed
+  for rotation, not for V1).
+- **Why:** the minimum translation vector is the standard answer for AABBs,
+  costs a few subtractions, and pushing out by it provably separates the boxes
+  (tested on 500 random pairs). One point is enough without rotation.
+

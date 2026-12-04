@@ -5,7 +5,8 @@ Then mark it in the **You** line: `confident` or `shaky`, plus a note.
 
 Lessons: [P3.1](../lessons/P3.1-aabb-type.md) ·
 [P3.2](../lessons/P3.2-gravity-and-integration.md) ·
-[P3.3](../lessons/P3.3-brute-force-pairs.md) · Concept notes:
+[P3.3](../lessons/P3.3-brute-force-pairs.md) ·
+[P3.4](../lessons/P3.4-contact-generation.md) · Concept notes:
 [collision-detection.md](../concepts/collision-detection.md),
 [integration.md](../concepts/integration.md)
 
@@ -193,6 +194,77 @@ give you?
 > Compiler-written comparisons member by member (first, then second): `<`,
 > `>`, `<=`, `>=`, and with a defaulted `<=>` also `==` and `!=`. Enables
 > sorting, `std::is_sorted` and comparing vectors of pairs in tests.
+
+You:
+
+## P3.4 Contact generation
+
+**Q3.4a** *Interview:* What three things does a contact hold, and what is each
+used for?
+
+> The normal (direction to push them apart), the penetration depth (how far)
+> and the contact point (where; for records, debug drawing and, with rotation,
+> torque).
+
+You:
+
+**Q3.4b** How does RubbleSim choose the normal for two overlapping boxes?
+
+> On each axis, compute how far the second box must move up (a.max - b.min) or
+> down (b.max - a.min) to clear the first; take the smaller as that axis's
+> depth. The axis with the smallest depth is the normal, pointing the shorter
+> way. This is the minimum translation vector.
+
+You:
+
+**Q3.4c** Why is the overlap region's width the wrong depth? Give an example.
+
+> If one box spans the other on an axis, the region is the smaller box's whole
+> width, but escaping needs more: a box from x 1.25 to 1.75 inside one from -2
+> to 2 has a 0.5-wide region but must move 0.75. Pushing by 0.5 leaves them
+> overlapping, so the pile never settles.
+
+You:
+
+**Q3.4d** Which way does the normal point, and why must that be fixed once?
+
+> From first towards second: the solver pushes second along +normal and first
+> along -normal. If the generator and solver disagreed, objects would be pulled
+> together instead of apart.
+
+You:
+
+**Q3.4e** Two identical boxes sit in exactly the same place. What contact do
+you get, and why does it matter that it's always that one?
+
+> Normal +x, depth 1: equal depths keep the first axis (strict <) and equal
+> centres choose +. A fixed tie rule keeps runs deterministic, which replays
+> depend on.
+
+You:
+
+**Q3.4f** *Interview:* When does "push out along the smallest overlap" give the
+wrong answer, and what can you do?
+
+> When an object moved so far in one step that it went more than halfway
+> through: it gets pushed out the far side (tunnelling). Fixes: smaller steps,
+> speed caps (RubbleSim's choice), continuous collision detection.
+
+You:
+
+**Q3.4g** Why does `makeContact` return `std::optional<Contact>`?
+
+> "No contact" is a normal result (boxes moved apart since the broadphase).
+> The optional makes the caller handle it; no sentinel like depth -1 to forget
+> about.
+
+You:
+
+**Q3.4h** The hand-written tests all passed with the bug. What found it?
+
+> A randomized property test: for 500 random pairs, pushing the second box out
+> by the depth along the normal must leave them exactly touching. Random cases
+> included containment, which the hand-picked examples didn't.
 
 You:
 
