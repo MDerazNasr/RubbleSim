@@ -88,6 +88,9 @@ public:
   const std::vector<Contact> &contacts() const {
     return current.contacts.contacts;
   }
+  // The last step's contacts as records (tick, pair, point, normal, relative
+  // velocity, strength); empty before the first step.
+  std::vector<ContactRecord> contactRecords() const;
   float timestepSeconds() const { return timestep; }
   const PhysicsSettings &physics() const { return settings; }
 

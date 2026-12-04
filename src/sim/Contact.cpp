@@ -1,6 +1,9 @@
 #include "rubblesim/sim/Contact.h"
 
 #include <glm/common.hpp>
+#include <glm/geometric.hpp>
+
+#include <algorithm>
 
 namespace rubblesim {
 
@@ -44,6 +47,7 @@ std::optional<Contact> makeContact(const Object &first, const Object &second) {
   const glm::vec3 low = glm::max(a.min, b.min);
   const glm::vec3 high = glm::min(a.max, b.max);
   contact.point = (low + high) * 0.5F;
+  contact.relativeVelocity = second.velocity - first.velocity;
   return contact;
 }
 
@@ -58,6 +62,23 @@ std::vector<Contact> makeContacts(std::span<const Object> objects,
     }
   }
   return contacts;
+}
+
+float closingSpeed(const ContactRecord &record) {
+  // Closing means second moves against the normal relative to first.
+  return std::max(0.0F, -glm::dot(record.relativeVelocity, record.normal));
+}
+
+std::vector<ContactRecord> makeRecords(std::uint64_t tick,
+                                       std::span<const Contact> contacts) {
+  std::vector<ContactRecord> records;
+  records.reserve(contacts.size());
+  for (const Contact &contact : contacts) {
+    records.push_back({tick, contact.first, contact.second, contact.point,
+                       contact.normal, contact.relativeVelocity,
+                       contact.normalImpulse});
+  }
+  return records;
 }
 
 } // namespace rubblesim

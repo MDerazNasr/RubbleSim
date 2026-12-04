@@ -76,6 +76,14 @@ void World::setPusher(std::uint32_t objectId, float maxSpeed) {
   current.pusher = Pusher{objectId, maxSpeed};
 }
 
+std::vector<ContactRecord> World::contactRecords() const {
+  if (current.tick == 0) {
+    return {};
+  }
+  // The contacts were found and solved in the step that ended at this tick.
+  return makeRecords(current.tick - 1, current.contacts.contacts);
+}
+
 void World::step(const InputCommand &command) {
   // The command drives the pusher. Its velocity is set, not accelerated: a
   // kinematic body goes exactly where it is told.

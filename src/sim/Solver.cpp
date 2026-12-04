@@ -185,7 +185,11 @@ void solveContacts(std::span<Object> objects, ContactSet &found,
       const float inverseB = responseInverseMass(b);
       const float inverseSum = inverseA + inverseB;
       if (inverseSum == 0.0F) {
-        continue; // neither can move
+        // Neither can move (both asleep, or a sleeper and a wall). The
+        // impulse carried over from last step stays on the contact: they
+        // still press on each other as hard as when they fell asleep, and
+        // contact records report that.
+        continue;
       }
 
       // Friction: resist b sliding across a, up to friction x the normal

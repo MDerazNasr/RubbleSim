@@ -10,6 +10,7 @@ add_executable(rubblesim_tests
     sim/test_broadphase.cpp
     sim/test_broadphase_compare.cpp
     sim/test_contact.cpp
+    sim/test_contact_records.cpp
     sim/test_fixed_step_clock.cpp
     sim/test_frame_snapshot.cpp
     sim/test_friction.cpp
