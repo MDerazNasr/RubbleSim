@@ -1,7 +1,7 @@
 # Collision response: impulses
 
 Used in: P3.5 (impulse solver), P3.6 (position correction), P3.7 (friction),
-P3.8 (pusher), P3.13 (contact strength). Builds on
+P3.8 (pusher), P3.9 (sleeping), P3.13 (contact strength). Builds on
 [collision-detection.md](collision-detection.md) (contacts) and
 [integration.md](integration.md) (velocity, then position).
 
@@ -142,12 +142,13 @@ The floor gets the same treatment with its own μ (0.5).
 
 ## Where it sits in the step
 
-1. Forces: velocity += gravity · dt, damping.
-2. Detect: pairs → contacts.
+1. Detect: pairs → contacts; wake sleepers that are hit or unsupported.
+2. Forces: velocity += gravity · dt, damping.
 3. **Solve velocities**, warm-started, 8 passes.
 4. Move: position += velocity · dt.
 5. **Correct positions** (below).
 6. Floor lift.
+7. Put still objects to sleep (below).
 
 ## Position correction
 
@@ -185,6 +186,21 @@ b moves +n × correction × (1/m_b) / (1/m_a + 1/m_b)
 - The floor lift runs after it, so a correction can never leave something in
   the floor.
 
+## Sleeping
+
+Once a pile settles, solving it every step changes nothing except tiny
+rounding errors, which add up to slow creep. Engines therefore let still
+objects **sleep**:
+
+- **Fall asleep** after staying slow (under 0.05 m/s) for a while (0.5 s).
+  Speed is set to exactly 0.
+- **Asleep:** skipped by gravity and movement; in the solver it acts like a
+  wall (inverse mass 0), so what rests on it is held up.
+- **Wake** when something moving touches it, or when its support goes.
+
+Big engines sleep **islands** (groups of touching objects) together; RubbleSim
+sleeps each object on its own. The trade-off: very slow real motion is frozen.
+
 ## How to say it in an interview
 
 - "Collisions are resolved with impulses along the contact normal: J = (target
@@ -202,3 +218,6 @@ b moves +n × correction × (1/m_b) / (1/m_a + 1/m_b)
   velocity, so nothing pops apart."
 - "Warm starting from last frame's impulses is what makes stacks stable; I
   measured a 5-box stack sinking 70 cm without it and under 2 mm with it."
+- "Settled objects sleep: under 0.05 m/s for half a second, then skipped until
+  something moving touches them or their support goes. Piles freeze exactly
+  and cost almost nothing; engines like Box2D do it per island."

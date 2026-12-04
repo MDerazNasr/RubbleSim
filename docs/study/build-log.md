@@ -600,3 +600,23 @@ time    pusher z   pusher speed   drum z (far wall at -1.5)
 caught: no blocking, no backing out of walls, ignoring rows of crates, and a
 full stop instead of sliding along walls.
 
+## P3.9 Sleeping
+
+Objects that have settled now "fall asleep": after half a second of staying
+still, the simulation stops working on them until something disturbs them.
+A sleeping pile is frozen exactly in place, so it can't slowly creep or
+jitter, and it costs almost nothing. Anything moving that touches a sleeper
+wakes it (a crate, the pusher), and so does losing what's underneath it.
+
+**Demo:** the doorway scene with the usual drive. The rubble starts settled
+and falls asleep within 0.6 s. Each time the pusher reaches it, the objects
+it hits wake up, then go back to sleep once they stop. By 3.6 s everything is
+asleep, and stays asleep.
+
+![Chart: objects awake over time in the doorway scene](demos/P3.9-sleeping.png)
+
+**Tests:** 12 new tests (200 in all), all passing. Five planted bugs; two
+slipped past the first tests (a sleeper keeping its old speed, and the
+half-second count not starting again after a shove), so I added a test for
+each, and both are now caught.
+

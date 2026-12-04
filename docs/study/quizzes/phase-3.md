@@ -10,7 +10,8 @@ Lessons: [P3.1](../lessons/P3.1-aabb-type.md) ·
 [P3.5](../lessons/P3.5-impulse-solver.md) ·
 [P3.6](../lessons/P3.6-position-correction.md) ·
 [P3.7](../lessons/P3.7-friction.md) ·
-[P3.8](../lessons/P3.8-pusher-contacts.md) · Concept notes:
+[P3.8](../lessons/P3.8-pusher-contacts.md) ·
+[P3.9](../lessons/P3.9-sleeping.md) · Concept notes:
 [collision-detection.md](../concepts/collision-detection.md),
 [integration.md](../concepts/integration.md),
 [collision-response.md](../concepts/collision-response.md)
@@ -459,6 +460,55 @@ You:
 > A force limit needs the solver's impulses first and then a re-solve, and a
 > tuned limit. Blocking gives the same visible behaviour in RubbleSim's scenes,
 > deterministically and cheaply; a force limit can come later if needed.
+
+You:
+
+## P3.9 Sleeping
+
+**Q3.9a** *Interview:* What is sleeping in a physics engine and why do engines
+do it?
+
+> Objects that have stayed nearly still for a while are skipped: no forces,
+> no solving, no moving. A settled pile then costs almost nothing, and it
+> can't drift or jitter, because nothing changes it.
+
+You:
+
+**Q3.9b** What are RubbleSim's rules for falling asleep and waking up?
+
+> Asleep after 0.5 s below 0.05 m/s (velocity then set to 0). Woken by a
+> contact with an awake, non-static object faster than 0.05 m/s (a crate or
+> the pusher), or by losing support: no floor and no contact below it.
+
+You:
+
+**Q3.9c** Why does the object need to be slow for half a second, not just one
+step?
+
+> A thrown or bouncing object is momentarily still at the top of its arc or
+> the moment it turns round. Requiring a stretch of stillness only sleeps
+> objects that have really settled.
+
+You:
+
+**Q3.9d** Contacts are now found before gravity is added. Why?
+
+> Wake checks look at neighbours' speeds. After gravity every resting object
+> has a downward speed of 0.08 m/s for a moment, above the limit, so a box
+> resting on a sleeper would wake it every step. Before gravity its speed is
+> the settled one, about 0.
+
+You:
+
+**Q3.9e** *Interview:* What goes wrong with sleeping, and how do big engines
+handle it?
+
+> A slow but real motion can be frozen (a crate creeping at 0.04 m/s stops).
+> A sleeper can be left floating if its support disappears without touching
+> it, hence the support check. Box2D, PhysX and Bullet sleep whole islands
+> (groups of touching objects) together, so a pile sleeps and wakes as one;
+> RubbleSim sleeps objects one by one, and waking spreads through contacts a
+> step at a time.
 
 You:
 

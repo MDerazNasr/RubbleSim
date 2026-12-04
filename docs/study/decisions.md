@@ -340,3 +340,16 @@ records the reasoning in a form you can say out loud.
   walls breaks every later metric. Blocking is deterministic, cheap and keeps
   the pusher purely command-driven elsewhere.
 
+## D32. Per-object sleeping with speed and support checks (P3.9)
+
+- **Chose:** each object sleeps after 0.5 s slower than 0.05 m/s; it wakes on
+  contact with an awake object (or the pusher) moving faster than 0.05 m/s, or
+  when nothing holds it up. Contacts are found before gravity, so resting
+  neighbours don't wake each other.
+- **Alternatives:** island sleeping (Box2D, PhysX: groups of touching objects
+  sleep and wake together, needs the contact graph); energy thresholds
+  (kinetic energy instead of speed); no sleeping.
+- **Why:** per-object rules are simple, testable and deterministic, and give
+  the visible results the plan asks for: settled piles freeze exactly and
+  wake when hit. Islands can come later; Phase 4 builds the contact graph.
+
