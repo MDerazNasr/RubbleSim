@@ -358,3 +358,26 @@ repeatable world, a drivable pusher, pause/step/reset, a control panel and
 headless runs.
 
 Try it live: `./build/rubblesim --scenario configs/blocked_doorway.json`
+
+## P3.1 AABB type (start of Phase 3: collisions)
+
+Phase 3 makes things collide. The first piece is the **bounding box**: for each
+object, the smallest upright box (never turned) that fits all of it. Checking
+whether two such boxes overlap takes just six comparisons, so the world can test
+thousands of pairs every tick. RubbleSim also uses these boxes as the collision
+shape itself. Boxes that only touch count as overlapping, so a box resting on the
+floor is never treated as floating.
+
+**Demo:** the doorway scene from above. Each object is filled in, and its
+bounding box is the dashed outline. Turned objects get bigger boxes than
+themselves. Red outlines mark the 4 pairs whose boxes overlap even though the
+objects don't actually touch: once collisions arrive, these will be nudged
+apart at the start.
+
+![The doorway from above: objects and their bounding boxes](demos/P3.1-doorway-aabbs.png)
+
+**Tests:** 8 new tests, including 200 random turns checked against the box's
+real corners. 116 tests in all pass. Four planted bugs were each caught.
+
+Nothing new on screen in the app yet: try it live in P3.2, when gravity arrives.
+

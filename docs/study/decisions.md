@@ -233,3 +233,17 @@ records the reasoning in a form you can say out loud.
   memory before constructing (fragile: every creation path must remember).
 - **Why:** snapshots and hashes work on raw bytes (Phase 5), so every byte must
   be defined. The test catches any future member that adds padding.
+
+## D24. AABBs as min/max corners; touching counts (P3.1)
+
+- **Chose:** `Aabb { min, max }`; `overlaps` treats touching as overlapping
+  (strict `<` for a gap); the AABB of a rotated box from the absolute values of
+  the model matrix's 3x3 part; the union called `merge`.
+- **Alternatives:** centre and half-extents (easier to move, same size);
+  touching counts as apart (`<=`); transforming all 8 corners (same result,
+  three times the work).
+- **Why:** overlap tests and merges are by far the most frequent operations, and
+  min/max makes both a handful of comparisons. Counting touching keeps resting
+  contacts (a box on the floor) in the pair list, which avoids jitter. Box2D
+  makes the same choice.
+

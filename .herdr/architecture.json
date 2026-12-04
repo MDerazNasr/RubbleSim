@@ -59,6 +59,9 @@
       "id": "collision",
       "label": "Collision",
       "paths": [
+        "src/sim/Aabb.cpp",
+        "include/rubblesim/sim/Aabb.h",
+        "tests/sim/test_aabb.cpp",
         "src/collision/**",
         "include/rubblesim/collision/**",
         "src/physics/**",

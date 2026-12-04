@@ -213,7 +213,7 @@ Goal: drive a pusher around a scene loaded from a file. Concepts: fixed-step loo
 
 Goal: debris reacts, stacks hold, scenes settle. Concepts: broadphase and narrowphase, impulses.
 
-- [ ] **P3.1 AABB type** — [core] overlap, union and construction from a transform, with tests for touching and separated boxes.
+- [x] **P3.1 AABB type** — [core] overlap, union and construction from a transform, with tests for touching and separated boxes.
 - [ ] **P3.2 Gravity and integration** — [core] semi-implicit Euler with damping; floor contact.
 - [ ] **P3.3 Brute-force pairs** — all-pairs broadphase, kept as the reference for testing.
 - [ ] **P3.4 Contact generation** — [core] normal from the smallest overlap axis, point at the center of the overlap region, penetration depth.

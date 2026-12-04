@@ -11,3 +11,4 @@ interview. Each note ends with "How to say it in an interview".
 | [lighting.md](lighting.md) | P1.8, every lit object |
 | [simulation-loop.md](simulation-loop.md) | P2.2, P2.3, P2.4, Phase 5 |
 | [randomness-and-seeds.md](randomness-and-seeds.md) | P2.9, Phase 5, Phase 7 |
+| [collision-detection.md](collision-detection.md) | P3.1, P3.3, P3.4, P3.11 |
