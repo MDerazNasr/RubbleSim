@@ -797,3 +797,26 @@ switched on.
 9 are now 5 to 10, and every reference in the study notes was updated. Older
 lessons that said "no rotation" now point to the new phase.
 
+## P4.2 MuJoCo joins the build
+
+MuJoCo is now downloaded, built and linked by the project's normal build
+command, like the other libraries we use. Nothing uses it yet, so the app
+behaves exactly as before; the next tasks plug it in.
+
+**Demo:** the two new checks, as the test program prints them:
+
+```text
+TEST CASE:  The pinned MuJoCo version is linked, matching its headers
+  CHECK( 4.1.0 == 4.1.0 )
+  CHECK( true )                      headers and library agree
+TEST CASE:  MuJoCo builds a scene in code and steps it
+  CHECK( 4.94588 >  4.9 )            a ball fell 4.95 m in 1 second
+  CHECK( 4.94588 <  5 )              (textbook: 4.9 m, plus the usual
+  CHECK( -9.81 == Approx( -9.81 ) )   half-step), at 9.81 m/s
+```
+
+**Tests:** 2 new, 241 in all, passing, no new warnings. The first build from
+scratch now takes about 5 minutes (MuJoCo is about half of that); after that
+only changed files rebuild. MuJoCo is compiled optimised even in our debug
+build, so tests that use it stay fast.
+

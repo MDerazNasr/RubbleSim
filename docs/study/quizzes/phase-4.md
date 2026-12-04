@@ -3,7 +3,8 @@
 Answer each question out loud or on paper **before** reading the model answer.
 Then mark it in the **You** line: `confident` or `shaky`, plus a note.
 
-Lessons: [P4.1](../lessons/P4.1-mujoco-trial.md) · Concept notes:
+Lessons: [P4.1](../lessons/P4.1-mujoco-trial.md) ·
+[P4.2](../lessons/P4.2-fetch-mujoco.md) · Concept notes:
 [rotation-and-mujoco](../concepts/rotation-and-mujoco.md)
 
 ## P4.1 MuJoCo trial
@@ -92,3 +93,48 @@ and what's the general lesson?
 > Lesson: when a setting seems to do nothing, print what the engine received.
 
 You:
+
+## P4.2 Fetch MuJoCo
+
+**Q4.2a** Why pin a dependency by the archive's SHA-256 rather than just a tag?
+
+> A tag can be moved to different code; a hash identifies the exact bytes.
+> If the download differs, the build stops instead of silently using other
+> code. Same build everywhere, which reproducible results depend on.
+
+You:
+
+**Q4.2b** *Interview:* What's the difference between linking a library
+PUBLIC and PRIVATE in CMake, and why is MuJoCo PRIVATE in the core?
+
+> PUBLIC passes its include paths and link on to anything that links the
+> core; PRIVATE keeps them to the core's own files. No core header includes
+> MuJoCo, so the rest of the program can't depend on it by accident: the
+> engine stays behind RubbleSim's own interface.
+
+You:
+
+**Q4.2c** *Interview:* Static versus shared library: trade-offs?
+
+> Static: copied into the executable, self-contained, nothing to ship or
+> mismatch. Shared: loaded at start-up, smaller executables and one copy in
+> memory, but it must be found (rpath) and its version must match the headers.
+
+You:
+
+**Q4.2d** Why compile MuJoCo with -O2 in our Debug build?
+
+> We debug our own code, not MuJoCo's, so we don't need its unoptimised
+> line-by-line form, and unoptimised physics would make Debug tests and the
+> app slow. A generator expression adds -O2 for MuJoCo only, in Debug only.
+
+You:
+
+**Q4.2e** What does `mj_version() == mjVERSION_HEADER` check?
+
+> That the MuJoCo headers our code was compiled with match the library loaded
+> at run time. A mismatch means a stale build whose structure layouts could
+> differ, so nothing should run.
+
+You:
+

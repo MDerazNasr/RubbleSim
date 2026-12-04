@@ -450,3 +450,19 @@ records the reasoning in a form you can say out loud.
   matches a textbook rolling result, topples towers, repeats bit for bit and
   runs 250 objects well inside the step budget with sleep on. Keeping both
   engines gives two interview stories and a comparison (P4.11).
+
+## D39. How MuJoCo joins the build (P4.2)
+
+- **Chose:** FetchContent from the 4.1.0 release archive pinned by SHA-256;
+  library only (no examples, viewer, tests); shared, as MuJoCo requires;
+  linked PRIVATE into `rubblesim_core`; compiled with -O2 even in Debug;
+  `BUILD_SHARED_LIBS` set OFF explicitly for everything else.
+- **Alternatives:** a git tag (movable, slower to clone); a system install
+  through Homebrew or a prebuilt release (not reproducible from the repo, and
+  different on every machine); building MuJoCo static (not supported by its
+  CMake outside WebAssembly); leaving it unoptimised in Debug (slow tests for
+  no debugging benefit).
+- **Why:** the same reasons as every other dependency (reproducible, one
+  command builds everything), plus keeping MuJoCo out of our headers so both
+  engines stay behind one interface.
+
