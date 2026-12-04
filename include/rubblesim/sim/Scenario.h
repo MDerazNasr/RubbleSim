@@ -67,9 +67,9 @@ struct Scenario {
   std::string name;
   std::uint64_t seed = 0;
   int stepsPerSecond = 120;
-  glm::vec3 gravity{0.0F, -9.81F, 0.0F}; // used from Phase 3
-  float linearDamping = 0.05F;           // used from Phase 3
-  float angularDamping = 0.05F;          // used from Phase 3
+  glm::vec3 gravity{0.0F, -9.81F, 0.0F}; // metres per second squared
+  float linearDamping = 0.05F;           // per second; see PhysicsSettings
+  float angularDamping = 0.05F;          // unused: objects don't spin in V1
   float cellSize = 1.0F;                 // spatial hash cell, used from Phase 3
   ArenaSpec arena;
   std::optional<PusherSpec> pusher;

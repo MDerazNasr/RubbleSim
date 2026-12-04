@@ -37,8 +37,7 @@ struct Object {
   // comparisons and hashes of the raw bytes. Naming it lets us set it to 0.
   std::uint8_t reserved = 0;
 
-  Aabb bounds; // the region it occupies; kept up to date by the world each
-               // tick, from Phase 3
+  Aabb bounds; // the region it occupies; the world keeps it up to date
 };
 
 // 1 / mass, or 0 for objects nothing can push (static or kinematic). The solver

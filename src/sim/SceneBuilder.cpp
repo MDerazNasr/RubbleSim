@@ -25,8 +25,13 @@ void addStaticBox(Scene &scene, const glm::vec3 &position,
 } // namespace
 
 Scene buildScene(const Scenario &scenario) {
+  PhysicsSettings physics;
+  physics.gravity = scenario.gravity;
+  physics.linearDamping = scenario.linearDamping;
   Scene scene{
-      World(1.0F / static_cast<float>(scenario.stepsPerSecond)), {}, {}};
+      World(1.0F / static_cast<float>(scenario.stepsPerSecond), physics),
+      {},
+      {}};
   const ArenaSpec &arena = scenario.arena;
   const float halfWidth = arena.width / 2.0F;
   const float halfDepth = arena.depth / 2.0F;

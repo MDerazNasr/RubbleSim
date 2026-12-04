@@ -37,8 +37,9 @@ Scene makeDemoScene() {
       true);
 
   // Crate, plank, pipe (a cylinder laid down by a quarter turn) and drum. All
-  // but the crate slide slowly. Nothing collides until Phase 3, so after about
-  // ten seconds they pass through the walls.
+  // but the crate slide slowly, and the tilted plank drops to the floor.
+  // Objects don't collide with each other or the walls yet (P3.4 onwards), so
+  // after about ten seconds they pass through the walls.
   add(Shape::Box, {{0.0F, 0.5F, 0.0F}, none, {1.0F, 1.0F, 1.0F}},
       {0.85F, 0.45F, 0.20F}, false);
   add(Shape::Box,

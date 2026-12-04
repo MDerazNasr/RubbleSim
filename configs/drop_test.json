@@ -1,0 +1,32 @@
+// Drop test: objects released from different heights fall under gravity and
+// land on the floor (P3.2). They are spread out because objects don't collide
+// with each other yet. Units: metres, kilograms, seconds; angles in degrees.
+{
+  "name": "Drop test",
+  "seed": 1,
+  "gravity": [0, -9.81, 0],
+  "damping": { "linear": 0.05, "angular": 0.05 },
+
+  "arena": { "width": 8, "depth": 8, "wall_height": 0.6, "wall_thickness": 0.2 },
+
+  "objects": [
+    // A light and a heavy crate from the same height land together.
+    { "shape": "box", "position": [-2.4, 3.0, 0], "size": [0.8, 0.8, 0.8],
+      "mass": 2, "color": [0.95, 0.85, 0.55] },
+    { "shape": "box", "position": [-1.2, 3.0, 0], "size": [0.8, 0.8, 0.8],
+      "mass": 200, "color": [0.55, 0.30, 0.15] },
+    // Lower starts land sooner.
+    { "shape": "box", "position": [0.0, 2.0, 0], "size": [0.6, 0.6, 0.6], "mass": 10 },
+    { "shape": "cylinder", "position": [1.2, 1.2, 0], "size": [0.6, 0.8, 0.6],
+      "mass": 30, "color": [0.75, 0.25, 0.22] },
+    // A tilted plank keeps its tilt (no rotation in V1) and rests on its lowest
+    // corner.
+    { "shape": "box", "position": [2.4, 2.5, 0], "size": [1.2, 0.15, 0.4],
+      "mass": 8, "rotation_degrees": [0, 30, 25], "color": [0.35, 0.55, 0.75] }
+  ],
+
+  "cameras": [
+    { "name": "side", "target": [0, 1.2, 0], "yaw_degrees": 0, "pitch_degrees": 12,
+      "distance": 7.5 }
+  ]
+}

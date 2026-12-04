@@ -5,6 +5,8 @@
 #include "rubblesim/sim/Object.h"
 #include "rubblesim/sim/Pusher.h"
 
+#include <glm/vec3.hpp>
+
 #include <cstdint>
 #include <optional>
 #include <vector>
@@ -20,13 +22,28 @@ struct WorldState {
   std::optional<Pusher> pusher; // empty until setPusher is called
 };
 
+// The physical constants of a world. The defaults are plain Earth gravity, no
+// damping and a floor at y = 0; a scenario file can change them.
+struct PhysicsSettings {
+  // Acceleration on every free object, in metres per second squared.
+  glm::vec3 gravity{0.0F, -9.81F, 0.0F};
+  // How quickly free objects lose speed on their own, as a rate per second:
+  // each step multiplies velocity by 1 / (1 + linearDamping x timestep).
+  // 0 keeps speed forever; 0.05 loses about 5% a second.
+  float linearDamping = 0.0F;
+  // The height of the ground plane. No free object's bounding box goes below
+  // it.
+  float floorHeight = 0.0F;
+};
+
 // The simulated world. It only changes in step(), by exactly one fixed
 // timestep, so the same objects and the same commands always give the same
 // result.
 class World {
 public:
   // 1/120 s by default: 120 steps per simulated second.
-  explicit World(float timestepSeconds = 1.0F / 120.0F);
+  explicit World(float timestepSeconds = 1.0F / 120.0F,
+                 const PhysicsSettings &physics = {});
 
   // Adds an object and returns its id, which is also its index in objects().
   // The id field of the argument is ignored.
@@ -37,7 +54,9 @@ public:
   void setPusher(std::uint32_t objectId, float maxSpeed);
 
   // Advances the world by one timestep: sets the pusher's velocity and heading
-  // from the command, moves every awake, non-static object by its velocity,
+  // from the command; for every awake free object adds gravity to its
+  // velocity and applies damping; moves every awake, non-static object by its
+  // (new) velocity; lifts free objects that went below the floor back onto it;
   // then counts the tick.
   void step(const InputCommand &command);
 
@@ -45,6 +64,7 @@ public:
   const std::optional<Pusher> &pusher() const { return current.pusher; }
   std::uint64_t tick() const { return current.tick; }
   float timestepSeconds() const { return timestep; }
+  const PhysicsSettings &physics() const { return settings; }
 
   // A read-only view for drawing this frame; valid until the world next
   // changes.
@@ -55,7 +75,9 @@ public:
   void restore(const WorldState &saved) { current = saved; }
 
 private:
-  float timestep; // fixed for the world's lifetime: it is part of the setup
+  // Fixed for the world's lifetime: they are part of the setup, not the state.
+  float timestep;
+  PhysicsSettings settings;
   WorldState current;
 };
 
