@@ -1,6 +1,5 @@
 #include "rubblesim/sim/World.h"
 
-#include "rubblesim/sim/Broadphase.h"
 #include "rubblesim/sim/Support.h"
 
 #include <utility>
@@ -48,7 +47,7 @@ void resolveFloor(Object &object, float floorHeight,
 } // namespace
 
 World::World(float timestepSeconds, const PhysicsSettings &physics)
-    : timestep(timestepSeconds), settings(physics) {}
+    : timestep(timestepSeconds), settings(physics), grid(physics.cellSize) {}
 
 std::uint32_t World::addObject(Object object) {
   // Ids are given in creation order and never reused, so an id is always the
@@ -88,12 +87,13 @@ void World::step(const InputCommand &command) {
         pusherHeading(command.pusherMove, blade.transform.rotationRadians.y);
   }
 
-  // Contacts from where everything is now (bounds are up to date). They are
-  // found before gravity, so a sleeper's neighbours are judged by how they
-  // moved last step, not by this step's pull of gravity.
+  // Contacts from where everything is now (bounds are up to date), for the
+  // pairs the grid finds. They are found before gravity, so a sleeper's
+  // neighbours are judged by how they moved last step, not by this step's pull
+  // of gravity.
   ContactSet found;
   found.contacts =
-      makeContacts(current.objects, bruteForcePairs(current.objects));
+      makeContacts(current.objects, grid.findPairs(current.objects));
   wakeObjects(current.objects, found.contacts, settings.floorHeight,
               settings.sleep);
 

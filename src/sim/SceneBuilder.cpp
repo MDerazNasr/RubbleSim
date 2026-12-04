@@ -28,6 +28,7 @@ Scene buildScene(const Scenario &scenario) {
   PhysicsSettings physics;
   physics.gravity = scenario.gravity;
   physics.linearDamping = scenario.linearDamping;
+  physics.cellSize = scenario.cellSize;
   Scene scene{
       World(1.0F / static_cast<float>(scenario.stepsPerSecond), physics),
       {},

@@ -7,6 +7,7 @@
 #include "rubblesim/sim/Pusher.h"
 #include "rubblesim/sim/Sleep.h"
 #include "rubblesim/sim/Solver.h"
+#include "rubblesim/sim/SpatialHash.h"
 
 #include <glm/vec3.hpp>
 
@@ -39,6 +40,8 @@ struct PhysicsSettings {
   // The height of the ground plane. No free object's bounding box goes below
   // it.
   float floorHeight = 0.0F;
+  // The broadphase grid's cell size in metres (see SpatialHash.h).
+  float cellSize = 1.0F;
   SolverSettings solver;
   SleepSettings sleep;
 };
@@ -62,8 +65,9 @@ public:
 
   // Advances the world by one timestep:
   // 1. sets the pusher's velocity and heading from the command;
-  // 2. finds the contacts (pairs whose bounds overlap) and wakes sleeping
-  //    objects that are hit by something moving or have lost their support;
+  // 2. finds the contacts (pairs whose bounds overlap, from the spatial hash)
+  //    and wakes sleeping objects that are hit by something moving or have
+  //    lost their support;
   // 3. adds gravity and damping to every awake free object's velocity;
   // 4. stops the pusher driving into walls or into objects pinned against
   //    them, and solves the contacts, changing velocities so nothing is still
@@ -100,6 +104,10 @@ private:
   float timestep;
   PhysicsSettings settings;
   WorldState current;
+  // Scratch space for finding pairs, reused every step. Not part of the state:
+  // copying or restoring a world never needs it, and results don't depend on
+  // what it held before.
+  SpatialHash grid;
 };
 
 } // namespace rubblesim
