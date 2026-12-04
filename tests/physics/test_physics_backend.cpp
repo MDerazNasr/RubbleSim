@@ -209,7 +209,7 @@ TEST_CASE("Scenarios choose the engine with \"physics\"") {
 
   CHECK(scenarioError(R"({"name": "A", "physics": "mujoco"})") ==
         "test.json: /physics: the \"mujoco\" engine isn't available yet "
-        "(P4.6)");
+        "(P4.7)");
   CHECK(scenarioError(R"({"name": "A", "physics": "bullet"})") ==
         "test.json: /physics: expected \"box\" or \"mujoco\", got \"bullet\"");
   CHECK(scenarioError(R"({"name": "A", "physics": 3})").find("/physics") !=

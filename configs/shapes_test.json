@@ -1,5 +1,5 @@
 // Shapes test (P4.5): one of every shape, with everyday materials. In the box
-// engine everything slides as its bounding box; with MuJoCo (from P4.6) the
+// engine everything slides as its bounding box; with MuJoCo (from P4.7) the
 // ball and the pipe roll, the crates stack and the ball on the crate rolls off
 // when the crate is pushed. Units: metres, kilograms, seconds; densities in kg
 // per cubic metre; rolling friction in metres.

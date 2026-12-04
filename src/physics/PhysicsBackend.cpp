@@ -24,7 +24,7 @@ makePhysicsBackend(const PhysicsSettings &settings, float timestepSeconds) {
   case PhysicsEngine::Mujoco:
     break;
   }
-  throw std::invalid_argument("the MuJoCo engine isn't built yet (P4.6)");
+  throw std::invalid_argument("the MuJoCo engine isn't built yet (P4.7)");
 }
 
 } // namespace rubblesim

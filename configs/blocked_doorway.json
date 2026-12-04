@@ -19,7 +19,8 @@
   // is the full extent along x, y and z (round shapes are round across x and
   // z). Give "mass" (kg) or "density" (kg per cubic metre), not both.
   // "friction" resists sliding, "rolling_friction" (metres, MuJoCo only)
-  // resists rolling, and "restitution" is bounciness from 0 to 1.
+  // resists rolling, and "restitution" is bounciness from 0 to 1 (box engine
+  // only).
   "objects": [
     // The dividing wall along z = 0, with a 1.6 m doorway in the middle.
     { "shape": "box", "position": [-2.9, 0.5, 0], "size": [4.2, 1.0, 0.2], "static": true },

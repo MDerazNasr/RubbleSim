@@ -223,6 +223,7 @@ add_library(rubblesim_core STATIC
     src/sim/World.cpp
     src/physics/BoxBackend.cpp
     src/physics/MujocoInfo.cpp
+    src/physics/MujocoModel.cpp
     src/physics/PhysicsBackend.cpp
 )
 

@@ -28,9 +28,11 @@ struct Object {
   // world axes. The box engine keeps it at zero; MuJoCo sets it.
   glm::vec3 angularVelocity{0.0F, 0.0F, 0.0F};
 
-  float mass = 1.0F;        // kilograms; ignored for static objects
-  float friction = 0.5F;    // how much sliding is resisted, usually 0 to 1
-  float restitution = 0.1F; // bounciness: 0 stops dead, 1 bounces back fully
+  float mass = 1.0F;     // kilograms; ignored for static objects
+  float friction = 0.5F; // how much sliding is resisted, usually 0 to 1
+  // Bounciness: 0 stops dead, 1 bounces back fully. Only the box engine uses
+  // it; MuJoCo's contacts don't bounce (P4.6 lesson).
+  float restitution = 0.1F;
   // How much rolling is resisted, in metres: the resisting turning force is
   // this times how hard the object presses down. 0 rolls on for ever; a
   // football on grass is about 0.01. Only MuJoCo uses it: the box engine
