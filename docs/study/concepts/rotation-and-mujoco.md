@@ -159,6 +159,38 @@ A geom's friction is three numbers: **sliding, twisting, rolling**.
 solve, like Phase 3's P3.9. In the trial a settled 250-object heap cost
 18 ms per step awake and 0.02 ms asleep.
 
+### Building a model in code (P4.6)
+
+**Changing axes.** RubbleSim has y up; MuJoCo has z up. Both are
+right-handed, so going from one to the other is a **quarter turn about x**:
+our (x, y, z) is MuJoCo's (x, −z, y). The minus sign matters: swapping y and
+z without it is a *mirror*, which turns right hands into left hands and makes
+every rotation spin the wrong way. A quaternion converts the same way as a
+vector, because its (x, y, z) part is its turning axis: (w, x, y, z) becomes
+(w, x, −z, y).
+
+**Size conventions.** RubbleSim gives full sizes; MuJoCo gives half-sizes for
+a box, the radius for a sphere, and radius plus half-length for cylinders and
+capsules, where a capsule's half-length leaves out its rounded ends. Both put
+a cylinder's axis along the shape's own "up" (our y, MuJoCo's z), so after the
+axis change no extra turn is needed.
+
+**How two materials combine.** When two geoms touch, MuJoCo needs one
+friction for the contact. By default it takes the **larger** of the two (and
+averages the contact springs). A geom with a higher `priority` wins outright.
+RubbleSim gives free objects priority 1 and the ground, walls and pusher 0,
+so against the scenery an object's own material decides.
+
+**Why MuJoCo's contacts don't bounce here.** A MuJoCo contact is a stiff
+spring with a damper (time constant 0.02 s, damping ratio 1 by default:
+*critically damped*, no bounce). Lowering the damping ratio should make it
+bounce, but a spring stepped too coarsely gains energy instead of losing it.
+At RubbleSim's 120 steps a second, the damping ratios for a restitution of
+0.5 and above made a ball come back *faster* than it fell: 50 times faster at
+0.9 (P4.6 lesson). MuJoCo's own
+default step is 2 ms (500 a second) for this reason. So RubbleSim keeps the
+default, stable contact, and bounciness stays a box-engine setting.
+
 ## 6. How to say it in an interview
 
 - **Robotics and simulation:** "My main engine is MuJoCo: free bodies for the

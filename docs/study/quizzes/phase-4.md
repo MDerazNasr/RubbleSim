@@ -365,3 +365,81 @@ itself, like giving both a mass and a density?
 > thing: the code never has to guess which one wins.
 
 You:
+
+## P4.6 Build the MuJoCo model
+
+**Q4.6a** *Interview:* How do you convert a y-up vector and quaternion to a
+z-up engine, and what goes wrong if you just swap y and z?
+
+> A quarter turn about x: (x, y, z) → (x, −z, y), and a quaternion's axis part
+> the same way, (w, x, y, z) → (w, x, −z, y). Swapping without the minus is a
+> mirror: it changes handedness, so rotations come out turning the wrong way.
+
+You:
+
+**Q4.6b** What does each kind of RubbleSim object become in MuJoCo?
+
+> Static: a geom on the world body. Free: a body with a free joint and one
+> geom (with mass). Kinematic (the pusher): a mocap body, moved by setting its
+> position; contacts don't push it.
+
+You:
+
+**Q4.6c** What does a free joint allow, and how many velocity numbers does
+a scene with 7 free bodies have?
+
+> All six ways to move: three slides and three turns. 7 × 6 = 42 (`nv`).
+> Positions take 7 numbers each (3 position + 4 quaternion).
+
+You:
+
+**Q4.6d** Why does the builder take a `WorldState` rather than a `Scenario`?
+
+> The backend only ever sees the world state (P4.3). Building from the state
+> works for anything that is a world: a scenario, a restored snapshot, a test
+> world made by hand.
+
+You:
+
+**Q4.6e** *Interview:* How do you manage a C library's objects from C++?
+
+> `std::unique_ptr<T, Deleter>` with a small deleter struct that calls the
+> library's free function, so the object is freed exactly once on every path,
+> including exceptions (RAII). A stateless struct adds no size.
+
+You:
+
+**Q4.6f** Why give free objects geom priority 1?
+
+> When two geoms touch, MuJoCo takes the larger friction by default. The
+> ground has friction 1, so every object would grip hard. With a higher
+> priority, the free object's own friction, contact settings and condim are
+> used against the scenery.
+
+You:
+
+**Q4.6g** Why does `restitution` not reach MuJoCo?
+
+> Bounce in MuJoCo means a lightly damped contact spring. At 120 steps a
+> second those springs gain energy (a ball dropped 1 m came back 4× faster
+> than it fell at restitution 0.7, 50× at 0.9). Contacts stay critically damped; real bounce needs
+> about 500 steps a second or more.
+
+You:
+
+**Q4.6h** What does MuJoCo work out for you when it compiles the model?
+
+> Each body's mass and inertia tensor from its geoms' shapes and masses (or
+> densities), sizes and positions in its own form, and checks everything:
+> an invalid model fails to compile with a message (`mjs_getError`).
+
+You:
+
+**Q4.6i** *Interview:* The pusher is a mocap body. What does that mean for
+walls?
+
+> MuJoCo makes no contacts between two things fixed to the world, and a mocap
+> body counts as fixed. So the blade passes through walls; the step code
+> (P4.7) has to stop it, as the box engine's pusher rules do.
+
+You:

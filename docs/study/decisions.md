@@ -519,3 +519,34 @@ records the reasoning in a form you can say out loud.
 - **Why:** one size convention keeps bounds, drawing and the box engine
   working unchanged for the new shapes; validating at the boundary means the
   engines can trust their input.
+
+## D43. Build the MuJoCo model in code from the world state (P4.6)
+
+- **Chose:** `buildMujocoModel(state, settings, timestep)` makes an `mjSpec`
+  in code: an endless ground plane, statics as world geoms, free objects as
+  free-joint bodies with priority 1, the pusher as a mocap body; one axis
+  change (a quarter turn about x) and one size conversion; MuJoCo objects
+  owned by `unique_ptr` with custom deleters; bodies named `object<id>` and
+  bound back to object ids.
+- **Alternatives:** write MJCF XML text and parse it (readable, but a second
+  format to generate and escape); build from the scenario (the backend only
+  sees the state); convert axes by running MuJoCo with y-up gravity
+  (MuJoCo's planes, capsules and viewer all assume z-up); leave friction to
+  MuJoCo's maximum rule (every object grips like the ground).
+- **Why:** one function holds every MuJoCo convention; the rest of the
+  program never sees MuJoCo's types; the spec can still be saved as MJCF for
+  debugging.
+
+## D44. MuJoCo contacts stay critically damped; bounce is box-engine only (P4.6)
+
+- **Chose:** MuJoCo's default contact (time constant 0.02 s, damping ratio 1),
+  whatever the object's restitution.
+- **Alternatives:** damping ratio from the spring formula (unstable at
+  120 Hz: from restitution 0.5 up, the ball comes back faster than it fell,
+  50× at 0.9); substeps of 4–8 per tick
+  (close up to restitution 0.7, still unstable at 0.9, 4–8× the cost, and
+  about 0.12 bounce at restitution 0); MuJoCo's direct stiffness/damping form or tuned
+  `solimp` (more parameters to calibrate per material).
+- **Why:** the shape behaviours we want (rolling, stacking, toppling) don't
+  need bounce, and stability matters more. Revisit with the stepping rate in
+  P4.7 or P4.10 if a bouncing ball is wanted.

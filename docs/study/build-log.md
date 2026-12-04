@@ -902,3 +902,36 @@ A wooden crate 0.5 m on each side at 500 kg per cubic metre comes out at
 Five planted bugs were all caught.
 
 **Try it:** `./build/rubblesim --scenario configs/shapes_test.json`
+
+## P4.6 Build the MuJoCo model
+
+RubbleSim can now describe its world to MuJoCo: the ground, the walls, every
+loose object with its true shape, weight and grip, and the pusher as a body
+that commands move and nothing can push. MuJoCo uses different axes (up is z,
+not y) and different ways of measuring shapes (half-sizes, radii); one piece
+of code does all the translating. Nothing steps it yet; that's next.
+
+This is the shapes scene as MuJoCo sees it, drawn from MuJoCo's own data:
+round balls, a capsule with rounded ends, the pipe lying on its side.
+
+![The shapes scene as MuJoCo sees it, from above and from the side](demos/P4.6-mujoco-model.png)
+
+A piece of what MuJoCo receives, saved in its own file format:
+
+```xml
+<body name="object5" pos="-2 -1 0.11">        <!-- the football -->
+  <joint type="free"/>
+  <geom size="0.11" condim="6" priority="1" friction="0.8 0.005 0.01" mass="0.43"/>
+</body>
+<body name="object12" pos="0 -3 0.25" mocap="true">   <!-- the pusher -->
+  <geom size="0.7 0.075 0.25" type="box"/>
+</body>
+```
+
+**Something learned:** MuJoCo's bouncy contacts are unstable at RubbleSim's
+120 steps a second: a ball set to be very bouncy came back 50 times faster
+than it fell. So in MuJoCo nothing bounces for now; the box engine still uses
+bounciness.
+
+**Tests:** 10 new (273 in all), all passing, no warnings. Seven planted bugs
+were all caught.
