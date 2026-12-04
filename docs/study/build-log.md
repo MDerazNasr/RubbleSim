@@ -507,3 +507,36 @@ conserved over 200 random collisions. Six planted bugs were each caught.
 **Try it live:** `./build/rubblesim --scenario configs/collision_test.json`,
 then drive with WASD or the arrow keys.
 
+## P3.6 Position correction
+
+Objects that end up inside each other are now pushed apart, gently, over a few
+ticks. The previous task stopped objects moving *further* into each other, but
+couldn't undo overlap that was already there: rubble placed overlapping in the
+doorway, or a crate sunk into a wall. Each tick now removes part of any overlap
+beyond a tiny 5 mm allowance, which keeps resting objects calm instead of
+jittering. Lighter objects are moved more; walls and the pusher never move. The
+fix moves positions only, so nothing gets flung away.
+
+**Demo:** a new test scene, `configs/overlap_test.json`: four crates placed up
+to 30 cm inside each other, and one crate half inside the right-hand wall.
+They separate within a sixth of a second and stay still.
+
+![Clip: crates placed inside each other separate gently](demos/P3.6-overlap.gif)
+![Start: crates inside each other and the wall](demos/P3.6-overlap-start.png)
+![Half a second later: separated, resting](demos/P3.6-overlap-after.png)
+
+```text
+tick   time    deepest overlap   fastest object
+   1  0.008 s     300.0 mm       0.000 m/s
+   5  0.042 s      54.9 mm       0.000 m/s
+  10  0.083 s      10.6 mm       0.000 m/s
+  20  0.167 s       5.1 mm       0.000 m/s
+ 120  1.000 s       5.0 mm       0.000 m/s
+```
+
+The doorway's overlapping rubble (P3.1) is now sorted out in the first third of
+a second.
+
+**Tests:** 7 new tests (171 in all), all passing. Four planted bugs were each
+caught.
+

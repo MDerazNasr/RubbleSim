@@ -7,7 +7,8 @@ Lessons: [P3.1](../lessons/P3.1-aabb-type.md) ·
 [P3.2](../lessons/P3.2-gravity-and-integration.md) ·
 [P3.3](../lessons/P3.3-brute-force-pairs.md) ·
 [P3.4](../lessons/P3.4-contact-generation.md) ·
-[P3.5](../lessons/P3.5-impulse-solver.md) · Concept notes:
+[P3.5](../lessons/P3.5-impulse-solver.md) ·
+[P3.6](../lessons/P3.6-position-correction.md) · Concept notes:
 [collision-detection.md](../concepts/collision-detection.md),
 [integration.md](../concepts/integration.md),
 [collision-response.md](../concepts/collision-response.md)
@@ -332,6 +333,47 @@ You:
 > Warm starting reads them, so they affect the next step. A snapshot without
 > them would restore a world that steps differently from the original, which
 > breaks replays.
+
+You:
+
+## P3.6 Position correction
+
+**Q3.6a** Why can't the velocity solver remove an overlap that already exists?
+
+> It only makes the relative velocity along the normal ≥ 0: objects stop moving
+> further in, but nothing moves them back out.
+
+You:
+
+**Q3.6b** *Interview:* Compare Baumgarte stabilisation with position
+projection.
+
+> Baumgarte adds β·depth/dt to the velocity target: simple, but that velocity is
+> real, so objects pop apart and gain energy. Projection moves positions
+> directly after the step and leaves velocities alone, so no energy is added.
+
+You:
+
+**Q3.6c** What is the slop for?
+
+> Allowed overlap (5 mm). Resting contacts stay slightly overlapped and remain
+> contacts. Without it they'd be pushed exactly apart, fall back, be pushed
+> again: jitter.
+
+You:
+
+**Q3.6d** Why correct only 40% of the excess per step?
+
+> In piles, separating one pair squeezes others; full correction overshoots and
+> the pile vibrates. 40% converges smoothly and still clears 30 cm in about 20
+> ticks.
+
+You:
+
+**Q3.6e** Why measure each pair again before correcting it?
+
+> The contacts were found before the move, and earlier corrections in the pass
+> move objects too. The current overlap is what needs fixing.
 
 You:
 

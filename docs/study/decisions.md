@@ -303,3 +303,14 @@ records the reasoning in a form you can say out loud.
   cheap (sorted lists merge in linear time) and is what makes stacks hold.
   Keeping the contacts in the state keeps snapshots and replays exact.
 
+## D29. Position projection with 5 mm slop at 40% per step (P3.6)
+
+- **Chose:** after the move, re-measure each contact and move positions
+  directly by 40% of the overlap beyond a 5 mm slop, shared by inverse mass;
+  floor lift last.
+- **Alternatives:** Baumgarte velocity bias (adds energy, objects pop); split
+  impulses (more code); full correction each step (piles vibrate); no slop
+  (resting contacts jitter).
+- **Why:** projection adds no energy, which the "no speed added" test checks,
+  and is a few lines. 5 mm matches Box2D's linear slop.
+

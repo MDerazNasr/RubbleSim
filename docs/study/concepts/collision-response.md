@@ -96,11 +96,46 @@ solved first in each pass, so the support starts at the bottom of a stack.
 
 1. Forces: velocity += gravity · dt, damping.
 2. Detect: pairs → contacts.
-3. **Solve velocities** (this note), warm-started, 8 passes.
-4. Move: position += velocity · dt; floor lift.
+3. **Solve velocities**, warm-started, 8 passes.
+4. Move: position += velocity · dt.
+5. **Correct positions** (below).
+6. Floor lift.
 
-Position correction (P3.6) then removes the leftover overlap, which velocity
-alone can't undo.
+## Position correction
+
+The velocity solve stops objects moving *further* into each other, but overlap
+that already exists stays: from the start of a scene (the doorway's rubble),
+from rounding, from deep hits. Something must push overlapping objects apart.
+
+Three standard ways:
+
+| Method | How | Problem |
+| --- | --- | --- |
+| Baumgarte stabilisation | Add a bias to the velocity target: `v_target += β · depth / dt` | The bias is real velocity: objects fly apart, adding energy ("popping") |
+| Split impulses | Solve a second, separate "pseudo-velocity" just for position | More code |
+| **Projection (ours)** | Move positions directly after the move | Velocities untouched: no energy added |
+
+RubbleSim projects. After moving, each contact's pair is measured again (they
+have moved), and
+
+```text
+correction = max(depth − slop, 0) × rate          (slop 5 mm, rate 0.4)
+a moves −n × correction × (1/m_a) / (1/m_a + 1/m_b)
+b moves +n × correction × (1/m_b) / (1/m_a + 1/m_b)
+```
+
+- **Shared by inverse mass**, like an impulse: walls and the pusher don't move,
+  light objects move more.
+- **Slop**: overlap up to 5 mm is allowed. Without it, a resting box would be
+  pushed exactly out of contact, fall back under gravity next tick, be pushed
+  out again: jitter. With slop, resting contacts stay gently overlapped and
+  stable. (Box2D's `linearSlop` is the same 5 mm.)
+- **Rate 0.4**: remove 40% of the excess per tick, not all of it. In a pile,
+  pushing one pair apart squeezes the next; a full correction overshoots and
+  the pile vibrates. 40% per tick still clears a 10 cm overlap in about 15
+  ticks (an eighth of a second).
+- The floor lift runs after it, so a correction can never leave something in
+  the floor.
 
 ## How to say it in an interview
 
@@ -111,5 +146,8 @@ alone can't undo.
   contacts don't jitter."
 - "Many contacts: sequential impulses (projected Gauss–Seidel), 8 iterations,
   accumulated impulses clamped, fixed order for determinism."
+- "Leftover overlap is removed by projecting positions, 40% of the excess over
+  a 5 mm slop per step, shared by inverse mass. Unlike Baumgarte it adds no
+  velocity, so nothing pops apart."
 - "Warm starting from last frame's impulses is what makes stacks stable; I
   measured a 5-box stack sinking 70 cm without it and under 2 mm with it."

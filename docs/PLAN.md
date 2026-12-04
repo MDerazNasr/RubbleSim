@@ -218,7 +218,7 @@ Goal: debris reacts, stacks hold, scenes settle. Concepts: broadphase and narrow
 - [x] **P3.3 Brute-force pairs** — all-pairs broadphase, kept as the reference for testing.
 - [x] **P3.4 Contact generation** — [core] normal from the smallest overlap axis, point at the center of the overlap region, penetration depth.
 - [x] **P3.5 Impulse solver** — [core] mass-weighted normal impulse with restitution, iterated in sorted pair order.
-- [ ] **P3.6 Position correction** — remove penetration gradually with a slop allowance.
+- [x] **P3.6 Position correction** — remove penetration gradually with a slop allowance.
 - [ ] **P3.7 Friction** — tangential impulse limited by the normal impulse.
 - [ ] **P3.8 Pusher contacts** — infinite-mass kinematic response.
 - [ ] **P3.9 Sleeping** — sleep after staying under motion thresholds; wake on contact with a moving body or lost support.
