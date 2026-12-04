@@ -381,3 +381,16 @@ records the reasoning in a form you can say out loud.
   objects, the grid's best case. Sorting keeps it deterministic and simple.
   Measured 47× faster than brute force at 4,000 objects (0.8 ms vs 39 ms).
 
+## D35. Differential tests against the brute force (P3.12)
+
+- **Chose:** keep `bruteForcePairs` as the reference and require the grid's
+  pairs to be identical (same pairs, same order) on 300 seeded random scenes
+  × 4 cell sizes, 100 cell-edge scenes × 4 cell sizes, 15 generated doorway
+  scenes simulated with a random drive, and the world's own contacts step by
+  step.
+- **Alternatives:** only hand-written cases (miss combinations); comparing
+  pair counts (would miss swapped pairs); property tests without a reference
+  (weaker: "every reported pair overlaps" doesn't catch missing pairs).
+- **Why:** the brute force is simple enough to trust by reading. Identical
+  output is the strongest check, and seeds make every failure reproducible.
+

@@ -674,3 +674,34 @@ The grid compares 112 pairs instead of 435, and the floor is kept out of it.
 **Tests:** 14 new tests (223 in all), all passing, and every older test now
 runs through the grid too. Seven planted bugs, all caught.
 
+## P3.12 Compare broadphases
+
+Proof that the fast way of finding touching objects (P3.11) gives exactly the
+same answer as the slow, obviously correct way. A fast method that missed one
+pair in a thousand would let objects pass through each other now and then,
+the worst kind of bug: rare and hard to reproduce. Now thousands of scenes are
+run through both methods and must match exactly.
+
+**Demo:** the same check over 2,000 random scenes, each with four cell sizes:
+
+```text
+scenes checked (seed x cell size): 8000
+objects: 396613
+overlapping pairs: 1507558
+comparisons, brute force: 210088252
+comparisons, grid: 54982405 (26.2%)
+scenes where the grid differed: 0
+```
+
+The tests use three kinds of scene: random ones (any mix of tiny, huge,
+turned, fixed and sleeping objects), ones built so that boxes sit exactly on
+cell edges (where rounding mistakes hide), and the real doorway with the
+pusher driving through it at random.
+
+**Tests:** 4 new tests (227 in all), all passing. I planted four bugs in the grid. Three
+were caught, and one of them only by the boxes-on-cell-edges scenes, which is
+why those are there. The fourth (letting huge objects into the grid) never
+gives a wrong answer, only a slow one: the tests went from under 4 s to over
+40 s before I stopped them, and a P3.11 test that counts the grid's work
+catches it.
+

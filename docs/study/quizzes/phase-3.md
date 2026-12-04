@@ -13,7 +13,8 @@ Lessons: [P3.1](../lessons/P3.1-aabb-type.md) ·
 [P3.8](../lessons/P3.8-pusher-contacts.md) ·
 [P3.9](../lessons/P3.9-sleeping.md) ·
 [P3.10](../lessons/P3.10-support-heuristic.md) ·
-[P3.11](../lessons/P3.11-spatial-hash-grid.md) · Concept notes:
+[P3.11](../lessons/P3.11-spatial-hash-grid.md) ·
+[P3.12](../lessons/P3.12-compare-broadphases.md) · Concept notes:
 [collision-detection.md](../concepts/collision-detection.md),
 [integration.md](../concepts/integration.md),
 [collision-response.md](../concepts/collision-response.md)
@@ -645,6 +646,52 @@ You:
 
 > It's scratch space reused for speed. The result of a step doesn't depend on
 > what it held, so snapshots and replays don't need it.
+
+You:
+
+## P3.12 Compare broadphases
+
+**Q3.12a** *Interview:* How do you test an optimised algorithm when you can't
+work out the right answer by hand for big inputs?
+
+> Differential testing: run it against a simple, obviously correct reference
+> (here the brute force) on many generated inputs and require identical
+> results. The reference only needs to be trustworthy, not fast.
+
+You:
+
+**Q3.12b** Why random scenes *and* hand-picked edge cases *and* simulated
+scenes?
+
+> Random scenes cover combinations nobody would think of. Edge cases (boxes
+> exactly on cell edges, touching) hit the spots where rounding bugs live,
+> which random floats rarely land on. Simulated scenes have the real
+> distribution: resting contacts, piles, sleepers, the floor and walls.
+
+You:
+
+**Q3.12c** Why seeded randomness rather than truly random tests?
+
+> A failure must be reproducible: the seed is printed with the failure, and
+> rerunning with it gives the same scene. Unseeded random tests fail once and
+> can't be debugged.
+
+You:
+
+**Q3.12d** What does the failure message show, and why bother?
+
+> The missing and extra pairs (set differences), plus the seed and cell size.
+> That points straight at the objects to look at instead of "vectors differ".
+
+You:
+
+**Q3.12e** The grid matched on all 8,000 scene × cell-size combinations. Does
+that prove it correct?
+
+> No: testing shows the presence of bugs, not their absence. It gives strong
+> evidence across many shapes of input, and the argument for correctness
+> (sharing a point means sharing a cell, and every candidate gets the exact
+> test) covers the rest.
 
 You:
 
