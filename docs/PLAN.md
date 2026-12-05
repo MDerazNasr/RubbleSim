@@ -73,12 +73,12 @@ ignore holidays. If your weekly hours differ, rescale the dates.
 | 4 | MuJoCo backend | 22 | 82 | 2027-01-24 |
 | 5 | Debug visualization | 13 | 95 | 2027-02-07 |
 | 6 | Deterministic replay | 13 | 108 | 2027-02-14 |
-| 7 | Scenarios and occupancy | 16 | 124 | 2027-02-28 |
-| 8 | Benchmarks | 9 | 133 | 2027-03-07 |
-| 9 | Sensor and map export | 16 | 149 | 2027-03-14 |
-| 10 | Demo and documentation | 13 | 162 | 2027-03-21 |
+| 7 | Look, objects, scenarios and occupancy | 30 | 138 | 2027-03-14 |
+| 8 | Benchmarks | 9 | 147 | 2027-03-21 |
+| 9 | Sensor and map export | 16 | 163 | 2027-04-04 |
+| 10 | Demo and documentation | 13 | 176 | 2027-04-11 |
 
-The PDF budgets 60–100 hours over four weeks. This plan totals 162 hours because
+The PDF budgets 60–100 hours over four weeks. This plan totals 176 hours because
 it adds tests, foundation work, the learning loop and the MuJoCo backend. See [Scope control](#scope-control) for cuts.
 
 Phases 1–2 match the PDF's week 1, phases 3 and 5 its week 2, phases 6–7 its
@@ -319,18 +319,32 @@ Goal: record once, reproduce exactly, scrub anywhere.
 
 **Done when:** a recorded run replays with matching hashes at every checked tick, including after scrubbing backwards.
 
-## Phase 7 — Scenarios and occupancy (16 h)
+## Phase 7 — Look, objects, scenarios and occupancy (30 h)
 
-Goal: three distinct, repeatable demonstrations with numbers attached.
+Goal: three distinct, repeatable demonstrations with numbers attached, in the
+retro look. P7.2–P7.9 were added on 2026-12-05 at the learner's request: the
+visual pass and a varied object set, moved forward from P10.1 and built from
+the learner's sprites (reviewed in [docs/design/asset-review.md](design/asset-review.md)).
+Art: the 2D!PIXX tileset (CC BY 4.0, credited) and Claude's own pixel
+textures redrawn in the sprites' style (the other sprites are watermarked or
+unlicensed).
 
 - [x] **P7.1 Occupancy grid** — [core] rasterize bounds top-down into free, occupied, robot and cleared cells in the core.
-- [ ] **P7.2 Occupancy view** — top-down panel with a cleared-path overlay and before/after comparison.
-- [ ] **P7.3 Blocked doorway** — finish `blocked_doorway.json`; blade clears a passage; report path cleared %.
-- [ ] **P7.4 Stack collapse** — `stack_collapse.json`; one hit starts a chain reaction; report settling time.
-- [ ] **P7.5 Narrow path** — `narrow_path.json`; clutter shifts or jams in a corridor; occupancy over time.
-- [ ] **P7.6 Scripted runs** — one command script per scenario so the demo repeats exactly.
-- [ ] **P7.7 Scenario metrics** — object count, contact pairs, displacement, contact graph density, settling time, path cleared.
-- [ ] **P7.8 Pipe and plank jam (optional)** — a fourth stress scene.
+- [ ] **P7.2 Textures** — [core] UV-mapped box, cylinder and sphere meshes; images loaded from PNG; textured shading with nearest filtering for crisp pixels; a `texture` per scenario object.
+- [ ] **P7.3 Asset pack** — the tileset (credited) and pixel textures for every object, the robot and the room, drawn in the sprites' style; `assets/CREDITS.md`.
+- [ ] **P7.4 Object catalogue** — the 14 kinds from the sprite review with real sizes, masses, friction, bounciness and textures.
+- [ ] **P7.5 Random object sets** — [core] each run draws a different combination (kinds, counts, colours, places) from the catalogue with a fresh, printed seed; `--seed` repeats a run; recordings keep it.
+- [ ] **P7.6 Room** — plank floor, walls with window and door, rug, furniture against the walls.
+- [ ] **P7.7 Robot model** — a low-poly robot in the sprite's design, holding the blade.
+- [ ] **P7.8 Robot animation** — walk cycle from its speed; leans into a push when the blade is in contact; leans back when reversing.
+- [ ] **P7.9 Pixel look** — render at low resolution and scale up with nearest filtering, so every art style matches.
+- [ ] **P7.10 Occupancy view** — top-down panel with a cleared-path overlay and before/after comparison.
+- [ ] **P7.11 Blocked doorway** — finish `blocked_doorway.json`; blade clears a passage; report path cleared %.
+- [ ] **P7.12 Stack collapse** — `stack_collapse.json`; one hit starts a chain reaction; report settling time.
+- [ ] **P7.13 Narrow path** — `narrow_path.json`; clutter shifts or jams in a corridor; occupancy over time.
+- [ ] **P7.14 Scripted runs** — one command script per scenario so the demo repeats exactly.
+- [ ] **P7.15 Scenario metrics** — object count, contact pairs, displacement, contact graph density, settling time, path cleared.
+- [ ] **P7.16 Pipe and plank jam (optional)** — a fourth stress scene.
 
 **Done when:** all three scripted scenarios run headless and interactively and print the same metrics each run.
 
@@ -370,7 +384,7 @@ Goal: write robot-relevant data for any chosen frame. Concepts: framebuffers, re
 
 Goal: a stranger understands the project in two minutes.
 
-- [ ] **P10.1 Visual pass** — readable colors, clear overlays, sensible default cameras; the retro look (low-poly CC0 models such as Kenney or Quaternius, rendered low-resolution and pixelated, a robot model for the pusher). Claude alerts the learner before starting: appearance and animation decisions.
+- [ ] **P10.1 Visual pass** — readable colors, clear overlays, sensible default cameras (the retro look, robot and objects were built in P7.2–P7.9). Claude alerts the learner before starting: appearance and animation decisions.
 - [ ] **P10.2 Demo scripts** — `scripts/run_demo.sh` and `scripts/export_demo_frames.sh`.
 - [ ] **P10.3 Replay video** — export an image sequence and encode MP4 with ffmpeg.
 - [ ] **P10.4 Demo video** — 60–90 s following the 13 steps in section 20 of the PDF.

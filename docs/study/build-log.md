@@ -1513,7 +1513,7 @@ so the robot's blade, once turned, covers a square rather than a thin strip
 (one only after I made a test sharper: its example sat exactly where the
 right and wrong rules agree).
 
-**Graphics checkpoint:** the next task (P7.2) adds a **top-down view** of
+**Graphics checkpoint:** the next task (P7.2, now P7.10 after the look block was added) adds a **top-down view** of
 this map in the window: the first new kind of picture since Phase 5. My
 default is a small panel inset in the same flat colours as above, with a
 "cleared path" overlay and before/after. If you'd rather it look different
