@@ -282,7 +282,7 @@ quaternions, inertia, model and data, mocap bodies.
 - [x] **P4.8 Contacts and sleeping** — MuJoCo contacts into `ContactRecord`; our sleep and settling rules on its velocities. *(Built: one contact per pair per tick; sleeping pairs keep their contact; D47.)*
 - [x] **P4.9 Draw what rotates** — sphere and capsule meshes; orientation in the model matrix. *(Built: a capsule is drawn as a cylinder and two balls, D48; rotation was already in the model matrix since P4.4.)*
 - [x] **P4.10 Shape behaviour tests** — a ball rolls and slows; a ball on a cube rolls off; a pipe rolls sideways, not lengthwise; cubes stack; the same run twice is identical.
-- [ ] **P4.11 Compare the engines** — one box scene through both; table of settling time, displacement and contact counts; note where and why they differ.
+- [x] **P4.11 Compare the engines** — one box scene through both; table of settling time, displacement and contact counts; note where and why they differ.
 
 **Done when:** one switch in a scenario runs it on either engine, the shape tests pass, and a MuJoCo run repeats exactly on this machine.
 

@@ -52,6 +52,7 @@ dig into), **L2** for the rest.
 | 1 3D scene | P1.1–P1.11 | [phase-1.md](quizzes/phase-1.md) | [transforms-and-matrices](concepts/transforms-and-matrices.md), [camera-and-projection](concepts/camera-and-projection.md), [lighting](concepts/lighting.md) |
 | 2 World and pusher | P2.1–P2.12 | [phase-2.md](quizzes/phase-2.md) | [simulation-loop](concepts/simulation-loop.md), [randomness-and-seeds](concepts/randomness-and-seeds.md) |
 | 3 Collision and physics | P3.1–P3.14 | [phase-3.md](quizzes/phase-3.md) | [collision-detection](concepts/collision-detection.md), [integration](concepts/integration.md), [collision-response](concepts/collision-response.md), [spatial-hashing](concepts/spatial-hashing.md) |
+| 4 MuJoCo and shapes | P4.1–P4.11 | [phase-4.md](quizzes/phase-4.md) | [rotation-and-mujoco](concepts/rotation-and-mujoco.md), [interfaces-and-ownership](concepts/interfaces-and-ownership.md) |
 
 **Note on Phase 0:** P0.1 and P0.2 lessons were written for the old workflow,
 where you typed the code yourself; read them as explanations of what's in
@@ -135,3 +136,36 @@ World.step(command)
 - **Speed:** finding pairs for 4,000 objects takes 0.8 ms with the grid (39 ms
   brute force).
 
+## Architecture after Phase 4
+
+```text
+World.step(command)
+  pusher: velocity and heading from the command
+  backend->step(state)          (PhysicsBackend: chosen by "physics")
+    BoxBackend: the Phase 3 pipeline, unchanged (boxes, no rotation)
+    MujocoBackend:
+      1. (re)build the model if objects were added or changed
+         (buildMujocoModel: WorldState -> mjSpec -> mjModel)
+      2. reload mjData if the state was changed from outside
+      3. drive the pusher's motors (2 velocity servos, 1 heading servo)
+      4. mj_step x 4 (480 Hz, implicitfast); throw if unstable
+      5. copy positions, rotations, velocities, spin back (from qpos/qvel)
+      6. contacts: one per pair per tick (impulse, weighted point);
+         sleeping pairs keep theirs
+      7. sleep flags by RubbleSim's rule (a report only)
+  ──> state: objects (now with quaternion rotation and spin), contacts
+Renderer: drawParts splits capsules into a cylinder + 2 balls; UV sphere
+```
+
+- **New:** `PhysicsBackend` interface and factory, `BoxBackend`,
+  `MujocoModel`, `MujocoBackend`, `Shape` (sphere, capsule, volumes),
+  `DrawParts`; MuJoCo 4.1.0 fetched and built by CMake.
+- **State:** rotation is a quaternion, plus angular velocity, rolling
+  friction, density. Snapshots still hold RubbleSim's floats only, so a
+  restore on MuJoCo is close to but not bit-exact with the original run
+  (Phase 6 must decide).
+- **Determinism:** each engine repeats itself bit for bit; MuJoCo results
+  differ between debug and optimised builds.
+- **Measured (P4.11):** a knocked tower ends 2.4 m high in the box engine,
+  one crate high in MuJoCo; MuJoCo costs 11 to 135 µs a tick against the box
+  engine's 2 to 3 µs.

@@ -3,7 +3,7 @@
 Rewritten with the learner at the end of each phase. Practise saying these out
 loud; an interviewer will interrupt, so each version should survive follow-ups.
 
-*Last updated: end of Phase 3. Draft by Claude; make it your own when you study.*
+*Last updated: end of Phase 4. Draft by Claude; make it your own when you study.*
 
 ## 30 seconds
 
@@ -14,8 +14,9 @@ with friction, warm starting, position correction and sleeping. It's
 deterministic: the same scenario, seed and commands always give the same
 result, and the core library runs headless and is covered by over 200 unit
 tests, including tests that check the physics against textbook results.
-Next I'm adding MuJoCo as a second engine, so everyday objects behave by shape:
-balls and pipes roll, towers topple.
+Then I added MuJoCo behind the same interface, so everyday objects behave by
+shape: balls and pipes roll, towers topple, and I measured the difference
+between the two engines on the same scenes.
 
 ## 2 minutes
 
@@ -34,11 +35,14 @@ Warm starting is what made stacks stable: I measured a five-box stack sinking
 removed by moving positions, not velocities, so nothing pops apart, and objects
 that stay still fall asleep.
 
-The pusher is a kinematic body with infinite mass, but it stops at walls and at
-crates pinned against them. Because my engine doesn't simulate rotation, a
-support heuristic slides boxes off edges their centre hangs past; for real
-tipping and rolling I'm adding MuJoCo behind the same interface, after a trial
-that checked it against textbook rolling results.
+My engine has no rotation, so towers drop straight rather than tip. For real
+shapes I added MuJoCo behind a `PhysicsBackend` interface: the model is built
+in code from my scenario files, MuJoCo steps four times per tick, and results
+are copied back into my state, with contacts and sleep reported the same way
+as my engine's, so the debug views and metrics don't care which engine ran.
+The robot became a body with force-limited motors, because a teleported
+blade drove through walls. Measured on the same tower: my engine's pile ends
+2.4 m high, MuJoCo's one crate high, at 5 to 40 times the cost per tick.
 
 I test performance and correctness separately: the grid finds pairs 47 times
 faster than brute force at 4,000 objects, and it is checked against the brute
@@ -75,10 +79,16 @@ ready.
    gravity woke resting neighbours. The pusher is infinite mass but blocked by
    walls and pinned crates through a search of the contact graph. The support
    heuristic stands in for rotation; towers drop straight rather than tip.
-6. **Testing (1 min).** Over 230 tests: physics checked against textbook
+6. **Testing (1 min).** Over 310 tests: physics checked against textbook
    results, planted bugs to prove each test can fail, every "done when"
    turned into thresholds, invariants checked every tick.
-7. **Next (30 s).** MuJoCo as a second engine for shape-aware objects
-   (Phase 4), debug overlays to inspect contacts (Phase 5), state hashes and
-   replay (Phase 6), scenarios (Phase 7), benchmarks (Phase 8), sensor-style
-   maps (Phase 9).
+7. **A real engine (2 min).** MuJoCo behind the same interface: model
+   built with `mjSpec` from the scenario (axis change y-up to z-up, sizes to
+   half-sizes); a motor-driven robot (mocap drove through walls); 4 substeps
+   and implicitfast after a stress test threw objects over walls 18 times
+   in 90; results read from qpos (xpos lags a step); contacts summed into one
+   impulse per pair. Checked against textbook rolling (5/7, 2/3, rolling
+   friction within 4%). Tower: 2.4 m vs one crate high.
+8. **Next (30 s).** Debug overlays to inspect contacts (Phase 5), state
+   hashes and replay (Phase 6), scenarios (Phase 7), benchmarks (Phase 8),
+   sensor-style maps (Phase 9).

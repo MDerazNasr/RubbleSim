@@ -605,3 +605,16 @@ records the reasoning in a form you can say out loud.
   simple grid).
 - **Why:** exact shapes from three shared meshes, and the split is plain code
   that can be unit tested.
+
+## D49. Engine comparison method (P4.11)
+
+- **Chose:** the tower and the doorway (5 seeds), the demo's first three
+  legs then stop, 30 s; settling from the first hit with RubbleSim's own
+  sleep rule; results in the lesson, a test that pins the headline
+  difference (tower height) and that both engines settle.
+- **Alternatives:** the full demo drive (MuJoCo's stalled blade keeps
+  stirring the pile); one run per scene (chaos makes single runs
+  misleading); a comparison tool in the build now (Phase 7's scenario
+  metrics, P7.7, will do this properly).
+- **Why:** like-for-like definitions and several seeds; the experiment
+  program is kept with the demos to rerun.

@@ -698,3 +698,46 @@ You:
 > the same place), and the first differing tick points at the cause.
 
 You:
+
+## P4.11 Compare the engines
+
+**Q4.11a** *Interview:* What was the biggest difference between the two
+engines on the tower, and why?
+
+> The box engine's tower ended 2.4 m high, MuJoCo's one crate (0.6 m).
+> Without rotation, crates drop straight down and land on each other again;
+> with it they tip and tumble to the floor.
+
+You:
+
+**Q4.11b** Why did the comparison stop the pusher after three legs?
+
+> MuJoCo's motor-driven blade keeps pressing when stalled in a corner and
+> stirs the crates again, so "settling time" would measure the drive
+> (12.7 s) rather than the physics. The box engine's blade just stops.
+
+You:
+
+**Q4.11c** Why does the box engine record 30 times more contacts over the
+run?
+
+> Its crates end stacked and keep pressing on each other, recorded every
+> tick. MuJoCo's lie on the floor, and floor contacts aren't recorded.
+
+You:
+
+**Q4.11d** One MuJoCo run never settled. What was moving?
+
+> A standing drum tipped half a degree, wobbling round its rim like a
+> spinning coin (Euler's disk), its centre moving about 9 cm/s on a 3 mm
+> circle, dying down very slowly. Our 5 cm/s sleep rule counts it as moving.
+
+You:
+
+**Q4.11e** *Interview:* How do you compare two chaotic simulations fairly?
+
+> Same scenes, same inputs, the same metric definitions for both; several
+> seeds and look at ranges, not one run; note that even build settings
+> change single runs.
+
+You:

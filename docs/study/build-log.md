@@ -1021,3 +1021,26 @@ worked out in advance from physics formulas:
 
 **Tests:** 6 new (310 in all), all passing. Five planted physics bugs (no
 rolling friction, wrong shapes, and so on) were all caught.
+
+## P4.11 Compare the engines
+
+The same crate tower, pushed the same way, in our own engine and in MuJoCo:
+
+![Our engine: crates dropped straight down and still stand two and three high](demos/P4.11-stack-box.png)
+
+![MuJoCo: every crate tumbled to the floor](demos/P4.11-stack-mujoco.png)
+
+| | Our engine | MuJoCo |
+| --- | --- | --- |
+| Pile height at the end | 2.4 m | 0.6 m (one crate) |
+| Furthest a crate went | 1.4 m | 3.3 m |
+| Settled after the hit | 1.5 s | 2.2 s |
+| Time per step | 2 µs | 11 µs |
+
+Our engine can't tip things over, so a knocked tower just drops; MuJoCo's
+tumbles. MuJoCo is 5 to 40 times slower per step but still uses well under
+2% of the time available. In the messier doorway scene it usually settles
+within 3.3 s, but a rolling pipe or a drum wobbling on its rim like a
+spinning coin can keep things moving much longer.
+
+**Tests:** 2 new (312 in all), all passing. Phase 4 is complete.
