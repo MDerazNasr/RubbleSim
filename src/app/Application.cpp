@@ -21,8 +21,10 @@
 
 #include <chrono>
 #include <cstdio>
+#include <fstream>
 #include <functional>
 #include <iostream>
+#include <iterator>
 
 namespace rubblesim {
 
@@ -49,6 +51,9 @@ bool Application::loadScenario(const std::filesystem::path &path,
     std::cerr << error.what() << "\n";
     return false;
   }
+  // The file's text too, so a recording can carry the scenario with it.
+  std::ifstream file(path, std::ios::binary);
+  scenarioText.assign(std::istreambuf_iterator<char>(file), {});
   if (seed) {
     scenario->seed = *seed;
   }
@@ -71,6 +76,32 @@ void Application::resetScene() {
   clock = FixedStepClock(scene.world.timestepSeconds());
   trails.clear();
   profile.clear(); // a new scene may run on another engine: start again
+  if (recording) {
+    recordTo(recordPath); // a reset is a new run: record it from tick 0
+  }
+}
+
+void Application::recordTo(const std::filesystem::path &path) {
+  recordPath = path;
+  recording = beginRecording(scene.world,
+                             scenario ? std::optional<std::string>(scenarioText)
+                                      : std::nullopt,
+                             scenario ? scenario->seed : 0);
+}
+
+bool Application::finishRecording() {
+  if (!recording) {
+    return true;
+  }
+  try {
+    saveRecording(*recording, recordPath);
+  } catch (const RecordingError &error) {
+    std::cerr << error.what() << "\n";
+    return false;
+  }
+  std::cout << "Recorded " << recording->tickCount() << " ticks to "
+            << recordPath.string() << "\n";
+  return true;
 }
 
 void Application::applyCamera(const CameraSpec &view) {
@@ -115,7 +146,7 @@ int Application::runHeadless(std::int64_t ticks) {
   // The same scenario, seed and ticks always print the same hash (P6.1).
   std::printf("state hash %s\n",
               hashText(hashState(scene.world.state())).c_str());
-  return 0;
+  return finishRecording() ? 0 : 1;
 }
 
 int Application::checkDeterminism(std::int64_t ticks) {
@@ -164,7 +195,7 @@ int Application::run() {
   }
 
   shutdown();
-  return 0;
+  return finishRecording() ? 0 : 1;
 }
 
 int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
@@ -334,6 +365,9 @@ void Application::tick() {
 
 void Application::timedStep(const InputCommand &command,
                             FrameSections &sections) {
+  if (recording) {
+    recording->addCommand(command);
+  }
   {
     const ScopedTimer timer(sections.simulationSeconds);
     scene.world.step(command);

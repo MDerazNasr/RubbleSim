@@ -64,6 +64,21 @@ TEST_CASE("A determinism check needs ticks and runs on its own") {
         std::string::npos);
 }
 
+TEST_CASE("A run can be recorded, with a window or headless") {
+  const ParsedCommandLine parsed =
+      parse({"--scenario", "configs/a.json", "--record", "run.json",
+             "--headless", "--ticks", "60"});
+  REQUIRE(parsed.error.empty());
+  CHECK(parsed.options.record == std::filesystem::path("run.json"));
+  CHECK(parse({"--record", "run.json"}).error.empty()); // the live app
+
+  CHECK(parse({"--record"}).error == "--record needs a file name");
+  CHECK(parse({"--record", "r.json", "--screenshot", "a.ppm"}).error ==
+        "--record works with a window or --headless only");
+  CHECK(parse({"--record", "r.json", "--check-determinism", "--ticks", "5"})
+            .error == "--record works with a window or --headless only");
+}
+
 TEST_CASE("Help can be asked for either way") {
   CHECK(parse({"-h"}).options.help);
   CHECK(parse({"--help"}).options.help);

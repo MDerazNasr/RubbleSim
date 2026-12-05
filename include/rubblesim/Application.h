@@ -15,6 +15,7 @@
 #include "rubblesim/profiling/FrameProfile.h"
 #include "rubblesim/rendering/OrbitCamera.h"
 #include "rubblesim/rendering/Renderer.h"
+#include "rubblesim/replay/Recording.h"
 #include "rubblesim/sim/FixedStepClock.h"
 #include "rubblesim/sim/InputSource.h"
 #include "rubblesim/sim/PauseControl.h"
@@ -53,6 +54,10 @@ public:
   // drive's commands, comparing their state hashes every tick (P6.2).
   // Prints the result; returns 0 if they never differed, 1 if they did.
   int checkDeterminism(std::int64_t ticks);
+
+  // Records the run from now on (P6.3): the setup and every tick's command,
+  // saved to `path` when the run ends. Reset starts the recording again.
+  void recordTo(const std::filesystem::path &path);
 
   // Draws the control panel into screenshots too (for demo pictures).
   void showPanelInScreenshots() { panelInScreenshots = true; }
@@ -126,6 +131,12 @@ private:
 
   // Where the scene came from, so Reset can rebuild it; empty for the demo.
   std::optional<Scenario> scenario;
+  std::string scenarioText; // the scenario file as loaded, for recordings
+  // The recording in progress and where it goes (P6.3); empty if not asked.
+  std::optional<Recording> recording;
+  std::filesystem::path recordPath;
+  // Saves the recording, if there is one, and says where. False on failure.
+  bool finishRecording();
   std::vector<CameraSpec> cameraPresets;
   bool panelStarted = false;
   bool panelInScreenshots = false;

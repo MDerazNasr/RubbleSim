@@ -5,6 +5,7 @@ add_executable(rubblesim_tests
     test_command_line.cpp
     profiling/test_frame_profile.cpp
     replay/test_determinism.cpp
+    replay/test_recording.cpp
     replay/test_state_hash.cpp
     rendering/test_camera.cpp
     rendering/test_orbit_camera.cpp
@@ -155,3 +156,11 @@ add_test(NAME rubblesim_determinism
         "${CMAKE_CURRENT_SOURCE_DIR}/check_determinism.py"
         "$<TARGET_FILE:rubblesim>"
         "${CMAKE_SOURCE_DIR}/configs")
+
+# Headless runs recorded to files: identical twice, complete, valid (P6.3).
+add_test(NAME rubblesim_record
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_record.py"
+        "$<TARGET_FILE:rubblesim>"
+        "${CMAKE_SOURCE_DIR}/configs"
+        "${CMAKE_CURRENT_BINARY_DIR}/recordings")

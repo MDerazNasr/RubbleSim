@@ -201,6 +201,7 @@ add_library(rubblesim_core STATIC
     src/Version.cpp
     src/profiling/FrameProfile.cpp
     src/replay/Determinism.cpp
+    src/replay/Recording.cpp
     src/replay/StateHash.cpp
     src/rendering/Camera.cpp
     src/rendering/OrbitCamera.cpp
@@ -248,7 +249,8 @@ target_include_directories(rubblesim_core
 target_link_libraries(rubblesim_core
     PUBLIC
         glm::glm
-    # PRIVATE: only Scenario.cpp uses it; no core header includes it.
+    # PRIVATE: only Scenario.cpp and Recording.cpp use it; no core header
+    # includes it.
     PRIVATE
         nlohmann_json::nlohmann_json
         # PRIVATE as well: MuJoCo stays behind our own headers (decision D38).

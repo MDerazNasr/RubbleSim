@@ -44,6 +44,8 @@ std::string usageText() {
          "  --ticks N            how many ticks to run (headless), or to run\n"
          "                       before a screenshot\n"
          "  --screenshot FILE    draw one frame offscreen to FILE (.ppm)\n"
+         "  --record FILE        save the run (setup and every tick's\n"
+         "                       command) to FILE when it ends (.json)\n"
          "  --view YAW PITCH D   screenshot camera: degrees, degrees, metres\n"
          "  --panel              draw the control panel in the screenshot\n"
          "  --show NAME          turn a debug overlay on (bounds, contacts,\n"
@@ -81,13 +83,15 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
       options.checkDeterminism = true;
     } else if (arg == "--panel") {
       options.panel = true;
-    } else if (arg == "--scenario" || arg == "--screenshot") {
+    } else if (arg == "--scenario" || arg == "--screenshot" ||
+               arg == "--record") {
       const auto file = value(1);
       if (!file || file->starts_with("--")) {
         return failWith(std::string(arg) + " needs a file name");
       }
-      (arg == "--scenario" ? options.scenario : options.screenshot) =
-          std::filesystem::path(*file);
+      (arg == "--scenario"     ? options.scenario
+       : arg == "--screenshot" ? options.screenshot
+                               : options.record) = std::filesystem::path(*file);
       ++i;
     } else if (arg == "--seed") {
       const auto text = value(1);
@@ -135,6 +139,9 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
   }
 
   // Combinations that can't be right.
+  if (options.record && (options.screenshot || options.checkDeterminism)) {
+    return failWith("--record works with a window or --headless only");
+  }
   if (options.checkDeterminism && !options.ticks) {
     return failWith("--check-determinism needs --ticks N: how long to run");
   }

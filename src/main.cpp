@@ -28,6 +28,9 @@ int main(int argc, char **argv) {
     return 1;
   }
 
+  if (options.record) {
+    app.recordTo(*options.record);
+  }
   for (const auto &[overlay, on] : options.overlayChanges) {
     app.setOverlay(overlay, on);
   }
