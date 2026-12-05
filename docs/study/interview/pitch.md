@@ -3,7 +3,7 @@
 Rewritten with the learner at the end of each phase. Practise saying these out
 loud; an interviewer will interrupt, so each version should survive follow-ups.
 
-*Last updated: end of Phase 4. Draft by Claude; make it your own when you study.*
+*Last updated: end of Phase 5. Draft by Claude; make it your own when you study.*
 
 ## 30 seconds
 
@@ -16,7 +16,9 @@ result, and the core library runs headless and is covered by over 200 unit
 tests, including tests that check the physics against textbook results.
 Then I added MuJoCo behind the same interface, so everyday objects behave by
 shape: balls and pipes roll, towers topple, and I measured the difference
-between the two engines on the same scenes.
+between the two engines on the same scenes. Every contact, velocity and grid
+cell can be drawn on screen and inspected while paused, with a timing panel
+showing what each part of a step costs.
 
 ## 2 minutes
 
@@ -43,6 +45,14 @@ as my engine's, so the debug views and metrics don't care which engine ran.
 The robot became a body with force-limited motors, because a teleported
 blade drove through walls. Measured on the same tower: my engine's pile ends
 2.4 m high, MuJoCo's one crate high, at 5 to 40 times the cost per tick.
+
+To see why anything happened, there are eight switchable debug overlays:
+bounds coloured by sleep state, contact points with normal arrows scaled by
+impulse, velocities, the grid's cells, links between touching objects with
+a contact table, object ids and trails. A timing panel times the broadphase
+and contact phases inside the step, next to candidate and contact counts.
+None of it touches the simulation: it all reads a snapshot, and timings are
+write-only, so replays stay exact.
 
 I test performance and correctness separately: the grid finds pairs 47 times
 faster than brute force at 4,000 objects, and it is checked against the brute
@@ -89,6 +99,13 @@ ready.
    in 90; results read from qpos (xpos lags a step); contacts summed into one
    impulse per pair. Checked against textbook rolling (5/7, 2/3, rolling
    friction within 4%). Tower: 2.4 m vs one crate high.
-8. **Next (30 s).** Debug overlays to inspect contacts (Phase 5), state
-   hashes and replay (Phase 6), scenarios (Phase 7), benchmarks (Phase 8),
-   sensor-style maps (Phase 9).
+8. **Seeing and measuring (1.5 min).** Batched debug lines in two layers
+   (depth-tested, and on-top for contacts inside objects), one draw call
+   each; arrows scaled by the square root of the impulse; touching groups
+   by union-find; ids projected to the screen on the CPU; trails kept in
+   the app, not the state. Every overlay is checked by an offscreen
+   screenshot and pixel tests, proven with planted bugs. RAII scoped timers
+   and a 240-frame ring buffer for the timing panel; frame time in ms with
+   the worst frame, because averages hide hitches.
+9. **Next (30 s).** State hashes and replay (Phase 6), scenarios (Phase 7),
+   benchmarks (Phase 8), sensor-style maps (Phase 9).

@@ -19,3 +19,4 @@ interview. Each note ends with "How to say it in an interview".
 | [interfaces-and-ownership.md](interfaces-and-ownership.md) | P4.3 |
 | [debug-drawing.md](debug-drawing.md) | P5.1 to P5.9, Phase 5 |
 | [islands-and-union-find.md](islands-and-union-find.md) | P5.6 |
+| [profiling.md](profiling.md) | P5.10, Phase 7 benchmarks, Phase 8 |

@@ -1200,3 +1200,35 @@ filled the picture.
 **Tests:** 4 new (353 in all) and three picture checks extended to the
 switches, all passing. Five planted bugs, all caught. The number keys need a
 real keyboard, so try them live: `./build/rubblesim`, then press 1 to 8.
+
+## P5.10 Timing panel
+
+The panel now has a **Timing** section that shows what the simulation
+costs: a graph of how long each recent frame took, then a small table of
+milliseconds per frame (average and worst over the last 4 seconds) for the
+whole frame, the physics, its two main parts (finding which objects might
+touch, and working out the contacts) and the drawing. Under it: how many
+possible pairs were checked, and how many actually touch.
+
+![The timing section in the blocked doorway after 2 seconds of pushing](demos/P5.10-timing-doorway.png)
+
+The same numbers come out of a run without a window:
+
+```text
+$ ./build/rubblesim --headless --ticks 600 --scenario configs/blocked_doorway.json
+ticks      600 (5.00 s simulated)
+wall time  115.36 ms (5201 ticks per second)
+stepping   115.11 ms (broadphase 31.99 ms, contacts 66.85 ms)
+```
+
+About a fifth of a millisecond per step for 30 objects (in the unoptimised
+debug build), more than half of it on contacts.
+
+**Tests:** 9 new (362 in all) and a new picture check of the timing
+section, all passing. Nine planted bugs, all caught. In the live app the
+frame line sits near 16.7 ms: the screen refreshes 60 times a second and
+the app waits for it, while the actual work is well under 1 ms. Try it:
+`./build/rubblesim --scenario configs/blocked_doorway.json`.
+
+**Phase 5 is complete:** every contact can be inspected on screen while
+paused and single-stepping.

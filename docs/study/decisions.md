@@ -747,3 +747,22 @@ records the reasoning in a form you can say out loud.
   grid hides everything).
 - **Why:** one place to add an overlay; tests can pick exactly the layers
   they check.
+
+## D59. Timing: scoped timers, engine-reported phases, a ring of frames (P5.10)
+
+- **Chose:** an RAII `ScopedTimer` (steady_clock, adds to a total); the box
+  engine times its own broadphase and contact phases each step and reports
+  them through `PhysicsBackend::lastStepTimings()` (nothing on MuJoCo); the
+  app times the whole step and the render, and keeps the last 240 frames of
+  each in a `FrameTimeHistory` ring buffer; the panel shows a frame-time
+  graph, average and worst per section, and the candidate and contact
+  counts.
+- **Alternatives:** a global profiler with named zones (Tracy, Optick, or a
+  hand-made one; more power, but a dependency or more code than one panel
+  needs); a sampling profiler only (finds hot spots, but not always-on);
+  timing from outside the engine (can't see inside a step); GPU timer
+  queries (the right tool for GPU cost; deferred until rendering costs
+  matter, Phase 10); percentiles (worst is enough for 240 frames).
+- **Why:** the numbers that matter for this simulation, always on, at a
+  cost of a few clock reads per step; timings are write-only so determinism
+  is untouched.

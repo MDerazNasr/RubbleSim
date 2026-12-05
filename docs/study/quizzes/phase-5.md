@@ -442,3 +442,93 @@ check it?
 > mapping is two lines.)
 
 You:
+
+## P5.10 Timing panel
+
+**Q5.10a** How does `ScopedTimer` measure a block, and why can't it be left
+running?
+
+> It reads `steady_clock` in its constructor and again in its destructor,
+> adding the difference to a total. C++ runs the destructor whenever the
+> block is left (the closing brace, a `return`, an exception), so the
+> measurement always ends. This is RAII.
+
+You:
+
+**Q5.10b** Why does the timer add to the total (`+=`) instead of setting it?
+
+> The same total collects several blocks (the contact time is three blocks
+> of one step) and several steps (a frame runs about two steps at 60 Hz).
+
+You:
+
+**Q5.10c** *Interview:* Why measure with `steady_clock` and not
+`system_clock`?
+
+> `steady_clock` only moves forward at a steady rate. `system_clock` is the
+> calendar time and can jump when the computer syncs its clock, giving
+> negative or huge durations.
+
+You:
+
+**Q5.10d** *Interview:* Why show frame time in milliseconds rather than
+frames per second?
+
+> Costs add in milliseconds; FPS is the reciprocal, so the same FPS drop
+> means very different amounts of work (60→50 FPS is 3.3 ms, 30→20 FPS is
+> 17 ms).
+
+You:
+
+**Q5.10e** Why does the panel show the worst frame as well as the average?
+
+> Averages hide hitches: one 100 ms freeze among 59 frames of 16 ms averages
+> 17.4 ms, but the user sees the freeze.
+
+You:
+
+**Q5.10f** How does the ring buffer find its oldest value, and what does
+pushing cost?
+
+> It keeps `next` (where the next value goes) and `count`. Until it is full
+> the oldest is at 0; once full it is at `next`, the place about to be
+> overwritten. Pushing writes one slot and moves `next` on, wrapping with
+> `%`: O(1), no allocation.
+
+You:
+
+**Q5.10g** *Interview:* The panel's "Render (CPU)" row says 0.3 ms. Does that
+mean the GPU draws the frame in 0.3 ms?
+
+> No. OpenGL queues commands; the GPU runs them later. The CPU timer only
+> measures issuing the draw calls. GPU time needs timer queries
+> (`glQueryCounter`, `GL_TIMESTAMP`) read back a frame or two later.
+
+You:
+
+**Q5.10h** The frame time is 16.7 ms but simulation plus render is 1 ms.
+Where is the rest?
+
+> Waiting for vsync: `glfwSwapBuffers` waits for the screen's next refresh
+> (60 Hz). The difference is headroom.
+
+You:
+
+**Q5.10i** Why is the candidate count useful next to the broadphase time?
+
+> Time depends on the machine and how busy it is; counts don't. If the
+> broadphase time rises, the count says whether there is more to check (a
+> pile formed) or each check got slower. A pair sharing several cells is
+> checked, and counted, in each.
+
+You:
+
+**Q5.10j** *Interview:* Could adding timers change the simulation's
+results? How did we make sure they don't?
+
+> Only if the simulation read them. The timings are written, never read by
+> the physics, so results don't depend on how long anything took. A test
+> runs two worlds with different pauses between steps and checks they end
+> the same; replay (Phase 6) depends on this.
+
+You:

@@ -53,7 +53,7 @@ dig into), **L2** for the rest.
 | 2 World and pusher | P2.1–P2.12 | [phase-2.md](quizzes/phase-2.md) | [simulation-loop](concepts/simulation-loop.md), [randomness-and-seeds](concepts/randomness-and-seeds.md) |
 | 3 Collision and physics | P3.1–P3.14 | [phase-3.md](quizzes/phase-3.md) | [collision-detection](concepts/collision-detection.md), [integration](concepts/integration.md), [collision-response](concepts/collision-response.md), [spatial-hashing](concepts/spatial-hashing.md) |
 | 4 MuJoCo and shapes | P4.1–P4.11 | [phase-4.md](quizzes/phase-4.md) | [rotation-and-mujoco](concepts/rotation-and-mujoco.md), [interfaces-and-ownership](concepts/interfaces-and-ownership.md) |
-| 5 Debug visualization (in progress) | P5.1– | [phase-5.md](quizzes/phase-5.md) | [debug-drawing](concepts/debug-drawing.md) |
+| 5 Debug visualization | P5.1–P5.10 | [phase-5.md](quizzes/phase-5.md) | [debug-drawing](concepts/debug-drawing.md), [islands-and-union-find](concepts/islands-and-union-find.md), [profiling](concepts/profiling.md) |
 
 **Note on Phase 0:** P0.1 and P0.2 lessons were written for the old workflow,
 where you typed the code yourself; read them as explanations of what's in
@@ -170,3 +170,36 @@ Renderer: drawParts splits capsules into a cylinder + 2 balls; UV sphere
 - **Measured (P4.11):** a knocked tower ends 2.4 m high in the box engine,
   one crate high in MuJoCo; MuJoCo costs 11 to 135 µs a tick against the box
   engine's 2 to 3 µs.
+
+## Architecture after Phase 5
+
+```text
+Application.tick()
+  input: keys 1-8 toggle overlays; Space/N/R; panel actions
+  timedStep x N  ──> World.step ──> backend (box engine times its
+                                     broadphase + contacts: StepTimings)
+  frame = World.frame()   read-only snapshot: objects, contacts,
+                          grid cells, candidate count (spans, no copies)
+  trails.record(frame)    app-side history, every 4 ticks, 2 s
+  debugLinesFor(frame, trails, overlays) ──> DebugLines
+      Scene layer (depth-tested): axes, bounds, grid cells, trails
+      OnTop layer (drawn last):  contacts + normals, velocities,
+                                 contact-graph links
+  renderer.draw: meshes, then scene lines, then on-top lines
+  ImGui panel: stats, contact table (clipper) + groups (union-find),
+               timing graph + table, cameras, overlay checkboxes;
+               object ids projected to screen (background draw list)
+  profile.record(frame time, sections)   240-frame ring buffers
+```
+
+- **New:** `rendering/DebugLines` (+ GL `DebugLineBuffer`),
+  `DebugOverlays`, `ScreenLabels`, `TrajectoryTrails`, `Overlays`;
+  `sim/ContactGraph`; `profiling/ScopedTimer`, `FrameProfile`; virtual
+  `PhysicsBackend::broadphaseGrid()` and `lastStepTimings()`.
+- **Rule kept:** the simulation never knows it is being drawn or timed.
+  Everything visual reads a snapshot; trails and timings live in the app;
+  timings are written, never read by the physics, so replays stay exact.
+- **Testing visuals:** offscreen screenshots checked pixel by pixel in
+  Python (8 picture checks), each proven by planted bugs.
+- **Measured (debug build):** the blocked doorway (30 objects) steps in
+  about 0.19 ms: broadphase 0.05 ms, contacts 0.11 ms.
