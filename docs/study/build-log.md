@@ -1378,7 +1378,7 @@ Animation: [P6.5-verify.gif](demos/P6.5-verify.gif).
 $ ./build/rubblesim --replay docs/study/demos/P6.4-doorway-run.json --headless
 verified   10 of 10 checkpoints match
 $ ./build/rubblesim --replay docs/study/demos/P6.5-tampered-run.json --headless
-warning: the replay no longer matches the recording at tick 300 (recorded 0123456789abcdef, now aed60c228b2bef34)
+warning: the replay no longer matches the recording at tick 300 (recorded 0123456789abcdef, now 3f3f5e6ba5026deb)
 verified   NO: differs from the recording at tick 300
 ```
 
