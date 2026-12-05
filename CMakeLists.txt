@@ -204,6 +204,7 @@ add_library(rubblesim_core STATIC
     src/rendering/DebugLines.cpp
     src/rendering/DebugOverlays.cpp
     src/rendering/ScreenLabels.cpp
+    src/rendering/TrajectoryTrails.cpp
     src/rendering/DrawParts.cpp
     src/rendering/PrimitiveFactory.cpp
     src/sim/Aabb.cpp

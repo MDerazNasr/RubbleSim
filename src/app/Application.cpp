@@ -66,6 +66,7 @@ bool Application::loadScenario(const std::filesystem::path &path,
 void Application::resetScene() {
   scene = scenario ? buildScene(*scenario) : makeDemoScene();
   clock = FixedStepClock(scene.world.timestepSeconds());
+  trails.clear();
 }
 
 void Application::applyCamera(const CameraSpec &view) {
@@ -124,6 +125,7 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
   ScriptedInput drive = demoDrive();
   for (int i = 0; i < ticks; ++i) {
     scene.world.step(drive.commandFor(scene.world.tick()));
+    trails.record(scene.world.frame());
   }
   std::function<void()> overlay;
   if (panelInScreenshots) {
@@ -137,7 +139,7 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
       drawPanel();
     };
   }
-  debugLinesFor(scene.world.frame(), debugLines);
+  debugLinesFor(scene.world.frame(), trails, debugLines);
   const bool saved =
       saveFrame(*renderer, drawList(scene.world.frame(), scene.colors),
                 debugLines, camera.toCamera(), path, overlay);
@@ -252,7 +254,8 @@ void Application::tick() {
   const FrameSnapshot frame = scene.world.frame();
   showStatus(frame);
   updatePanel(frame, false);
-  debugLinesFor(frame, debugLines);
+  trails.record(frame);
+  debugLinesFor(frame, trails, debugLines);
   renderer->draw(drawList(frame, scene.colors), debugLines, camera.toCamera(),
                  framebufferWidth, framebufferHeight);
   drawPanel(); // on top of the scene

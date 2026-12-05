@@ -98,10 +98,12 @@ ScriptedInput demoDrive() {
   return ScriptedInput(keys);
 }
 
-void debugLinesFor(const FrameSnapshot &frame, DebugLines &lines) {
+void debugLinesFor(const FrameSnapshot &frame, const TrajectoryTrails &trails,
+                   DebugLines &lines) {
   lines.clear();
   addGridCells(lines, frame.gridCells, frame.gridCellSize);
   addBounds(lines, frame.objects);
+  addTrails(lines, trails, frame.objects.size());
   addContactGraph(lines, frame.objects, frame.contacts);
   addContacts(lines, frame.contacts);
   addVelocities(lines, frame.objects);

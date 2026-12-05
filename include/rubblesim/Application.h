@@ -95,6 +95,7 @@ private:
   std::optional<Renderer> renderer;
   // Refilled every frame; kept so its memory is reused.
   DebugLines debugLines;
+  TrajectoryTrails trails; // recent positions, for the trails overlay
   // The simulation and how to colour it.
   Scene scene;
   // Decides how many simulation steps each frame runs.

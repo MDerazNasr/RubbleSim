@@ -16,6 +16,7 @@ add_executable(rubblesim_tests
     rendering/test_debug_lines.cpp
     rendering/test_debug_overlays.cpp
     rendering/test_screen_labels.cpp
+    rendering/test_trajectory_trails.cpp
     rendering/test_draw_parts.cpp
     rendering/test_primitive_factory.cpp
     sim/test_shape_bounds.cpp
@@ -116,6 +117,15 @@ add_test(NAME rubblesim_grid_screenshot
         "${CMAKE_CURRENT_SOURCE_DIR}/data/grid_cells.json"
         "${CMAKE_CURRENT_BINARY_DIR}/grid.ppm")
 set_tests_properties(rubblesim_grid_screenshot PROPERTIES LABELS gpu)
+
+# A falling crate leaves a trail above it, fading with age (P5.8).
+add_test(NAME rubblesim_trails_screenshot
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_trails.py"
+        "$<TARGET_FILE:rubblesim>"
+        "${CMAKE_CURRENT_SOURCE_DIR}/data/falling_trail.json"
+        "${CMAKE_CURRENT_BINARY_DIR}/trails.ppm")
+set_tests_properties(rubblesim_trails_screenshot PROPERTIES LABELS gpu)
 
 # The same, with the control panel drawn on top.
 add_test(NAME rubblesim_panel_screenshot

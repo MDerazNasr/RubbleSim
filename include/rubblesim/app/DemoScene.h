@@ -2,6 +2,7 @@
 
 #include "rubblesim/rendering/DebugLines.h"
 #include "rubblesim/rendering/DrawItem.h"
+#include "rubblesim/rendering/TrajectoryTrails.h"
 #include "rubblesim/sim/InputSource.h"
 #include "rubblesim/sim/SceneBuilder.h"
 #include "rubblesim/sim/World.h"
@@ -32,9 +33,10 @@ std::vector<DrawItem> drawList(const FrameSnapshot &frame,
 
 // The debug lines for one frame, replacing what `lines` held: the occupied
 // broadphase cells (box engine), every object's bounds coloured by state,
-// the contact graph, contacts with their normals, velocity arrows on moving
-// objects, and the world's axes. Phase 5 adds more overlays, and P5.9 makes
+// recent trails of moving objects, the contact graph, contacts with their
+// normals, velocity arrows on moving objects, and the world's axes. P5.9 makes
 // each switchable.
-void debugLinesFor(const FrameSnapshot &frame, DebugLines &lines);
+void debugLinesFor(const FrameSnapshot &frame, const TrajectoryTrails &trails,
+                   DebugLines &lines);
 
 } // namespace rubblesim

@@ -25,6 +25,8 @@ inline constexpr glm::vec3 kVelocity{0.20F, 0.95F, 1.00F};   // cyan arrows
 inline constexpr glm::vec3 kCellAlone{0.40F, 0.36F, 0.20F};  // dim: 1 object
 inline constexpr glm::vec3 kCellShared{1.00F, 0.85F, 0.20F}; // yellow: 2+
 inline constexpr glm::vec3 kPair{0.85F, 0.70F, 1.00F};       // lavender links
+inline constexpr glm::vec3 kTrail{1.00F, 0.85F, 0.55F};      // warm: newest
+inline constexpr glm::vec3 kTrailOld{0.30F, 0.28F, 0.26F};   // dim: 2 s old
 } // namespace debugColor
 
 // Which colour an object's state gets: static, pusher, asleep or awake.
