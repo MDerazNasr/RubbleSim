@@ -84,7 +84,10 @@
         "include/rubblesim/sim/Aabb.h",
         "tests/sim/test_aabb.cpp",
         "src/collision/**",
-        "include/rubblesim/collision/**"
+        "include/rubblesim/collision/**",
+        "include/rubblesim/sim/ContactGraph.h",
+        "src/sim/ContactGraph.cpp",
+        "tests/sim/test_contact_graph.cpp"
       ]
     },
     {
