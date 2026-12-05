@@ -7,6 +7,7 @@
 #include "rubblesim/rendering/Camera.h"
 #include "rubblesim/rendering/ScreenLabels.h"
 #include "rubblesim/rendering/Screenshot.h"
+#include "rubblesim/replay/StateHash.h"
 #include "rubblesim/sim/ContactGraph.h"
 
 #define GLFW_INCLUDE_NONE
@@ -110,6 +111,9 @@ int Application::runHeadless(std::int64_t ticks) {
     const glm::vec3 &at = frame.objects[*frame.pusherId].transform.position;
     std::printf("pusher at  (%.3f, %.3f, %.3f)\n", at.x, at.y, at.z);
   }
+  // The same scenario, seed and ticks always print the same hash (P6.1).
+  std::printf("state hash %s\n",
+              hashText(hashState(scene.world.state())).c_str());
   return 0;
 }
 
@@ -371,6 +375,7 @@ void Application::updatePanel(const FrameSnapshot &frame, bool fixedSize) {
   info.tick = frame.tick;
   info.timeSeconds = frame.timeSeconds;
   info.objectCount = frame.objects.size();
+  info.stateHash = hashState(scene.world.state());
   info.framesPerSecond = ImGui::GetIO().Framerate;
   info.paused = pause.isPaused();
   info.cameras = &cameraPresets;

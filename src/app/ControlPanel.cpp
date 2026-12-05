@@ -78,9 +78,11 @@ PanelActions drawControlPanel(const PanelInfo &info) {
 
   ImGui::TextUnformatted(info.scenarioName.c_str());
   ImGui::Separator();
-  ImGui::Text("Tick     %llu", static_cast<unsigned long long>(info.tick));
-  ImGui::Text("Time     %.2f s", info.timeSeconds);
+  ImGui::Text("Tick     %llu  (%.2f s)",
+              static_cast<unsigned long long>(info.tick), info.timeSeconds);
   ImGui::Text("Objects  %zu", info.objectCount);
+  ImGui::Text("Hash     %016llx",
+              static_cast<unsigned long long>(info.stateHash));
   ImGui::Text("FPS      %.0f (%.1f ms)", info.framesPerSecond,
               info.framesPerSecond > 0.0F ? 1000.0F / info.framesPerSecond
                                           : 0.0F);
@@ -111,7 +113,7 @@ PanelActions drawControlPanel(const PanelInfo &info) {
         ImGuiTableFlags_ScrollY | ImGuiTableFlags_RowBg |
         ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingFixedFit;
     const float rows =
-        static_cast<float>(std::min<std::size_t>(info.contacts.size(), 8));
+        static_cast<float>(std::min<std::size_t>(info.contacts.size(), 6));
     const float height = (rows + 1.5F) * ImGui::GetTextLineHeightWithSpacing();
     if (ImGui::BeginTable("contacts", 4, kFlags, {340.0F, height})) {
       ImGui::TableSetupScrollFreeze(0, 1); // header row stays put
