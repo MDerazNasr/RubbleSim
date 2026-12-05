@@ -160,3 +160,54 @@ memory?
 > our `Image`.
 
 You:
+
+## P7.3 Asset pack
+
+**Q7.3a** Why draw the textures with a script instead of a paint program?
+
+> Reproducible (same bytes every run, checked by a test), reviewable as code
+> diffs, and the script knows each shape's layout exactly.
+
+You:
+
+**Q7.3b** How is the soccer ball's pattern made, and why decide it in 3D
+rather than on the flat map?
+
+> Each texel is turned into a 3D direction; texels nearest one of the 12
+> icosahedron corners are black pentagons, and where two cell centres are
+> almost equally near is a seam. Working in 3D avoids the map's stretching
+> near the poles.
+
+You:
+
+**Q7.3c** How does one toy-block texture give blocks of any colour?
+
+> It's drawn in greys with black features; the object's colour multiplies
+> it (the tint), so grey becomes the colour and black stays black.
+
+You:
+
+**Q7.3d** *Interview:* What does CC BY 4.0 require, and how does the
+project meet it?
+
+> Credit the author, link the licence, say what was changed. `CREDITS.md`
+> names Jana Ochse / 2D!PIXX, links CC BY 4.0, and lists the cut-out and
+> changed pieces; the licence file is kept; a test checks both.
+
+You:
+
+**Q7.3e** Why may the project copy the tileset's pixels but not the
+watermarked sprites'?
+
+> The tileset's licence allows it; the others have no licence (or are
+> stock images), so only their style (pixel scale, palette, outlines),
+> which isn't protected, is reused.
+
+You:
+
+**Q7.3f** What does the regeneration check catch that the others don't?
+
+> The committed PNGs and the script drifting apart (someone edits one and
+> not the other), and hidden randomness (an unseeded generator).
+
+You:

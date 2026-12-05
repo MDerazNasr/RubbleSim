@@ -1546,3 +1546,30 @@ following my suggestion: the indoor tileset is free to use with credit, and
 I'll redraw everything else myself in the same style (some sheets carry
 stock-photo watermarks). If you do own any of them, tell me and I'll use
 them directly.
+
+## P7.3 Asset pack
+
+The art is here: pictures for all **14 objects**, the **robot's parts**
+(head with its cyan visor, body with the amber chest grille, arms and legs,
+the blade with hazard stripes) and the **room** (plank floor, wall boards,
+and the tileset's bookshelf, cabinet, drawers, rug, window, door, painting
+and clock).
+
+![All the new textures, each laid out for its shape](demos/P7.3-textures.png)
+
+On their shapes (sizes roughly real; the next task sets them properly):
+
+![The objects, robot parts and furniture with their textures](demos/P7.3-gallery.png)
+
+Animation: [P7.3-gallery.gif](demos/P7.3-gallery.gif).
+
+Everything except the tileset is drawn by a script in the style of your
+sprites (no pixels copied from them), so it can be redrawn or changed in
+seconds and always comes out the same. The tileset's author and licence are
+credited in `assets/CREDITS.md`. The toy block is one picture in grey that
+takes any colour (the blue one above; the red one hides behind the barrel).
+
+**Tests:** a new check of the art (right proportions for each shape, no
+holes, credits present, the script makes exactly the committed files, the
+gallery draws with no warnings), all 14 automatic checks passing. Five
+planted mistakes, all caught.

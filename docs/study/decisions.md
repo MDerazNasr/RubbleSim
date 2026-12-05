@@ -950,3 +950,19 @@ records the reasoning in a form you can say out loud.
   on load (works, but two conventions invite the upside-down bug).
 - **Why:** everything stays generated and unit-testable, one texture per
   object, crisp pixels to match the learner's sprites.
+
+## D71. Art: redrawn in code, the CC BY tileset credited (P7.3)
+
+- **Chose:** every object, robot, floor and wall texture drawn by
+  `scripts/make_textures.py` in the style of the learner's sprites
+  (deterministic, layouts from P7.2, manifest); furniture fronts and room
+  pictures cut from the 2D!PIXX tileset (CC BY 4.0), credited with changes
+  listed; the tileset and its licence kept in `assets/third_party/`; a test
+  checks proportions, holes, credits and byte-identical regeneration.
+- **Alternatives:** using the learner's sprites directly (several are
+  watermarked stock images, the rest unlicensed; the learner didn't confirm
+  rights); hand-painted PNGs (no reproducibility); free 3D models with
+  textures (P10.1's original plan; a different look from the sprites).
+- **Why:** the learner's look without licence risk; art versioned and
+  tested like code. Any sprite the learner confirms owning can replace its
+  redrawn texture.
