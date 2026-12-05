@@ -1,6 +1,8 @@
 #pragma once
 
 #include "rubblesim/rendering/Camera.h"
+#include "rubblesim/rendering/DebugLineBuffer.h"
+#include "rubblesim/rendering/DebugLines.h"
 #include "rubblesim/rendering/DrawItem.h"
 #include "rubblesim/rendering/Mesh.h"
 #include "rubblesim/rendering/Shader.h"
@@ -21,21 +23,24 @@ public:
   static std::optional<Renderer> create(const std::filesystem::path &shaderDir);
 
   // Clears the current framebuffer, whose size is in pixels, and draws the
-  // objects and the floor grid.
-  void draw(const std::vector<DrawItem> &items, const Camera &camera,
-            int framebufferWidth, int framebufferHeight) const;
+  // objects, the floor grid and the debug lines. Not const: the debug lines
+  // are uploaded into a GPU buffer the renderer owns.
+  void draw(const std::vector<DrawItem> &items, const DebugLines &lines,
+            const Camera &camera, int framebufferWidth, int framebufferHeight);
 
 private:
-  Renderer(Shader newLitShader, Shader newLineShader);
+  Renderer(Shader newLitShader, Shader newLineShader, Shader newDebugShader);
 
   const Mesh &meshFor(Shape shape) const;
 
   Shader litShader;
   Shader lineShader;
+  Shader debugShader;
   Mesh box;
   Mesh cylinder;
   Mesh sphere;
   Mesh floorGrid;
+  DebugLineBuffer debugLines;
 };
 
 } // namespace rubblesim

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "rubblesim/rendering/DebugLines.h"
 #include "rubblesim/rendering/DrawItem.h"
 #include "rubblesim/sim/InputSource.h"
 #include "rubblesim/sim/SceneBuilder.h"
@@ -28,5 +29,9 @@ ScriptedInput demoDrive();
 // What to draw for one frame of the world.
 std::vector<DrawItem> drawList(const FrameSnapshot &frame,
                                const std::vector<glm::vec3> &colors);
+
+// The debug lines for one frame, replacing what `lines` held. For now the
+// world's axes at the origin; Phase 5 adds the overlays.
+void debugLinesFor(const FrameSnapshot &frame, DebugLines &lines);
 
 } // namespace rubblesim

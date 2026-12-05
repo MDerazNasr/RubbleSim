@@ -96,6 +96,11 @@ ScriptedInput demoDrive() {
   return ScriptedInput(keys);
 }
 
+void debugLinesFor(const FrameSnapshot & /*frame*/, DebugLines &lines) {
+  lines.clear();
+  addAxes(lines, 1.0F);
+}
+
 std::vector<DrawItem> drawList(const FrameSnapshot &frame,
                                const std::vector<glm::vec3> &colors) {
   std::vector<DrawItem> items;

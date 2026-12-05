@@ -134,9 +134,10 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
       drawPanel();
     };
   }
+  debugLinesFor(scene.world.frame(), debugLines);
   const bool saved =
       saveFrame(*renderer, drawList(scene.world.frame(), scene.colors),
-                camera.toCamera(), path, overlay);
+                debugLines, camera.toCamera(), path, overlay);
 
   shutdown();
   return saved ? 0 : 1;
@@ -248,7 +249,8 @@ void Application::tick() {
   const FrameSnapshot frame = scene.world.frame();
   showStatus(frame);
   updatePanel(frame, false);
-  renderer->draw(drawList(frame, scene.colors), camera.toCamera(),
+  debugLinesFor(frame, debugLines);
+  renderer->draw(drawList(frame, scene.colors), debugLines, camera.toCamera(),
                  framebufferWidth, framebufferHeight);
   drawPanel(); // on top of the scene
   glfwSwapBuffers(window);

@@ -1,0 +1,39 @@
+#pragma once
+
+#include <glm/vec3.hpp>
+
+#include <cstddef>
+#include <vector>
+
+namespace rubblesim {
+
+// One end of a debug line, as the GPU receives it.
+struct DebugVertex {
+  glm::vec3 position{0.0F, 0.0F, 0.0F}; // world space
+  glm::vec3 color{1.0F, 1.0F, 1.0F};
+};
+
+// A frame's debug drawing: coloured line segments in world space, collected
+// from anywhere during the frame and drawn together in one call (a "batch").
+// Every pair of vertices is one line. No OpenGL here: building the lines is
+// plain code and unit tested; DebugLineBuffer uploads and draws them.
+class DebugLines {
+public:
+  void line(const glm::vec3 &from, const glm::vec3 &to, const glm::vec3 &color);
+
+  // Forgets every line, keeping the memory for the next frame.
+  void clear() { vertices.clear(); }
+
+  std::size_t lineCount() const { return vertices.size() / 2; }
+  const std::vector<DebugVertex> &data() const { return vertices; }
+
+private:
+  std::vector<DebugVertex> vertices;
+};
+
+// The world's axes at the origin, `length` metres long: x red, y green,
+// z blue. The usual first thing a debug drawer shows, to check which way is
+// which.
+void addAxes(DebugLines &lines, float length);
+
+} // namespace rubblesim

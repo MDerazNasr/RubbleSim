@@ -201,6 +201,7 @@ add_library(rubblesim_core STATIC
     src/Version.cpp
     src/rendering/Camera.cpp
     src/rendering/OrbitCamera.cpp
+    src/rendering/DebugLines.cpp
     src/rendering/DrawParts.cpp
     src/rendering/PrimitiveFactory.cpp
     src/sim/Aabb.cpp
@@ -261,6 +262,7 @@ add_executable(rubblesim
     src/app/DemoScene.cpp
     src/app/Input.cpp
     src/app/KeyboardInput.cpp
+    src/rendering/DebugLineBuffer.cpp
     src/rendering/Mesh.cpp
     src/rendering/Renderer.cpp
     src/rendering/Screenshot.cpp

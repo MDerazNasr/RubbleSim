@@ -16,20 +16,25 @@ Renderer::create(const std::filesystem::path &shaderDir) {
       Shader::fromFiles(shaderDir / "basic.vert", shaderDir / "basic.frag");
   std::optional<Shader> line =
       Shader::fromFiles(shaderDir / "line.vert", shaderDir / "line.frag");
-  if (!lit || !line) {
+  std::optional<Shader> debug = Shader::fromFiles(
+      shaderDir / "debug_line.vert", shaderDir / "debug_line.frag");
+  if (!lit || !line || !debug) {
     // If one loaded, its destructor deletes it here, with the context alive.
     return std::nullopt;
   }
-  return Renderer(std::move(*lit), std::move(*line));
+  return Renderer(std::move(*lit), std::move(*line), std::move(*debug));
 }
 
-Renderer::Renderer(Shader newLitShader, Shader newLineShader)
+Renderer::Renderer(Shader newLitShader, Shader newLineShader,
+                   Shader newDebugShader)
     : litShader(std::move(newLitShader)), lineShader(std::move(newLineShader)),
-      box(makeBox()), cylinder(makeCylinder(32)), sphere(makeSphere(32, 16)),
+      debugShader(std::move(newDebugShader)), box(makeBox()),
+      cylinder(makeCylinder(32)), sphere(makeSphere(32, 16)),
       floorGrid(makeFloorGrid(5)) {}
 
-void Renderer::draw(const std::vector<DrawItem> &items, const Camera &camera,
-                    int framebufferWidth, int framebufferHeight) const {
+void Renderer::draw(const std::vector<DrawItem> &items, const DebugLines &lines,
+                    const Camera &camera, int framebufferWidth,
+                    int framebufferHeight) {
   glViewport(0, 0, framebufferWidth, framebufferHeight);
   // Keep the nearest surface at each pixel, whatever order things are drawn in.
   glEnable(GL_DEPTH_TEST);
@@ -63,6 +68,14 @@ void Renderer::draw(const std::vector<DrawItem> &items, const Camera &camera,
   lineShader.setMat4("projection", projection);
   lineShader.setVec3("lineColor", {0.30F, 0.34F, 0.38F});
   floorGrid.drawLines();
+
+  // Debug lines last, with the depth test still on: they sit in the scene,
+  // hidden where an object is in front of them, so it stays clear what is
+  // inside, behind or in front of what.
+  debugShader.use();
+  debugShader.setMat4("view", view);
+  debugShader.setMat4("projection", projection);
+  debugLines.draw(lines);
 }
 
 const Mesh &Renderer::meshFor(Shape shape) const {
