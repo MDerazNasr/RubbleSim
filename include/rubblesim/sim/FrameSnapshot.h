@@ -1,5 +1,6 @@
 #pragma once
 
+#include "rubblesim/sim/Contact.h"
 #include "rubblesim/sim/Object.h"
 
 #include <cstdint>
@@ -19,6 +20,10 @@ struct FrameSnapshot {
   double timeSeconds = 0.0; // tick x timestep: simulated, not wall-clock, time
   std::span<const Object> objects; // const: nothing can change them through it
   std::optional<std::uint32_t> pusherId;
+  // The contacts found in the step that ended at this tick (empty before the
+  // first step): where things touch, which way and how hard. Also a view into
+  // the world, with the same lifetime as `objects`.
+  std::span<const Contact> contacts;
 };
 
 } // namespace rubblesim

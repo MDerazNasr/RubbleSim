@@ -40,7 +40,8 @@ private:
   Mesh cylinder;
   Mesh sphere;
   Mesh floorGrid;
-  DebugLineBuffer debugLines;
+  DebugLineBuffer debugLines;    // DebugLayer::Scene
+  DebugLineBuffer debugLinesTop; // DebugLayer::OnTop
 };
 
 } // namespace rubblesim

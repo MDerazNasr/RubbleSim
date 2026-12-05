@@ -46,8 +46,7 @@ DebugLineBuffer &DebugLineBuffer::operator=(DebugLineBuffer &&other) noexcept {
   return *this;
 }
 
-void DebugLineBuffer::draw(const DebugLines &lines) {
-  const std::vector<DebugVertex> &vertices = lines.data();
+void DebugLineBuffer::draw(const std::vector<DebugVertex> &vertices) {
   if (vertices.empty()) {
     return;
   }

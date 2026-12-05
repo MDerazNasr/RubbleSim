@@ -9,6 +9,11 @@
 
 namespace rubblesim {
 
+// Where a debug line is drawn: in the scene (hidden behind objects in front
+// of it) or on top of everything (seen through objects, for things inside or
+// behind them, like contacts between two crates).
+enum class DebugLayer { Scene, OnTop };
+
 // One end of a debug line, as the GPU receives it.
 struct DebugVertex {
   glm::vec3 position{0.0F, 0.0F, 0.0F}; // world space
@@ -21,16 +26,27 @@ struct DebugVertex {
 // plain code and unit tested; DebugLineBuffer uploads and draws them.
 class DebugLines {
 public:
-  void line(const glm::vec3 &from, const glm::vec3 &to, const glm::vec3 &color);
+  void line(const glm::vec3 &from, const glm::vec3 &to, const glm::vec3 &color,
+            DebugLayer layer = DebugLayer::Scene);
 
   // Forgets every line, keeping the memory for the next frame.
-  void clear() { vertices.clear(); }
+  void clear() {
+    vertices.clear();
+    topVertices.clear();
+  }
 
-  std::size_t lineCount() const { return vertices.size() / 2; }
-  const std::vector<DebugVertex> &data() const { return vertices; }
+  // Lines in both layers.
+  std::size_t lineCount() const {
+    return (vertices.size() + topVertices.size()) / 2;
+  }
+  const std::vector<DebugVertex> &
+  data(DebugLayer layer = DebugLayer::Scene) const {
+    return layer == DebugLayer::Scene ? vertices : topVertices;
+  }
 
 private:
-  std::vector<DebugVertex> vertices;
+  std::vector<DebugVertex> vertices;    // DebugLayer::Scene
+  std::vector<DebugVertex> topVertices; // DebugLayer::OnTop
 };
 
 // The 12 edges of an axis-aligned box.

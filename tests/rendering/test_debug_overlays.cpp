@@ -4,6 +4,7 @@
 
 #include <glm/geometric.hpp>
 
+#include <cmath>
 #include <set>
 #include <vector>
 
@@ -79,4 +80,63 @@ TEST_CASE("Bounds draw one box per object, around its bounds, in its colour") {
     CHECK(lines.data()[i].color == debugColor::kAsleep);
     CHECK(lines.data()[i].position.x >= 2.0F);
   }
+}
+
+TEST_CASE("Normal arrows grow with the square root of the strength") {
+  CHECK(rubblesim::normalArrowLength(0.0F) == doctest::Approx(0.05F));
+  CHECK(rubblesim::normalArrowLength(-1.0F) == doctest::Approx(0.05F));
+  // Resting 10 kg crate: 0.82 N s.
+  CHECK(rubblesim::normalArrowLength(0.82F) ==
+        doctest::Approx(0.05F + 0.1F * std::sqrt(0.82F)));
+  // 100 times stronger, about 10 times the growth.
+  CHECK(rubblesim::normalArrowLength(4.0F) - 0.05F ==
+        doctest::Approx(10.0F * (rubblesim::normalArrowLength(0.04F) - 0.05F)));
+  CHECK(rubblesim::normalArrowLength(1.0e6F) == doctest::Approx(1.0F));
+}
+
+TEST_CASE("An arrow is a shaft and a two-line head at the tip") {
+  for (const glm::vec3 direction :
+       {glm::vec3(0, 1, 0), glm::normalize(glm::vec3(1, 0.2F, -0.5F))}) {
+    DebugLines lines;
+    rubblesim::addArrow(lines, {1, 2, 3}, direction, 0.4F, {1, 0, 0},
+                        rubblesim::DebugLayer::OnTop);
+    const auto &v = lines.data(rubblesim::DebugLayer::OnTop);
+    REQUIRE(v.size() == 6);
+    const glm::vec3 tip = glm::vec3(1, 2, 3) + 0.4F * direction;
+    CHECK(glm::distance(v[1].position, tip) < 1e-6F);
+    for (const int end : {3, 5}) {
+      CHECK(v[end - 1].position == v[1].position); // both start at the tip
+      const glm::vec3 back = v[end].position - tip;
+      // Back towards the start, a little to the side.
+      CHECK(glm::dot(back, direction) < 0.0F);
+      CHECK(glm::length(back) < 0.1F);
+      CHECK(glm::length(glm::cross(back, direction)) > 0.0F);
+    }
+  }
+}
+
+TEST_CASE(
+    "Each contact is a cross at its point and an arrow along its normal") {
+  rubblesim::Contact contact;
+  contact.point = {0.5F, 1.0F, 0.0F};
+  contact.normal = {0.0F, 1.0F, 0.0F};
+  contact.normalImpulse = 0.82F;
+  const std::vector<rubblesim::Contact> contacts{contact, contact};
+  DebugLines lines;
+  rubblesim::addContacts(lines, contacts);
+  // Seen through objects: nothing in the scene layer.
+  CHECK(lines.data(rubblesim::DebugLayer::Scene).empty());
+  const auto &v = lines.data(rubblesim::DebugLayer::OnTop);
+  REQUIRE(v.size() == 2 * 2 * 6); // 2 contacts x 6 lines x 2 ends
+  // The cross: three white lines centred on the point.
+  for (int i = 0; i < 3; ++i) {
+    CHECK(v[2 * i].color == debugColor::kContact);
+    const glm::vec3 middle = 0.5F * (v[2 * i].position + v[2 * i + 1].position);
+    CHECK(glm::distance(middle, contact.point) < 1e-6F);
+  }
+  // The shaft: orange, from the point up by the strength's length.
+  CHECK(v[6].color == debugColor::kNormal);
+  CHECK(v[6].position == contact.point);
+  CHECK(v[7].position.y ==
+        doctest::Approx(1.0F + rubblesim::normalArrowLength(0.82F)));
 }

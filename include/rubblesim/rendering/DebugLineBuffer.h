@@ -20,9 +20,10 @@ public:
   DebugLineBuffer(DebugLineBuffer &&other) noexcept;
   DebugLineBuffer &operator=(DebugLineBuffer &&other) noexcept;
 
-  // Uploads the lines and draws them. The caller binds the shader first.
-  // Lines are 1 pixel wide: macOS's core profile allows no other width.
-  void draw(const DebugLines &lines);
+  // Uploads the vertices (pairs of line ends) and draws them. The caller
+  // binds the shader first. Lines are 1 pixel wide: macOS's core profile
+  // allows no other width.
+  void draw(const std::vector<DebugVertex> &vertices);
 
 private:
   void release();

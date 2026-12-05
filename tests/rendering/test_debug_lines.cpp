@@ -55,3 +55,16 @@ TEST_CASE("The axes are three lines from their origin, red x, green y, "
     }
   }
 }
+
+TEST_CASE("Lines go into the layer asked for; clearing empties both") {
+  DebugLines lines;
+  lines.line({0, 0, 0}, {1, 0, 0}, {1, 1, 1});
+  lines.line({0, 0, 0}, {0, 1, 0}, {1, 1, 1}, rubblesim::DebugLayer::OnTop);
+  lines.line({0, 0, 0}, {0, 0, 1}, {1, 1, 1}, rubblesim::DebugLayer::OnTop);
+  CHECK(lines.data(rubblesim::DebugLayer::Scene).size() == 2);
+  CHECK(lines.data(rubblesim::DebugLayer::OnTop).size() == 4);
+  CHECK(lines.lineCount() == 3);
+  lines.clear();
+  CHECK(lines.lineCount() == 0);
+  CHECK(lines.data(rubblesim::DebugLayer::OnTop).empty());
+}

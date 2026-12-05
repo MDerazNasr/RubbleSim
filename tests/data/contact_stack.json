@@ -1,0 +1,21 @@
+// Used by tests/check_contacts.py (P5.3): one crate resting on another, seen
+// straight from the front. After a few steps the contact between them (inside
+// the crates, at the centre of the face they share) must show as a white
+// cross with an orange arrow pointing up, drawn on top of the crates.
+{
+  "name": "Contact stack",
+  "seed": 1,
+  "arena": { "width": 8, "depth": 8, "wall_height": 0.6, "wall_thickness": 0.2 },
+  "objects": [
+    // Two 20 kg crates 0.6 m across at x = 1, the top one resting on the
+    // bottom one: they share the face at y = 0.6.
+    { "shape": "box", "position": [1, 0.3, 0], "size": [0.6, 0.6, 0.6],
+      "mass": 20, "color": [0.2, 0.3, 0.8] },
+    { "shape": "box", "position": [1, 0.9, 0], "size": [0.6, 0.6, 0.6],
+      "mass": 20, "color": [0.2, 0.3, 0.8] }
+  ],
+  "cameras": [
+    { "name": "front", "target": [1, 0.6, 0], "yaw_degrees": 0, "pitch_degrees": 0,
+      "distance": 4 }
+  ]
+}

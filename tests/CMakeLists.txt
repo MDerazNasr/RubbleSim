@@ -86,6 +86,15 @@ add_test(NAME rubblesim_shapes_screenshot
         "${CMAKE_CURRENT_BINARY_DIR}/shapes.ppm")
 set_tests_properties(rubblesim_shapes_screenshot PROPERTIES LABELS gpu)
 
+# Contacts are drawn as a cross and a normal arrow, on top (P5.3).
+add_test(NAME rubblesim_contacts_screenshot
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_contacts.py"
+        "$<TARGET_FILE:rubblesim>"
+        "${CMAKE_CURRENT_SOURCE_DIR}/data/contact_stack.json"
+        "${CMAKE_CURRENT_BINARY_DIR}/contacts.ppm")
+set_tests_properties(rubblesim_contacts_screenshot PROPERTIES LABELS gpu)
+
 # The same, with the control panel drawn on top.
 add_test(NAME rubblesim_panel_screenshot
     COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"

@@ -47,6 +47,7 @@ FrameSnapshot World::frame() const {
   snapshot.tick = current.tick;
   snapshot.timeSeconds = static_cast<double>(current.tick) * timestep;
   snapshot.objects = current.objects;
+  snapshot.contacts = current.contacts.contacts;
   if (current.pusher) {
     snapshot.pusherId = current.pusher->objectId;
   }

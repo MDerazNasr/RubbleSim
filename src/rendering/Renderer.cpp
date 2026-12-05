@@ -75,7 +75,11 @@ void Renderer::draw(const std::vector<DrawItem> &items, const DebugLines &lines,
   debugShader.use();
   debugShader.setMat4("view", view);
   debugShader.setMat4("projection", projection);
-  debugLines.draw(lines);
+  debugLines.draw(lines.data(DebugLayer::Scene));
+  // Then the layer seen through everything: no depth test.
+  glDisable(GL_DEPTH_TEST);
+  debugLinesTop.draw(lines.data(DebugLayer::OnTop));
+  glEnable(GL_DEPTH_TEST);
 }
 
 const Mesh &Renderer::meshFor(Shape shape) const {

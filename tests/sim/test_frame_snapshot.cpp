@@ -48,3 +48,22 @@ TEST_CASE("A frame names the pusher") {
   REQUIRE(world.frame().pusherId.has_value());
   CHECK(*world.frame().pusherId == 1);
 }
+
+TEST_CASE("A frame shows the contacts of the last step") {
+  World world;
+  Object bottom;
+  bottom.transform.position = {0.0F, 0.25F, 0.0F};
+  bottom.transform.scale = glm::vec3(0.5F);
+  Object top = bottom;
+  top.transform.position.y = 0.75F;
+  world.addObject(bottom);
+  world.addObject(top);
+  CHECK(world.frame().contacts.empty()); // nothing stepped yet
+  world.step({});
+  const FrameSnapshot frame = world.frame();
+  REQUIRE(frame.contacts.size() == 1);
+  CHECK(frame.contacts[0].first == 0);
+  CHECK(frame.contacts[0].second == 1);
+  // The same contacts the world holds, not a copy.
+  CHECK(frame.contacts.data() == world.state().contacts.contacts.data());
+}

@@ -3,9 +3,11 @@
 namespace rubblesim {
 
 void DebugLines::line(const glm::vec3 &from, const glm::vec3 &to,
-                      const glm::vec3 &color) {
-  vertices.push_back({from, color});
-  vertices.push_back({to, color});
+                      const glm::vec3 &color, DebugLayer layer) {
+  std::vector<DebugVertex> &target =
+      layer == DebugLayer::Scene ? vertices : topVertices;
+  target.push_back({from, color});
+  target.push_back({to, color});
 }
 
 void addBox(DebugLines &lines, const Aabb &box, const glm::vec3 &color) {
