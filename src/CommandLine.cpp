@@ -48,6 +48,8 @@ std::string usageText() {
          "                       command) to FILE when it ends (.json)\n"
          "  --replay FILE        play a recording (with the window,\n"
          "                       --headless or --screenshot)\n"
+         "  --seek TICK          after --ticks, jump the replay to TICK\n"
+         "                       (headless or screenshot)\n"
          "  --view YAW PITCH D   screenshot camera: degrees, degrees, metres\n"
          "  --panel              draw the control panel in the screenshot\n"
          "  --show NAME          turn a debug overlay on (bounds, contacts,\n"
@@ -104,6 +106,14 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
       }
       options.seed = *seed;
       ++i;
+    } else if (arg == "--seek") {
+      const auto text = value(1);
+      const auto tick = text ? toInteger<std::uint64_t>(*text) : std::nullopt;
+      if (!tick) {
+        return failWith("--seek needs a tick: a whole number of 0 or more");
+      }
+      options.seek = *tick;
+      ++i;
     } else if (arg == "--ticks") {
       const auto text = value(1);
       const auto ticks = text ? toInteger<std::int64_t>(*text) : std::nullopt;
@@ -151,6 +161,10 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
   if (options.checkDeterminism && (options.headless || options.screenshot)) {
     return failWith(
         "--check-determinism can't be used with --headless or --screenshot");
+  }
+  if (options.seek &&
+      (!options.replay || !(options.headless || options.screenshot))) {
+    return failWith("--seek needs --replay, and --headless or --screenshot");
   }
   if (options.replay && (options.scenario || options.seed)) {
     return failWith("--replay brings its own scenario and seed: leave out "

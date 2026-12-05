@@ -18,6 +18,7 @@
 #include "rubblesim/replay/Keyframes.h"
 #include "rubblesim/replay/Player.h"
 #include "rubblesim/replay/Recording.h"
+#include "rubblesim/replay/Timeline.h"
 #include "rubblesim/sim/FixedStepClock.h"
 #include "rubblesim/sim/InputSource.h"
 #include "rubblesim/sim/PauseControl.h"
@@ -54,6 +55,9 @@ public:
   bool loadReplay(const std::filesystem::path &path);
   // How many ticks the replay holds; 0 if not replaying.
   std::uint64_t replayLength() const;
+  // After a headless run or before a screenshot, jump the replay to `tick`
+  // (P6.8, --seek), the way the timeline does.
+  void seekAfterRun(std::uint64_t tick) { seekTarget = tick; }
 
   // Runs the simulation for `ticks` ticks with no window at all, steered by
   // the demo drive (or the replay), and prints a summary. Returns the exit
@@ -154,6 +158,14 @@ private:
   // Snapshots of the replayed world every 120 ticks (P6.6), for jumping
   // around the timeline. Kept across resets: the replay is the same run.
   KeyframeStore keyframes;
+  // The replay's commands, looked up by tick when jumping around.
+  std::optional<ReplayInput> replayInput;
+  std::optional<std::uint64_t> seekTarget; // --seek
+  // Moves the replay to `tick` (clamped to its length) through the
+  // keyframes; returns what the jump did.
+  SeekResult seekReplay(std::uint64_t tick);
+  // Replay keys: arrows step a tick (a second with Shift), Home/End.
+  void scrubWithKeys();
   // Makes `loaded` the scene's source, with the text it came from; `source`
   // names it in warnings.
   void useScenario(Scenario loaded, std::string text,

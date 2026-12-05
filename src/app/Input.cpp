@@ -35,9 +35,11 @@ void Input::attach(GLFWwindow *newWindow) {
   // frame.
   glfwSetKeyCallback(
       window, [](GLFWwindow *source, int key, int, int action, int) {
+        auto *input = static_cast<Input *>(glfwGetWindowUserPointer(source));
         if (action == GLFW_PRESS) {
-          auto *input = static_cast<Input *>(glfwGetWindowUserPointer(source));
           input->pendingPresses.push_back(key);
+        } else if (action == GLFW_REPEAT) {
+          input->pendingRepeats.push_back(key);
         }
       });
 }
@@ -52,11 +54,18 @@ void Input::update() {
 
   framePresses.swap(pendingPresses);
   pendingPresses.clear();
+  frameRepeats.swap(pendingRepeats);
+  pendingRepeats.clear();
 }
 
 bool Input::wasPressed(int key) const {
   return std::find(framePresses.begin(), framePresses.end(), key) !=
          framePresses.end();
+}
+
+bool Input::wasPressedOrRepeated(int key) const {
+  return wasPressed(key) || std::find(frameRepeats.begin(), frameRepeats.end(),
+                                      key) != frameRepeats.end();
 }
 
 bool Input::isOrbiting() const {

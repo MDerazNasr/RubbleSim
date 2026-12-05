@@ -98,6 +98,22 @@ TEST_CASE("A recording can be replayed; it brings its own scenario") {
         "--headless needs --ticks N: how long to run");
 }
 
+TEST_CASE("A replay can jump to a tick after running") {
+  const ParsedCommandLine parsed =
+      parse({"--replay", "r.json", "--headless", "--seek", "130"});
+  REQUIRE(parsed.error.empty());
+  CHECK(parsed.options.seek == 130U);
+  CHECK(parse({"--replay", "r.json", "--screenshot", "a.ppm", "--ticks", "600",
+               "--seek", "150"})
+            .error.empty());
+  const std::string needs =
+      "--seek needs --replay, and --headless or --screenshot";
+  CHECK(parse({"--replay", "r.json", "--seek", "5"}).error == needs);
+  CHECK(parse({"--headless", "--ticks", "5", "--seek", "5"}).error == needs);
+  CHECK(parse({"--replay", "r.json", "--headless", "--seek", "-3"}).error ==
+        "--seek needs a tick: a whole number of 0 or more");
+}
+
 TEST_CASE("Help can be asked for either way") {
   CHECK(parse({"-h"}).options.help);
   CHECK(parse({"--help"}).options.help);

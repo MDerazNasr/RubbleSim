@@ -158,3 +158,21 @@ TEST_CASE("Jumping back passes checkpoints again without counting them twice") {
   }
   CHECK(verifier.checkedCount() == 3);
 }
+
+TEST_CASE("The replay controls' jumps stay within the recording") {
+  using rubblesim::ScrubAction;
+  using rubblesim::scrubTarget;
+  // 600 recorded ticks, 120 a second, from tick 130.
+  CHECK(scrubTarget(130, 600, 120, ScrubAction::Start) == 0);
+  CHECK(scrubTarget(130, 600, 120, ScrubAction::BackSecond) == 10);
+  CHECK(scrubTarget(130, 600, 120, ScrubAction::BackTick) == 129);
+  CHECK(scrubTarget(130, 600, 120, ScrubAction::ForwardTick) == 131);
+  CHECK(scrubTarget(130, 600, 120, ScrubAction::ForwardSecond) == 250);
+  CHECK(scrubTarget(130, 600, 120, ScrubAction::End) == 600);
+  // At the edges: never below 0 (an unsigned 0 - 1 would wrap round to
+  // 18 billion billion) and never past the end.
+  CHECK(scrubTarget(50, 600, 120, ScrubAction::BackSecond) == 0);
+  CHECK(scrubTarget(0, 600, 120, ScrubAction::BackTick) == 0);
+  CHECK(scrubTarget(550, 600, 120, ScrubAction::ForwardSecond) == 600);
+  CHECK(scrubTarget(600, 600, 120, ScrubAction::ForwardTick) == 600);
+}

@@ -3,6 +3,7 @@
 #include "rubblesim/profiling/FrameProfile.h"
 #include "rubblesim/rendering/Overlays.h"
 #include "rubblesim/rendering/ScreenLabels.h"
+#include "rubblesim/replay/Timeline.h"
 #include "rubblesim/sim/Contact.h"
 #include "rubblesim/sim/Scenario.h"
 
@@ -13,6 +14,17 @@
 #include <vector>
 
 namespace rubblesim {
+
+// Where a replay is, for its controls (P6.8).
+struct ReplayStatus {
+  std::uint64_t tick = 0;
+  std::uint64_t length = 0;           // recorded ticks
+  std::uint64_t ticksPerSecond = 120; // for the one-second jumps
+  std::size_t keyframes = 0;
+  std::size_t checkpointsReached = 0;
+  std::size_t checkpoints = 0;
+  std::optional<std::uint64_t> differsFrom; // the first mismatching tick
+};
 
 // What the control panel shows this frame.
 struct PanelInfo {
@@ -33,6 +45,7 @@ struct PanelInfo {
   // Where the time goes (P5.10): the recent frames' timings, and the
   // broadphase's candidate pairs (only engines with our grid have them).
   const FrameProfile *profile = nullptr;
+  std::optional<ReplayStatus> replay; // only while replaying
   std::size_t candidatePairs = 0;
   bool hasBroadphase = false;
 };
@@ -45,6 +58,7 @@ struct PanelActions {
   bool reset = false;
   int cameraPreset = -1;                // index into PanelInfo::cameras, or -1
   std::optional<Overlay> toggleOverlay; // a checkbox was clicked
+  std::optional<std::uint64_t> seek;    // jump the replay to this tick
 };
 
 // Draws the panel with Dear ImGui. Call between ImGui::NewFrame() and

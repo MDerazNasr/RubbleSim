@@ -26,6 +26,9 @@ public:
   // True once per press: if the key went down since the last update (GLFW key
   // codes, such as GLFW_KEY_SPACE).
   bool wasPressed(int key) const;
+  // The same, or held down long enough to repeat (the system's key repeat):
+  // for keys that act again while held, like scrubbing a replay.
+  bool wasPressedOrRepeated(int key) const;
 
 private:
   GLFWwindow *window = nullptr;
@@ -37,6 +40,8 @@ private:
   // ones pressed in the last frame.
   std::vector<int> pendingPresses;
   std::vector<int> framePresses;
+  std::vector<int> pendingRepeats; // the same, for repeats
+  std::vector<int> frameRepeats;
 };
 
 } // namespace rubblesim

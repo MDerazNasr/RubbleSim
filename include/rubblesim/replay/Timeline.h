@@ -30,4 +30,21 @@ struct SeekResult {
 SeekResult seekTo(World &world, std::uint64_t tick, KeyframeStore &keyframes,
                   InputSource &commands);
 
+// The replay controls' jumps (P6.8): to the start or the end, one tick or
+// one second back or forwards.
+enum class ScrubAction {
+  Start,
+  BackSecond,
+  BackTick,
+  ForwardTick,
+  ForwardSecond,
+  End
+};
+
+// Where a jump from `tick` lands, kept within the recording (0 to
+// `length`). Unsigned arithmetic can't go below 0, so going back is
+// clamped before subtracting.
+std::uint64_t scrubTarget(std::uint64_t tick, std::uint64_t length,
+                          std::uint64_t ticksPerSecond, ScrubAction action);
+
 } // namespace rubblesim

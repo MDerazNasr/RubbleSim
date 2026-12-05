@@ -30,6 +30,9 @@ int main(int argc, char **argv) {
   if (options.replay && !app.loadReplay(*options.replay)) {
     return 1;
   }
+  if (options.seek) {
+    app.seekAfterRun(*options.seek);
+  }
 
   if (options.record) {
     app.recordTo(*options.record);

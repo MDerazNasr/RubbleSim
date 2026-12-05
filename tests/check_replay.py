@@ -10,6 +10,8 @@ Usage: check_replay.py <rubblesim executable> <configs folder> <output folder>
   the object.
 - Checkpoints: a replay that drifts says on which tick and exits with 1; a
   version 1 file (no checkpoints) still plays.
+- --seek lands where playing straight would; the timeline slider shows the
+  tick.
 - --replay works for screenshots too (that's how the demo GIF is made).
 """
 
@@ -110,6 +112,57 @@ old.write_text(json.dumps(data))
 result = run("--replay", str(old), "--headless")
 assert "checking 0 checkpoints" in result.stdout, result.stdout
 assert "verified   0 of 0 checkpoints match" in result.stdout
+
+# Jumping (P6.8, --seek): forwards from the start, backwards from the end,
+# and past the end, each landing on the straight run's state.
+def hash_of(*args):
+    return final_hash(run("--replay", str(out / "doorway.json"), "--headless",
+                          *args))
+
+
+assert hash_of("--seek", "130") == hash_of("--ticks", "130")
+assert hash_of("--ticks", "100", "--seek", "590") == hash_of("--ticks", "590")
+result = run("--replay", str(out / "doorway.json"), "--headless", "--seek",
+             "130")
+assert "seek       to tick 130 from keyframe 120 (10 ticks simulated)" in \
+    result.stdout, result.stdout
+assert hash_of("--ticks", "300", "--seek", "9999") == hash_of()  # the end
+print("seek: lands on the straight run's states")
+
+# The timeline slider shows where the replay is: its handle a quarter of the
+# way along at tick 150 of 600.
+image = out / "timeline.ppm"
+run("--replay", str(out / "doorway.json"), "--panel", "--screenshot",
+    str(image), "--ticks", "600", "--seek", "150")
+with open(image, "rb") as file:
+    assert file.readline() == b"P6\n"
+    width, height = map(int, file.readline().split())
+    file.readline()
+    pixels = file.read()
+
+
+def pixel(x, y):
+    i = (y * width + x) * 3
+    return tuple(pixels[i:i + 3])
+
+
+FRAME, GRAB = (30, 48, 74), (61, 133, 224)
+slider = None
+for y in range(height // 2):
+    row = [pixel(x, y) for x in range(0, 420)]
+    if row.count(FRAME) > 250 and GRAB in row:
+        slider = (y, row)
+        break
+assert slider, "no timeline slider in the panel"
+y, row = slider
+left = row.index(FRAME)
+right = len(row) - 1 - row[::-1].index(FRAME)
+grab = [x for x, c in enumerate(row) if c == GRAB]
+centre = (grab[0] + grab[-1]) / 2
+# ImGui keeps the 12-pixel handle 2 pixels inside the frame.
+fraction = (centre - (left + 2 + 6)) / ((right - left + 1) - 4 - 12)
+assert abs(fraction - 0.25) < 0.02, f"handle at {fraction:.3f}, expected 0.25"
+print(f"timeline: handle at {fraction:.3f} of the way for tick 150 of 600")
 
 # Screenshots of a replay.
 image = out / "replay.ppm"

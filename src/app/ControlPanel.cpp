@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -102,6 +103,48 @@ PanelActions drawControlPanel(const PanelInfo &info) {
     actions.reset = true;
   }
 
+  // The replay's timeline (P6.8): drag to scrub, or jump with the buttons.
+  if (info.replay) {
+    const ReplayStatus &replay = *info.replay;
+    ImGui::Separator();
+    if (ImGui::CollapsingHeader("Replay", ImGuiTreeNodeFlags_DefaultOpen)) {
+      std::uint64_t tick = replay.tick;
+      const std::uint64_t first = 0;
+      ImGui::SetNextItemWidth(340.0F);
+      if (ImGui::SliderScalar("##timeline", ImGuiDataType_U64, &tick, &first,
+                              &replay.length, "tick %llu")) {
+        actions.seek = tick;
+      }
+      struct Jump {
+        const char *label;
+        ScrubAction action;
+      };
+      constexpr Jump kJumps[] = {
+          {"|<", ScrubAction::Start},          {"-1s", ScrubAction::BackSecond},
+          {"-1", ScrubAction::BackTick},       {"+1", ScrubAction::ForwardTick},
+          {"+1s", ScrubAction::ForwardSecond}, {">|", ScrubAction::End}};
+      for (std::size_t i = 0; i < std::size(kJumps); ++i) {
+        if (i != 0) {
+          ImGui::SameLine();
+        }
+        if (ImGui::Button(kJumps[i].label, {52.0F, 0.0F})) {
+          actions.seek = scrubTarget(replay.tick, replay.length,
+                                     replay.ticksPerSecond, kJumps[i].action);
+        }
+      }
+      if (replay.differsFrom) {
+        ImGui::TextColored(
+            {1.0F, 0.45F, 0.35F, 1.0F},
+            "DIFFERS from the recording at tick %llu",
+            static_cast<unsigned long long>(*replay.differsFrom));
+      } else {
+        ImGui::Text("Checkpoints %zu of %zu match   keyframes %zu",
+                    replay.checkpointsReached, replay.checkpoints,
+                    replay.keyframes);
+      }
+    }
+  }
+
   // The contact list (P5.6): one row per touching pair, scrolling, with only
   // the visible rows laid out (the clipper), so thousands cost nothing.
   ImGui::Separator();
@@ -147,7 +190,10 @@ PanelActions drawControlPanel(const PanelInfo &info) {
 
   if (info.profile != nullptr) {
     ImGui::Separator();
-    if (ImGui::CollapsingHeader("Timing", ImGuiTreeNodeFlags_DefaultOpen)) {
+    // Closed at first during a replay, so the panel fits with the timeline.
+    if (ImGui::CollapsingHeader("Timing",
+                                info.replay ? ImGuiTreeNodeFlags_None
+                                            : ImGuiTreeNodeFlags_DefaultOpen)) {
       drawTiming(info);
     }
   }
@@ -185,6 +231,10 @@ PanelActions drawControlPanel(const PanelInfo &info) {
   ImGui::Separator();
   ImGui::TextDisabled("W A S D drive   Space pause");
   ImGui::TextDisabled("N step   R reset   1-8 overlays");
+  if (info.replay) {
+    ImGui::TextDisabled("Left/Right tick, +Shift second,");
+    ImGui::TextDisabled("Home/End start/end");
+  }
   ImGui::TextDisabled("Mouse: drag orbit, right-drag pan,");
   ImGui::TextDisabled("scroll zoom");
   ImGui::End();

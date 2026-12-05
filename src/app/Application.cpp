@@ -22,6 +22,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <fstream>
 #include <functional>
@@ -102,12 +103,42 @@ bool Application::loadReplay(const std::filesystem::path &path) {
     std::cerr << path.string() << ": warning: " << problem << "\n";
   }
   verifier.emplace(replay->checkpoints);
+  replayInput.emplace(replay->commands);
   keyframes.clear();
   keyframes.capture(scene.world); // tick 0
   std::cout << "Replaying " << replay->tickCount() << " ticks from "
             << path.string() << ", checking " << replay->checkpoints.size()
             << " checkpoints\n";
   return true;
+}
+
+SeekResult Application::seekReplay(std::uint64_t tick) {
+  if (!replay) {
+    return {};
+  }
+  return seekTo(scene.world, std::min(tick, replay->tickCount()), keyframes,
+                *replayInput);
+}
+
+void Application::scrubWithKeys() {
+  const bool shift = glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS ||
+                     glfwGetKey(window, GLFW_KEY_RIGHT_SHIFT) == GLFW_PRESS;
+  std::optional<ScrubAction> action;
+  if (input.wasPressedOrRepeated(GLFW_KEY_LEFT)) {
+    action = shift ? ScrubAction::BackSecond : ScrubAction::BackTick;
+  } else if (input.wasPressedOrRepeated(GLFW_KEY_RIGHT)) {
+    action = shift ? ScrubAction::ForwardSecond : ScrubAction::ForwardTick;
+  } else if (input.wasPressed(GLFW_KEY_HOME)) {
+    action = ScrubAction::Start;
+  } else if (input.wasPressed(GLFW_KEY_END)) {
+    action = ScrubAction::End;
+  }
+  if (action) {
+    const std::uint64_t perSecond = static_cast<std::uint64_t>(
+        std::lround(1.0 / scene.world.timestepSeconds()));
+    seekReplay(scrubTarget(scene.world.tick(), replay->tickCount(), perSecond,
+                           *action));
+  }
 }
 
 std::uint64_t Application::replayLength() const {
@@ -176,6 +207,10 @@ int Application::runHeadless(std::int64_t ticks) {
   }
   const std::chrono::duration<double> wall =
       std::chrono::steady_clock::now() - start;
+  std::optional<SeekResult> jumped;
+  if (seekTarget) {
+    jumped = seekReplay(*seekTarget);
+  }
 
   const FrameSnapshot frame = scene.world.frame();
   std::printf("scenario   %s\n",
@@ -200,6 +235,13 @@ int Application::runHeadless(std::int64_t ticks) {
   if (frame.pusherId) {
     const glm::vec3 &at = frame.objects[*frame.pusherId].transform.position;
     std::printf("pusher at  (%.3f, %.3f, %.3f)\n", at.x, at.y, at.z);
+  }
+  if (jumped) {
+    std::printf("seek       to tick %llu from %s %llu (%llu ticks simulated)\n",
+                static_cast<unsigned long long>(scene.world.tick()),
+                jumped->fromKeyframe ? "keyframe" : "tick",
+                static_cast<unsigned long long>(jumped->startTick),
+                static_cast<unsigned long long>(jumped->ticksSimulated));
   }
   // The same scenario, seed and ticks always print the same hash (P6.1).
   std::printf("state hash %s\n",
@@ -283,6 +325,10 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
     timedStep(drive->commandFor(scene.world.tick()), sections);
     profile.record(sections.simulationSeconds, sections);
     trails.record(scene.world.frame());
+  }
+  if (seekTarget) {
+    seekReplay(*seekTarget);
+    trails.record(scene.world.frame()); // backwards: the trails start again
   }
   std::function<void()> overlay;
   if (panelInScreenshots) {
@@ -400,6 +446,9 @@ void Application::tick() {
   }
   if (input.wasPressed(GLFW_KEY_R)) {
     resetScene();
+  }
+  if (replay) {
+    scrubWithKeys();
   }
   // Number keys 1 to 8 switch the debug overlays.
   for (const OverlayInfo &info : overlayList()) {
@@ -546,14 +595,19 @@ void Application::updatePanel(const FrameSnapshot &frame, bool fixedSize) {
   PanelInfo info;
   info.scenarioName = scenario ? scenario->name : "Demo scene";
   if (replay) {
-    info.scenarioName += "   (replay " + std::to_string(frame.tick) + " / " +
-                         std::to_string(replay->tickCount());
-    const auto &mismatch = verifier->firstMismatch();
-    info.scenarioName +=
-        mismatch ? ", DIFFERS from tick " + std::to_string(mismatch->tick)
-                 : ", matches";
-    info.scenarioName +=
-        ", " + std::to_string(keyframes.count()) + " keyframes)";
+    info.scenarioName += "   (replay)";
+    ReplayStatus status;
+    status.tick = frame.tick;
+    status.length = replay->tickCount();
+    status.ticksPerSecond = static_cast<std::uint64_t>(
+        std::lround(1.0 / scene.world.timestepSeconds()));
+    status.keyframes = keyframes.count();
+    status.checkpointsReached = verifier->checkedCount();
+    status.checkpoints = verifier->total();
+    if (const auto &mismatch = verifier->firstMismatch()) {
+      status.differsFrom = mismatch->tick;
+    }
+    info.replay = status;
   }
   info.tick = frame.tick;
   info.timeSeconds = frame.timeSeconds;
@@ -596,6 +650,9 @@ void Application::updatePanel(const FrameSnapshot &frame, bool fixedSize) {
   }
   if (actions.toggleOverlay) {
     overlays.toggle(*actions.toggleOverlay);
+  }
+  if (actions.seek) {
+    seekReplay(*actions.seek);
   }
   if (actions.cameraPreset >= 0) {
     applyCamera(cameraPresets[static_cast<std::size_t>(actions.cameraPreset)]);
