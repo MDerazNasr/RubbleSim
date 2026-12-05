@@ -30,6 +30,7 @@ add_executable(rubblesim_tests
     rendering/test_primitive_factory.cpp
     sim/test_shape_bounds.cpp
     sim/test_aabb.cpp
+    sim/test_occupancy.cpp
     sim/test_broadphase.cpp
     sim/test_broadphase_compare.cpp
     sim/test_contact.cpp

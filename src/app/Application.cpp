@@ -11,6 +11,7 @@
 #include "rubblesim/replay/Player.h"
 #include "rubblesim/replay/StateHash.h"
 #include "rubblesim/sim/ContactGraph.h"
+#include "rubblesim/sim/Occupancy.h"
 
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
@@ -201,6 +202,14 @@ int Application::runHeadless(std::int64_t ticks) {
               << "; the robot stands still after that\n";
   }
   FrameSections total; // every step's time, added up
+  // The floor map (P7.1), 10 cm cells over the arena, from the start.
+  std::optional<OccupancyGrid> occupancy;
+  if (scenario) {
+    const glm::vec2 half{scenario->arena.width / 2.0F,
+                         scenario->arena.depth / 2.0F};
+    occupancy.emplace(-half, half, 0.1F, scene.world.physics().floorHeight);
+    occupancy->update(scene.world.objects(), scene.world.frame().pusherId);
+  }
   const auto start = std::chrono::steady_clock::now();
   for (std::int64_t i = 0; i < ticks; ++i) {
     timedStep(drive->commandFor(scene.world.tick()), total);
@@ -244,6 +253,20 @@ int Application::runHeadless(std::int64_t ticks) {
                 jumps[i].fromKeyframe ? "keyframe" : "tick",
                 static_cast<unsigned long long>(jumps[i].startTick),
                 static_cast<unsigned long long>(jumps[i].ticksSimulated));
+  }
+  if (occupancy) {
+    occupancy->update(scene.world.objects(), frame.pusherId);
+    const OccupancyCounts cells = occupancy->counts();
+    const auto percent = [&cells](std::size_t n) {
+      return 100.0 * static_cast<double>(n) /
+             static_cast<double>(cells.total());
+    };
+    std::printf("occupancy  free %.1f%%, occupied %.1f%%, robot %.1f%%, "
+                "cleared %.1f%% (%d x %d cells of %.2f m)\n",
+                percent(cells.free), percent(cells.occupied),
+                percent(cells.robot), percent(cells.cleared),
+                occupancy->width(), occupancy->depth(),
+                static_cast<double>(occupancy->cellSize()));
   }
   // The same scenario, seed and ticks always print the same hash (P6.1).
   std::printf("state hash %s\n",

@@ -223,6 +223,7 @@ add_library(rubblesim_core STATIC
     src/sim/Generator.cpp
     src/sim/InputSource.cpp
     src/sim/Object.cpp
+    src/sim/Occupancy.cpp
     src/sim/PauseControl.cpp
     src/sim/Pusher.cpp
     src/sim/Random.cpp
