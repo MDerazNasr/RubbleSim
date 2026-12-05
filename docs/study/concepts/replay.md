@@ -165,6 +165,26 @@ This is the same idea as **checkpoint/restore** in long computations and
 **rollback** in fighting-game netcode (keep recent states, rewind, re-simulate
 with corrected inputs).
 
+## Scrubbing: going anywhere on the timeline (P6.7)
+
+**Scrubbing** means dragging along a timeline to any moment, forwards or
+backwards, like a video player's progress bar. With keyframes it is:
+
+1. Pick a starting point below the target: the latest keyframe at or before
+   it, **or** the world as it is now if it's already between that keyframe
+   and the target (a small step forwards shouldn't jump back to the
+   keyframe and redo ticks).
+2. If starting from the keyframe, **copy** it into the world (the keyframe
+   stays for the next jump).
+3. Step forwards with the replay's commands to the target, keeping any
+   keyframes passed on the way (so the first trip forwards fills them in).
+
+The result is bit-identical to playing straight from tick 0, because each
+keyframe is an exact copy of the world at its tick and the steps after it
+are the same deterministic steps. Measured on the doorway (debug build):
+jumping back from tick 600 to 590 takes about 11 ms instead of about 70 ms
+from the start, and the cost never exceeds about 120 ticks' worth.
+
 ## How to say it in an interview
 
 - **Robotics/simulation:** "Because the simulation is deterministic, a

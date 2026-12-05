@@ -421,3 +421,57 @@ You:
 > identically (an "equivalent mutant") can't be detected and needn't be.
 
 You:
+
+## P6.7 Timeline scrubbing
+
+**Q6.7a** *Interview:* Describe the seek algorithm for a deterministic
+replay with keyframes.
+
+> Find the latest keyframe at or before the target. If the current world
+> is already between that keyframe and the target, carry on from it;
+> otherwise copy the keyframe into the world. Then step forwards with the
+> recorded commands to the target, capturing keyframes passed.
+
+You:
+
+**Q6.7b** Why does seeking sometimes carry on from the current world
+instead of restoring the keyframe?
+
+> Going a few ticks forwards from where you are is cheaper than going back
+> to the keyframe and redoing the ticks already done (130 → 135: 5 ticks
+> instead of 15).
+
+You:
+
+**Q6.7c** Why is the result bit-identical to playing straight through?
+
+> The keyframe is an exact copy of the world at its tick (engine
+> included), and the steps after it are the same deterministic steps with
+> the same commands.
+
+You:
+
+**Q6.7d** Why are keyframes captured during a seek?
+
+> The first trip forwards fills them in, so later jumps into that part of
+> the timeline start close by. Jumping far ahead of what has been played
+> also leaves keyframes behind.
+
+You:
+
+**Q6.7e** What's the worst-case cost of a seek, and what decides it?
+
+> About interval − 1 ticks (119) when going backwards or far forwards into
+> territory with keyframes; a first trip forwards into new territory costs
+> the distance from the current tick. Measured: ~11 ms for 119 ticks in
+> the debug build.
+
+You:
+
+**Q6.7f** After jumping back, the replay passes the same checkpoints
+again. What had to change in the verifier?
+
+> It counts distinct checkpoints reached (a flag per checkpoint), so "N of
+> M checkpoints match" never exceeds M.
+
+You:

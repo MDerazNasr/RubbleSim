@@ -868,3 +868,19 @@ records the reasoning in a form you can say out loud.
 - **Why:** exact on both engines with no new interfaces; at most 119 ticks to
   re-simulate for any jump; settles the Phase 4 question of restoring
   MuJoCo snapshots.
+
+## D66. Seeking: from the nearer of the keyframe or the current world (P6.7)
+
+- **Chose:** `seekTo(world, tick, keyframes, commands)` starts from the
+  current world when it is between the latest keyframe at or before the
+  target and the target, else from a copy of that keyframe; steps forwards
+  with the replay's commands, capturing keyframes; throws if no keyframe
+  exists (tick 0 must be captured). The verifier counts distinct
+  checkpoints.
+- **Alternatives:** always restore the keyframe (simple, but small forward
+  steps redo up to 119 ticks); always replay from tick 0 (no memory, but
+  cost grows with the tick: 70 ms at tick 600 here, seconds in long runs);
+  stepping *backwards* by inverting physics (impossible in general:
+  collisions and friction lose information).
+- **Why:** bounded cost for any jump, cheap small steps, and exactness
+  inherited from whole-World keyframes and determinism.

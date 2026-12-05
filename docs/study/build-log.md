@@ -1416,3 +1416,27 @@ and watch the keyframe count on the panel's first line.
 **Tests:** 5 new (405 in all), all passing. Five planted bugs: four
 caught; the fifth changed nothing about what the program does, so there
 was nothing to catch (the lesson explains).
+
+## P6.7 Timeline scrubbing
+
+A replay can now **jump to any moment**, forwards or backwards, and land on
+exactly the state that playing straight through would reach. It restores
+the snapshot from just before that moment (P6.6) and simulates the rest;
+small steps forward just carry on from where it is.
+
+Measured on the doorway run: jumping back from the end costs at most about
+11 ms, instead of up to 70 ms (and growing with the length of the
+recording) when replaying from the start.
+
+![Time to jump back from tick 600: with keyframes vs from the start](demos/P6.7-seek-timing.png)
+
+What scrubbing looks like: the doorway run forwards to the end, back to
+tick 160, then forwards again (the panel's tick counts up, down, up):
+
+Animation: [P6.7-scrub.gif](demos/P6.7-scrub.gif).
+
+The window's controls for this (a timeline slider, and keys) are the next
+task; this one built and tested the jumping itself.
+
+**Tests:** 7 new (412 in all), all passing, on both physics engines. Six
+planted bugs, all caught.
