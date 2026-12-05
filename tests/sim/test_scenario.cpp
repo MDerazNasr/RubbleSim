@@ -142,3 +142,44 @@ TEST_CASE("The arena's walls enclose its floor area") {
     CHECK(scene.world.objects()[i].isStatic);
   }
 }
+
+TEST_CASE("An object can have a texture, drawn untinted unless coloured") {
+  const Scenario scenario = parseScenario(R"({
+    "name": "Textured",
+    "objects": [
+      { "shape": "box", "position": [0, 0.5, 0], "size": [1, 1, 1],
+        "texture": "objects/crate.png" },
+      { "shape": "box", "position": [2, 0.5, 0], "size": [1, 1, 1],
+        "texture": "checker", "color": [1, 0.5, 0.5] },
+      { "shape": "box", "position": [-2, 0.5, 0], "size": [1, 1, 1] }
+    ]
+  })",
+                                          "test.json");
+  REQUIRE(scenario.objects.size() == 3);
+  CHECK(scenario.objects[0].texture == "objects/crate.png");
+  CHECK(scenario.objects[2].texture.empty());
+
+  const rubblesim::Scene scene = rubblesim::buildScene(scenario);
+  // 5 arena pieces (floor and 4 walls) come first: ids 5, 6, 7.
+  REQUIRE(scene.colors.size() == 8);
+  REQUIRE(scene.textures.size() >= 7);
+  CHECK(scene.textures[5] == "objects/crate.png");
+  CHECK(scene.colors[5] == glm::vec3(1.0F)); // no tint
+  CHECK(scene.textures[6] == "checker");
+  CHECK(scene.colors[6] == glm::vec3(1.0F, 0.5F, 0.5F)); // the tint given
+  CHECK((scene.textures.size() == 7 || scene.textures[7].empty()));
+  CHECK(scene.textures[0].empty()); // the floor
+}
+
+TEST_CASE("A texture must be a name") {
+  CHECK_THROWS_AS(parseScenario(R"({"name": "x", "objects": [
+      { "shape": "box", "position": [0, 0.5, 0], "size": [1, 1, 1],
+        "texture": "" }]})",
+                                "test.json"),
+                  ScenarioError);
+  CHECK_THROWS_AS(parseScenario(R"({"name": "x", "objects": [
+      { "shape": "box", "position": [0, 0.5, 0], "size": [1, 1, 1],
+        "texture": 5 }]})",
+                                "test.json"),
+                  ScenarioError);
+}

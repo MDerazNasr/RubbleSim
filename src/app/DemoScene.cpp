@@ -131,11 +131,14 @@ void debugLinesFor(const FrameSnapshot &frame, const TrajectoryTrails &trails,
 }
 
 std::vector<DrawItem> drawList(const FrameSnapshot &frame,
-                               const std::vector<glm::vec3> &colors) {
+                               const std::vector<glm::vec3> &colors,
+                               const std::vector<std::string> &textures) {
   std::vector<DrawItem> items;
   items.reserve(frame.objects.size());
   for (const Object &object : frame.objects) {
-    items.push_back({object.shape, object.transform, colors.at(object.id)});
+    items.push_back(
+        {object.shape, object.transform, colors.at(object.id),
+         object.id < textures.size() ? textures[object.id] : std::string()});
   }
   return items;
 }

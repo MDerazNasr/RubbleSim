@@ -1,5 +1,6 @@
 #include "rubblesim/rendering/PrimitiveFactory.h"
 
+#include <glm/geometric.hpp>
 #include <glm/gtc/constants.hpp>
 #include <glm/vec2.hpp>
 
@@ -31,7 +32,44 @@ constexpr std::array<Face, 6> boxFaces{{
     {{0, 0, -1}, {0, 1, 0}, {1, 0, 0}}, // -Z
 }};
 
+// The directions that are "right" and "up" in a face's picture, seen from
+// outside: side faces stand upright (+Y up); the top has the far side (-Z)
+// up, the bottom the near side (+Z).
+glm::vec3 pictureUp(const glm::vec3 &normal) {
+  if (normal.y > 0.5F) {
+    return {0.0F, 0.0F, -1.0F};
+  }
+  if (normal.y < -0.5F) {
+    return {0.0F, 0.0F, 1.0F};
+  }
+  return {0.0F, 1.0F, 0.0F};
+}
+
+glm::vec3 pictureRight(const glm::vec3 &normal) {
+  // Looking at the face from outside (along -normal), right = up x normal.
+  return glm::cross(pictureUp(normal), normal);
+}
+
 } // namespace
+
+glm::ivec2 boxFaceCell(const glm::vec3 &normal) {
+  if (normal.z > 0.5F) {
+    return {0, 0}; // front
+  }
+  if (normal.x > 0.5F) {
+    return {1, 0}; // right
+  }
+  if (normal.z < -0.5F) {
+    return {2, 0}; // back
+  }
+  if (normal.x < -0.5F) {
+    return {0, 1}; // left
+  }
+  if (normal.y > 0.5F) {
+    return {1, 1}; // top
+  }
+  return {2, 1}; // bottom
+}
 
 MeshData makeBox() {
   MeshData mesh;
@@ -47,7 +85,14 @@ MeshData makeBox() {
     for (const glm::vec2 &corner : corners) {
       const glm::vec3 position =
           centre + face.u * (0.5F * corner.x) + face.v * (0.5F * corner.y);
-      mesh.vertices.push_back({position, face.normal});
+      // Where this corner is on the face's own picture (0 to 1 across, 0 to
+      // 1 down), then which third and half of the texture that face uses.
+      const float across = glm::dot(position, pictureRight(face.normal)) + 0.5F;
+      const float down = 0.5F - glm::dot(position, pictureUp(face.normal));
+      const glm::ivec2 cell = boxFaceCell(face.normal);
+      const glm::vec2 uv{(static_cast<float>(cell.x) + across) / 3.0F,
+                         (static_cast<float>(cell.y) + down) / 2.0F};
+      mesh.vertices.push_back({position, face.normal, uv});
     }
     // Two triangles per face: corners 0-1-2 and 0-2-3.
     for (const std::uint32_t offset : {0U, 1U, 2U, 0U, 2U, 3U}) {
@@ -76,13 +121,19 @@ MeshData makeCylinder(int segments) {
 
   // Side: a bottom and a top vertex per direction. Neighbouring strips share
   // them, and their normals point straight out, so the shading looks round.
-  for (const glm::vec3 &direction : around) {
-    mesh.vertices.push_back({direction * radius - up * halfHeight, direction});
-    mesh.vertices.push_back({direction * radius + up * halfHeight, direction});
+  // The first direction is repeated at the end with s = 1: the picture's
+  // right edge meets its left edge there (a seam), and one vertex can't have
+  // both s = 0 and s = 1.
+  for (std::uint32_t i = 0; i <= count; ++i) {
+    const glm::vec3 &direction = around[i % count];
+    const float s = static_cast<float>(i) / static_cast<float>(count);
+    mesh.vertices.push_back(
+        {direction * radius - up * halfHeight, direction, {s, 0.5F}});
+    mesh.vertices.push_back(
+        {direction * radius + up * halfHeight, direction, {s, 0.0F}});
   }
   for (std::uint32_t i = 0; i < count; ++i) {
-    const std::uint32_t next =
-        (i + 1) % count; // the last strip meets the first
+    const std::uint32_t next = i + 1;
     const std::uint32_t bottom = 2 * i;
     const std::uint32_t top = bottom + 1;
     const std::uint32_t nextBottom = 2 * next;
@@ -95,11 +146,20 @@ MeshData makeCylinder(int segments) {
   // fan of triangles around a centre vertex.
   for (const float side : {1.0F, -1.0F}) {
     const glm::vec3 normal = up * side;
+    // The top cap uses the bottom-left square of the picture, the bottom cap
+    // the bottom-right; each seen from outside (the bottom is mirrored in x).
+    const float left = side > 0.0F ? 0.0F : 0.5F;
+    const auto capUv = [left, side](const glm::vec3 &point) {
+      const float across = side > 0.0F ? point.x + 0.5F : 0.5F - point.x;
+      const float down = side > 0.0F ? point.z + 0.5F : 0.5F - point.z;
+      return glm::vec2(left + 0.5F * across, 0.5F + 0.5F * down);
+    };
     const auto centre = static_cast<std::uint32_t>(mesh.vertices.size());
-    mesh.vertices.push_back({normal * halfHeight, normal});
+    mesh.vertices.push_back(
+        {normal * halfHeight, normal, capUv(glm::vec3(0.0F))});
     for (const glm::vec3 &direction : around) {
-      mesh.vertices.push_back(
-          {direction * radius + normal * halfHeight, normal});
+      mesh.vertices.push_back({direction * radius + normal * halfHeight, normal,
+                               capUv(direction * radius)});
     }
     for (std::uint32_t i = 0; i < count; ++i) {
       const std::uint32_t current = centre + 1 + i;
@@ -135,7 +195,12 @@ MeshData makeSphere(int segments, int rings) {
       const glm::vec3 direction{std::sin(polar) * std::cos(around),
                                 std::cos(polar),
                                 std::sin(polar) * std::sin(around)};
-      mesh.vertices.push_back({direction * radius, direction});
+      // A world map: s is the longitude, t from the north pole down.
+      mesh.vertices.push_back(
+          {direction * radius,
+           direction,
+           {static_cast<float>(slice) / static_cast<float>(slices),
+            static_cast<float>(band) / static_cast<float>(bands)}});
     }
   }
   const std::uint32_t row = slices + 1;

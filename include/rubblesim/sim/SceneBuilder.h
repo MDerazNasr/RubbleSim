@@ -15,6 +15,8 @@ namespace rubblesim {
 struct Scene {
   World world;
   std::vector<glm::vec3> colors;
+  // Each object's texture name, by id (P7.2); missing or empty: none.
+  std::vector<std::string> textures;
   // Problems worth telling the user, such as rubble that found no room.
   std::vector<std::string> warnings;
 };

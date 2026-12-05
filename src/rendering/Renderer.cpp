@@ -6,12 +6,13 @@
 #include <glad/gl.h>
 #include <glm/geometric.hpp>
 
+#include <iostream>
 #include <utility>
 
 namespace rubblesim {
 
-std::optional<Renderer>
-Renderer::create(const std::filesystem::path &shaderDir) {
+std::optional<Renderer> Renderer::create(const std::filesystem::path &shaderDir,
+                                         std::filesystem::path assetDir) {
   std::optional<Shader> lit =
       Shader::fromFiles(shaderDir / "basic.vert", shaderDir / "basic.frag");
   std::optional<Shader> line =
@@ -22,15 +23,35 @@ Renderer::create(const std::filesystem::path &shaderDir) {
     // If one loaded, its destructor deletes it here, with the context alive.
     return std::nullopt;
   }
-  return Renderer(std::move(*lit), std::move(*line), std::move(*debug));
+  return Renderer(std::move(*lit), std::move(*line), std::move(*debug),
+                  std::move(assetDir));
 }
 
 Renderer::Renderer(Shader newLitShader, Shader newLineShader,
-                   Shader newDebugShader)
+                   Shader newDebugShader, std::filesystem::path assetDir)
     : litShader(std::move(newLitShader)), lineShader(std::move(newLineShader)),
       debugShader(std::move(newDebugShader)), box(makeBox()),
       cylinder(makeCylinder(32)), sphere(makeSphere(32, 16)),
-      floorGrid(makeFloorGrid(5)) {}
+      floorGrid(makeFloorGrid(5)), assets(std::move(assetDir)) {}
+
+const Texture *Renderer::textureFor(const std::string &name) {
+  auto found = textures.find(name);
+  if (found == textures.end()) {
+    std::optional<Texture> loaded;
+    try {
+      // "checker": a built-in test pattern (white and red-brown squares),
+      // so textures can be tested without any files.
+      loaded.emplace(
+          name == "checker"
+              ? makeChecker(64, 8, {235, 235, 235, 255}, {170, 60, 40, 255})
+              : loadImage(assets / name));
+    } catch (const ImageError &error) {
+      std::cerr << "warning: " << error.what() << "; drawn without it\n";
+    }
+    found = textures.emplace(name, std::move(loaded)).first;
+  }
+  return found->second ? &*found->second : nullptr;
+}
 
 void Renderer::draw(const std::vector<DrawItem> &items, const DebugLines &lines,
                     const Camera &camera, int framebufferWidth,
@@ -51,8 +72,15 @@ void Renderer::draw(const std::vector<DrawItem> &items, const DebugLines &lines,
   litShader.setMat4("projection", projection);
   litShader.setVec3("directionToLight",
                     glm::normalize(glm::vec3(0.4F, 1.0F, 0.6F)));
+  litShader.setInt("albedo", 0); // texture unit 0
   for (const DrawItem &item : items) {
     litShader.setVec3("objectColor", item.color);
+    const Texture *texture =
+        item.texture.empty() ? nullptr : textureFor(item.texture);
+    litShader.setInt("useTexture", texture != nullptr ? 1 : 0);
+    if (texture != nullptr) {
+      texture->bind();
+    }
     // The model matrix carries the rotation (P4.4), so turned and rolling
     // objects are drawn turned. A capsule is several pieces.
     for (const DrawPart &part : drawParts(item.shape, item.transform)) {

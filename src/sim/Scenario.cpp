@@ -245,7 +245,7 @@ ObjectSpec readObject(const json &node, const std::string &where) {
   checkObject(node, where,
               {"shape", "position", "rotation_degrees", "size", "mass",
                "density", "friction", "rolling_friction", "restitution",
-               "static", "color"});
+               "static", "color", "texture"});
   if (!node.contains("shape") || !node.contains("position") ||
       !node.contains("size")) {
     fail(where, "every object needs \"shape\", \"position\" and \"size\"");
@@ -273,6 +273,13 @@ ObjectSpec readObject(const json &node, const std::string &where) {
   read(node, "static", where, object.isStatic);
   if (node.contains("color")) {
     object.color = vector<3>(node.at("color"), where + "/color", 0.0F, 1.0F);
+  }
+  if (node.contains("texture")) {
+    if (!node.at("texture").is_string() ||
+        node.at("texture").get<std::string>().empty()) {
+      fail(where + "/texture", "expected a texture name");
+    }
+    object.texture = node.at("texture").get<std::string>();
   }
   return object;
 }

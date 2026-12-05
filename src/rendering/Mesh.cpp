@@ -33,8 +33,8 @@ Mesh::Mesh(const MeshData &data)
       static_cast<GLsizeiptr>(data.indices.size() * sizeof(std::uint32_t)),
       data.indices.data(), GL_STATIC_DRAW);
 
-  // Attribute 0 = position, attribute 1 = normal; matches layout(location = N)
-  // in the vertex shader.
+  // Attribute 0 = position, attribute 1 = normal, 2 = uv; matches
+  // layout(location = N) in the vertex shader.
   glVertexAttribPointer(
       0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex),
       reinterpret_cast<void *>(offsetof(Vertex, position))); // NOLINT
@@ -43,6 +43,11 @@ Mesh::Mesh(const MeshData &data)
       1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex),
       reinterpret_cast<void *>(offsetof(Vertex, normal))); // NOLINT
   glEnableVertexAttribArray(1);
+  // Attribute 2 = texture coordinates (P7.2).
+  glVertexAttribPointer(
+      2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex),
+      reinterpret_cast<void *>(offsetof(Vertex, uv))); // NOLINT
+  glEnableVertexAttribArray(2);
 
   // Unbind the VAO first, so unbinding the array buffer is not recorded in it.
   glBindVertexArray(0);

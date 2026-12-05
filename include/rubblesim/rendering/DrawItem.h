@@ -5,6 +5,8 @@
 
 #include <glm/vec3.hpp>
 
+#include <string>
+
 namespace rubblesim {
 
 // One object to draw this frame. It names a shape instead of pointing to a
@@ -12,7 +14,10 @@ namespace rubblesim {
 struct DrawItem {
   Shape shape = Shape::Box;
   Transform transform;
-  glm::vec3 color{0.7F, 0.7F, 0.7F};
+  glm::vec3 color{0.7F, 0.7F, 0.7F}; // a tint when textured
+  // The picture on its surface (P7.2): empty for none, "checker" for the
+  // built-in test pattern, else a PNG path relative to assets/.
+  std::string texture;
 };
 
 } // namespace rubblesim

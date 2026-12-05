@@ -368,9 +368,9 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
     };
   }
   debugLinesFor(scene.world.frame(), trails, overlays, debugLines);
-  const bool saved =
-      saveFrame(*renderer, drawList(scene.world.frame(), scene.colors),
-                debugLines, camera.toCamera(), path, overlay);
+  const bool saved = saveFrame(
+      *renderer, drawList(scene.world.frame(), scene.colors, scene.textures),
+      debugLines, camera.toCamera(), path, overlay);
 
   shutdown();
   return saved ? 0 : 1;
@@ -419,7 +419,7 @@ bool Application::startup(bool showWindow) {
 
   // RUBBLESIM_SHADER_DIR is the absolute path of the shaders/ folder, set in
   // CMakeLists.txt, so the app finds its shaders from any working directory.
-  renderer = Renderer::create(RUBBLESIM_SHADER_DIR);
+  renderer = Renderer::create(RUBBLESIM_SHADER_DIR, RUBBLESIM_ASSET_DIR);
   if (!renderer) {
     glfwDestroyWindow(window);
     window = nullptr;
@@ -514,8 +514,8 @@ void Application::tick() {
     const ScopedTimer timer(sections.renderSeconds);
     trails.record(frame);
     debugLinesFor(frame, trails, overlays, debugLines);
-    renderer->draw(drawList(frame, scene.colors), debugLines, camera.toCamera(),
-                   framebufferWidth, framebufferHeight);
+    renderer->draw(drawList(frame, scene.colors, scene.textures), debugLines,
+                   camera.toCamera(), framebufferWidth, framebufferHeight);
     drawPanel(); // on top of the scene
   }
   glfwSwapBuffers(window);

@@ -10,6 +10,7 @@
 
 #include <glm/vec3.hpp>
 
+#include <string>
 #include <vector>
 
 namespace rubblesim {
@@ -30,7 +31,8 @@ ScriptedInput demoDrive();
 
 // What to draw for one frame of the world.
 std::vector<DrawItem> drawList(const FrameSnapshot &frame,
-                               const std::vector<glm::vec3> &colors);
+                               const std::vector<glm::vec3> &colors,
+                               const std::vector<std::string> &textures = {});
 
 // The debug lines for one frame, replacing what `lines` held: each overlay
 // that is on, of the occupied broadphase cells (box engine), every object's

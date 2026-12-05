@@ -27,6 +27,7 @@ add_executable(rubblesim_tests
     rendering/test_screen_labels.cpp
     rendering/test_trajectory_trails.cpp
     rendering/test_draw_parts.cpp
+    rendering/test_image.cpp
     rendering/test_primitive_factory.cpp
     sim/test_shape_bounds.cpp
     sim/test_aabb.cpp
@@ -179,3 +180,13 @@ add_test(NAME rubblesim_replay
         "${CMAKE_SOURCE_DIR}/configs"
         "${CMAKE_CURRENT_BINARY_DIR}/replays")
 set_tests_properties(rubblesim_replay PROPERTIES LABELS gpu)
+
+# Textured shapes: crisp, upright, the right face's picture; a missing file
+# is reported and the object still drawn (P7.2).
+add_test(NAME rubblesim_textures_screenshot
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_textures.py"
+        "$<TARGET_FILE:rubblesim>"
+        "${CMAKE_CURRENT_SOURCE_DIR}/data/textured.json"
+        "${CMAKE_CURRENT_BINARY_DIR}/textures.ppm")
+set_tests_properties(rubblesim_textures_screenshot PROPERTIES LABELS gpu)

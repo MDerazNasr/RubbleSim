@@ -133,6 +133,20 @@ set(DOCTEST_WITH_MAIN_IN_STATIC_LIB OFF CACHE BOOL "" FORCE)
 set(DOCTEST_NO_INSTALL ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(doctest)
 
+# stb_image and stb_image_write: read and write PNG files (P7.2). Two
+# public-domain header files; only rendering/Image.cpp compiles their code.
+# Pinned to one commit by its archive's hash.
+FetchContent_Declare(
+    stb
+    URL https://github.com/nothings/stb/archive/6b5799bae8a1fe3792691ef4b72ae26434c3e799.tar.gz
+    URL_HASH SHA256=87e9ecd2d2e0cb8fa35bf5a93ea6ca3999595ea4f0a4738ed1aac0a34cbd4da9
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+)
+FetchContent_MakeAvailable(stb)
+add_library(stb INTERFACE)
+# SYSTEM: their own warnings aren't ours to fix.
+target_include_directories(stb SYSTEM INTERFACE ${stb_SOURCE_DIR})
+
 # nlohmann/json: reads scenario files. Header-only; the release archive holds
 # just what is needed.
 FetchContent_Declare(
@@ -214,6 +228,7 @@ add_library(rubblesim_core STATIC
     src/rendering/ScreenLabels.cpp
     src/rendering/TrajectoryTrails.cpp
     src/rendering/DrawParts.cpp
+    src/rendering/Image.cpp
     src/rendering/PrimitiveFactory.cpp
     src/sim/Aabb.cpp
     src/sim/Broadphase.cpp
@@ -257,6 +272,7 @@ target_link_libraries(rubblesim_core
     # includes it.
     PRIVATE
         nlohmann_json::nlohmann_json
+        stb
         # PRIVATE as well: MuJoCo stays behind our own headers (decision D38).
         mujoco::mujoco
 )
@@ -281,6 +297,7 @@ add_executable(rubblesim
     src/rendering/Renderer.cpp
     src/rendering/Screenshot.cpp
     src/rendering/Shader.cpp
+    src/rendering/Texture.cpp
 )
 
 # Where the app loads GLSL shader files from: the absolute path of shaders/ in
@@ -288,6 +305,7 @@ add_executable(rubblesim
 target_compile_definitions(rubblesim
     PRIVATE
         "RUBBLESIM_SHADER_DIR=\"${CMAKE_SOURCE_DIR}/shaders\""
+        "RUBBLESIM_ASSET_DIR=\"${CMAKE_SOURCE_DIR}/assets\""
 )
 
 # target_include_directories porvides lcoation contain ing you header files

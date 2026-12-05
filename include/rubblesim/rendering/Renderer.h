@@ -6,9 +6,12 @@
 #include "rubblesim/rendering/DrawItem.h"
 #include "rubblesim/rendering/Mesh.h"
 #include "rubblesim/rendering/Shader.h"
+#include "rubblesim/rendering/Texture.h"
 
 #include <filesystem>
+#include <map>
 #include <optional>
+#include <string>
 #include <vector>
 
 namespace rubblesim {
@@ -20,7 +23,9 @@ class Renderer {
 public:
   // Loads the shaders and uploads the meshes. Needs a current OpenGL context.
   // Returns nothing if a shader fails to load.
-  static std::optional<Renderer> create(const std::filesystem::path &shaderDir);
+  // Textures are read from assetDir when first drawn.
+  static std::optional<Renderer> create(const std::filesystem::path &shaderDir,
+                                        std::filesystem::path assetDir = {});
 
   // Clears the current framebuffer, whose size is in pixels, and draws the
   // objects, the floor grid and the debug lines. Not const: the debug lines
@@ -29,9 +34,13 @@ public:
             const Camera &camera, int framebufferWidth, int framebufferHeight);
 
 private:
-  Renderer(Shader newLitShader, Shader newLineShader, Shader newDebugShader);
+  Renderer(Shader newLitShader, Shader newLineShader, Shader newDebugShader,
+           std::filesystem::path assetDir);
 
   const Mesh &meshFor(Shape shape) const;
+  // The GPU texture for a DrawItem's name, loading it the first time; null
+  // if it can't be loaded (said once on stderr, then drawn untextured).
+  const Texture *textureFor(const std::string &name);
 
   Shader litShader;
   Shader lineShader;
@@ -42,6 +51,9 @@ private:
   Mesh floorGrid;
   DebugLineBuffer debugLines;    // DebugLayer::Scene
   DebugLineBuffer debugLinesTop; // DebugLayer::OnTop
+  std::filesystem::path assets;
+  // Loaded textures by name; an empty optional remembers a failed load.
+  std::map<std::string, std::optional<Texture>> textures;
 };
 
 } // namespace rubblesim

@@ -49,6 +49,9 @@ struct ObjectSpec {
   float restitution = 0.1F;
   bool isStatic = false;
   std::optional<glm::vec3> color; // a default per shape if not given
+  // The picture on its surface (P7.2): "checker", or a PNG under assets/.
+  // Textured objects are drawn untinted (white) unless a colour is given.
+  std::string texture;
 };
 
 // "Put `count` objects of this kind somewhere in this area": the seed decides

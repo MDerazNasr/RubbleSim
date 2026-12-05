@@ -34,6 +34,7 @@ Scene buildScene(const Scenario &scenario) {
   Scene scene{
       World(1.0F / static_cast<float>(scenario.stepsPerSecond), physics),
       {},
+      {},
       {}};
   const ArenaSpec &arena = scenario.arena;
   const float halfWidth = arena.width / 2.0F;
@@ -102,7 +103,13 @@ Scene buildScene(const Scenario &scenario) {
                                : spec.shape == Shape::Box    ? kBoxColor
                                : spec.shape == Shape::Sphere ? kBallColor
                                                              : kCylinderColor;
-    scene.colors.push_back(spec.color.value_or(fallback));
+    // A texture carries its own colours: no tint unless one was asked for.
+    scene.colors.push_back(
+        spec.color.value_or(spec.texture.empty() ? fallback : glm::vec3(1.0F)));
+    if (!spec.texture.empty()) {
+      scene.textures.resize(scene.colors.size());
+      scene.textures.back() = spec.texture;
+    }
   }
 
   if (scenario.pusher) {
