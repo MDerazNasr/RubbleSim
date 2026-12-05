@@ -200,3 +200,57 @@ You:
 > 9.81/120² × 465 = 0.317 m (slightly more than ½gt² = 0.307 m).
 
 You:
+
+## P5.5 Grid cells
+
+**Q5.5a** Why are some cells drawn yellow and others dim?
+
+> Yellow cells held two or more objects: only there does the grid compare
+> objects. Dim cells held one, and cost only the entry.
+
+You:
+
+**Q5.5b** How does the grid know how many objects each cell held, without
+extra work?
+
+> Its entries are sorted by cell key, so each cell is a run of equal keys.
+> It already walks those runs to compare objects; the run's length
+> (end − start) is the count, saved as it finishes each run.
+
+You:
+
+**Q5.5c** How do you get a cell's coordinates back from its 64-bit key?
+
+> Shift the key down (42 bits for x, 21 for y, 0 for z), mask the low 21
+> bits, and subtract the 2^20 offset added when packing.
+
+You:
+
+**Q5.5d** *Interview:* Only one of your two physics engines has a grid. How
+does the renderer get it without knowing which engine it is?
+
+> The engine interface has a virtual `broadphaseGrid()` that returns
+> nullptr by default; only the box engine overrides it. The world puts the
+> cells in the snapshot if there is a grid. No `dynamic_cast`, no engine
+> checks in the renderer.
+
+You:
+
+**Q5.5e** *Interview:* Looking at the grid view, how would you tell the cell
+size is too small, or too large?
+
+> Too small: each object fills many cells (lots of small cubes per crate;
+> more entries and duplicates). Too large: many objects share each cell
+> (big yellow cells holding several objects that don't touch, so many
+> wasted comparisons).
+
+You:
+
+**Q5.5f** The walls show yellow cells at the arena's corners. Why, and does
+it matter?
+
+> Two walls are listed in the same corner cells, so the grid compares them,
+> then rejects the pair because static objects never interact. A handful of
+> wasted checks a step: harmless here, but the view makes it visible.
+
+You:

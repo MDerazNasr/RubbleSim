@@ -676,3 +676,18 @@ records the reasoning in a form you can say out loud.
 - **Why:** the tip is a real prediction ("here in half a second"), easy to
   check against what happens next; skipping slow objects avoids clutter and
   a division by zero.
+
+## D54. Grid cells: recorded by the grid, offered through the engine (P5.5)
+
+- **Chose:** the spatial hash records each occupied cell and its object
+  count as it walks its sorted runs; `PhysicsBackend::broadphaseGrid()`
+  returns it (nullptr by default; only the box engine overrides); the
+  snapshot carries a span of cells and the cell size; drawn in the scene
+  layer, yellow for cells with two or more objects, dim for one.
+- **Alternatives:** recompute the cells in the renderer from the objects
+  (could drift from what the engine did, e.g. large objects or a different
+  size); `dynamic_cast<BoxBackend*>` in the world (couples it to one
+  engine); expose the whole `SpatialHash` in the snapshot (more than the
+  view needs); draw on top (an unreadable tangle).
+- **Why:** shows exactly what the engine did, at the cost of one vector
+  push per occupied cell into reused memory.

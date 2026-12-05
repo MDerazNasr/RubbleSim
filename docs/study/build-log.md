@@ -1109,3 +1109,23 @@ Animation: [P5.4-velocity.gif](demos/P5.4-velocity.gif).
 
 **Tests:** 2 new (331 in all) and a new picture check of a falling crate,
 whose speed is worked out by hand, all passing. Seven planted bugs, all caught.
+
+## P5.5 Grid cells
+
+You can now see the grid the simulation uses to find what might be touching.
+Space is cut into 1 m cubes, and only objects in the same cube are compared.
+Each cube that holds something is drawn as a wireframe: **dim** if one object
+is in it, **yellow** if two or more are (that's where the comparing happens).
+On the MuJoCo engine nothing is drawn: it has its own way of finding pairs.
+
+![The tower in a column of yellow cells; the walls in a ring of dim ones](demos/P5.5-stack-grid.png)
+
+![The blocked doorway from above](demos/P5.5-doorway-grid.png)
+
+Animation: [P5.5-grid.gif](demos/P5.5-grid.gif).
+
+**Tests:** 5 new (336 in all) and a new picture check, all passing. Eight
+planted bugs, all caught.
+
+The view is busy with everything on at once; P5.9 adds switches for each
+overlay.

@@ -113,6 +113,15 @@ Turning a velocity into a direction means dividing by its length. Near zero
 that is noise, and at zero it is a division by zero, so objects slower than
 1 cm/s get no arrow. Asleep and static objects are skipped: they don't move.
 
+## 8. Drawing the broadphase
+
+The spatial hash (P3.11) can be drawn too: one wireframe cube per cell that
+held an object in the last step, brighter where two or more objects shared
+it. That is a picture of the broadphase's work: dim cells cost one entry
+each, bright cells are where objects get compared. It makes the cell-size
+trade-off visible: small cells, each object spans many; large cells, many
+objects crowd into each and get compared for nothing.
+
 ## How to say it in an interview
 
 - **Game engines/graphics:** "An immediate-mode debug-draw API: lines
