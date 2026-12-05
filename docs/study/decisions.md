@@ -800,3 +800,23 @@ records the reasoning in a form you can say out loud.
   allocator-dependent bugs).
 - **Why:** the first differing tick and field is what you need to start
   debugging, and the cross-process run covers what one process can hide.
+
+## D62. Recordings: inputs, run-length encoded, in versioned JSON (P6.3)
+
+- **Chose:** a JSON file with format name and version; program and build
+  kind; the scenario JSON embedded; the seed used; engine; timestep; the
+  initial state hash and each object's start (position, rotation,
+  velocity); the commands as `[x, z, ticks]` runs. Floats as the shortest
+  round-trip decimal of the widened double. One field per line, one object
+  or command per line. Recorded in `timedStep`; reset restarts it; written
+  when the run ends.
+- **Alternatives:** recording states (much bigger; doesn't need
+  determinism, but we have it); a binary format (smaller and faster, but
+  unreadable and needs its own tools; JSON is small enough at a few KB);
+  storing the scenario's path (breaks when the file changes); hex floats
+  (exact but unreadable); writing as the run goes (survives a crash; not
+  needed yet); recording every reset as one file (more complex for little
+  gain).
+- **Why:** tiny files that a person can read and diff, exact floats, and
+  enough setup information for the player to rebuild the run or say why
+  it can't.

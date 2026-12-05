@@ -1287,3 +1287,37 @@ first      object 29 velocity: (-1.41411352, 0, 1.41421354) vs (-1.41421354, 0, 
 
 **Tests:** 7 new (380 in all) and the new scenario check, all passing. Five
 planted bugs, all caught.
+
+## P6.3 Recorder
+
+You can now **record a run**: start RubbleSim with `--record FILE` and when
+you close it, the file holds everything needed to play the run again: the
+scenario, the seed, the settings, where every object started, and what the
+robot was told to do on every step. Because the simulation is repeatable,
+that's all a replay needs; no video, no positions per frame.
+
+```text
+$ ./build/rubblesim --scenario configs/blocked_doorway.json --headless --ticks 600 --record run.json
+Recorded 600 ticks to run.json
+```
+
+Five seconds of driving is a 6.6 KB file
+([example](demos/P6.3-doorway-recording.json)); the driving itself is four
+lines, because a held key is stored once with how long it was held:
+
+```text
+ "commands": [
+   [0.0,-1.0,60],
+   [1.0,0.0,90],
+   [0.0,-1.0,90],
+   [-1.0,1.0,360]
+ ]
+```
+
+**Try it live:** `./build/rubblesim --scenario configs/blocked_doorway.json --record my_run.json`,
+drive with W A S D, close the window. (Playing it back is the next task.)
+
+**Tests:** 8 new (388 in all) and a new check that records runs and reads
+the files, all passing. Five of six planted bugs caught; the sixth (moments
+when the robot stands still not being recorded) can only happen with a real
+keyboard, and the next task's replay will catch it.

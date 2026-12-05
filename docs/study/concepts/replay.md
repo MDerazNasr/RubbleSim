@@ -1,0 +1,108 @@
+# Replay: record the inputs, not the frames
+
+Used by: P6.3 (recorder), P6.4 (player), P6.5 (verification), P6.6 to P6.9
+(keyframes and scrubbing). Builds on [state-hashing.md](state-hashing.md)
+and [simulation-loop.md](simulation-loop.md).
+
+## The problem
+
+You drove the robot into the doorway and the pile collapsed in an
+interesting way. You want to watch it again, slowly, from another angle, with
+the contact overlay on. Or a tester saw a crate pass through a wall and you
+need to see exactly what happened.
+
+## Two ways to record a run
+
+| Way | What is saved | Size | Needs |
+| --- | --- | --- | --- |
+| **State recording** (like a video) | every object's state every tick | big: 30 objects × 60 bytes × 120 ticks/s ≈ 216 KB/s | nothing special |
+| **Input recording** | the starting setup plus the command of every tick | tiny: a few bytes per tick, less with run-length encoding | a **deterministic** simulation |
+
+RubbleSim is deterministic (P6.1, P6.2), so it records **inputs**: the
+scenario, the seed, the engine, the timestep and the command of every tick.
+Playing back means building the same world and feeding it the same commands;
+determinism guarantees the same run. A 5-second doorway run is 6.6 KB, most of
+it the scenario and the starting objects; the commands are 4 lines.
+
+Games do the same: replays in strategy, racing and fighting games are input
+recordings, which is why an old replay can break after a game patch (the
+simulation changed, so the same inputs give a different game).
+
+## What goes in the file
+
+1. **What to build:** the whole scenario JSON (copied in, so the recording
+   still works if the scenario file changes or is deleted) and the seed
+   actually used (`--seed` can override the file's).
+2. **How to step it:** the engine and the timestep.
+3. **Who wrote it:** program version and build kind. Debug and optimised
+   builds round floats differently (fused multiply-add), so a replay is only
+   exact in the same kind of build: the player can warn.
+4. **Where it started:** the initial state hash and each object's start. If
+   building the scene ever changes (a new generator, a bug fix), the player
+   can say "the scene builds differently now" instead of silently replaying
+   something else.
+5. **The commands:** one per tick.
+
+### Run-length encoding
+
+A key is held for many ticks, so consecutive commands are usually the same.
+Store each command once with how many ticks it lasted:
+
+```text
+[0, -1, 60], [1, 0, 90], [0, -1, 90], [-1, 1, 360]   = 600 ticks in 4 entries
+```
+
+This is **run-length encoding** (RLE), the simplest compression: it wins
+when values repeat in a row and costs a little when they don't (each entry
+carries a count).
+
+### Floats that read back exactly
+
+A replay must start from the exact same bits. Writing `0.1F` as `0.1` and
+reading it back as a float works, but not every decimal reads back to the
+same float through every path. The safe rule used here:
+
+- Widen the float to a `double` (exact: every float is a double).
+- Write the double with the **shortest decimal that reads back to the same
+  double** (nlohmann does this: it's the "round-trip" guarantee, 17
+  significant digits at most).
+- Read it as a double and narrow to float: the same double, so the same
+  float.
+
+That's why the file says `-0.05999999865889549` and not `-0.06`: it is the
+float nearest to -0.06, written exactly. (Alternatives: hex floats such as
+`0x1.eb851ep-5`, exact but unreadable; or the raw bits as integers.)
+
+### A format that says what it is
+
+```json
+{ "format": "rubblesim-recording", "version": 1, ... }
+```
+
+- **`format`:** a reader given the wrong file (a scenario, say) says so
+  instead of failing on a missing field.
+- **`version`:** when the format changes, old files are recognised and
+  refused (or converted) rather than misread.
+- **Checks on read:** every field is looked up by name with a clear error;
+  `ticks` must equal the commands' total (a truncated or hand-edited file
+  is caught).
+
+## When the recording happens
+
+The app records the command of each tick **as it is stepped**, in the same
+function that steps the world, so nothing can step without being recorded.
+A reset (R) is a new run: the recording starts again from tick 0. The file
+is written when the app closes or the headless run ends.
+
+## How to say it in an interview
+
+- **Robotics/simulation:** "Because the simulation is deterministic, a
+  recording is the scenario, seed, timestep and the command per tick, a few
+  KB, instead of the states. The file carries the initial state hash and the
+  build kind so the player can tell when it can't reproduce the run."
+- **Game engines:** "Input-based replay, like RTS and fighting-game
+  replays: run-length-encoded commands, a versioned format, and the
+  config embedded so content changes don't break old replays."
+- **C++/systems:** "Floats are written as the shortest round-trip decimal
+  of the widened double, so they read back bit-exact. The reader validates
+  every field and checks the tick total, and errors carry the field name."

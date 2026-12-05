@@ -186,3 +186,70 @@ You:
 > where it started.
 
 You:
+
+## P6.3 Recorder
+
+**Q6.3a** *Interview:* Why record the commands rather than every object's
+state each tick? What does that depend on?
+
+> Commands are a few bytes per tick (less with run-length encoding); states
+> are every object every tick. It depends on determinism: the same setup
+> and commands must give the same run.
+
+You:
+
+**Q6.3b** What is in a RubbleSim recording, and why each part?
+
+> Format and version (recognise the file, refuse other versions); program
+> and build kind (debug and optimised round differently); the scenario
+> JSON copied in (works if the file changes); the seed used; engine and
+> timestep; the initial hash and object starts (detect a scene that now
+> builds differently); the commands per tick.
+
+You:
+
+**Q6.3c** What is run-length encoding, and when does it help?
+
+> Storing each value once with how many times it repeats in a row. It
+> helps when values repeat consecutively (held keys); it costs a little
+> when every value differs.
+
+You:
+
+**Q6.3d** *Interview:* How do you write a float to text so it reads back
+to exactly the same bits?
+
+> Widen to double (exact), write the shortest decimal that round-trips the
+> double (at most 17 significant digits), read as double and narrow back.
+> Or use hex floats or the raw bits.
+
+You:
+
+**Q6.3e** Why does the file have a "format" name and a "version"?
+
+> So a reader can tell a recording from another JSON file and refuse a
+> format it doesn't understand, instead of misreading it.
+
+You:
+
+**Q6.3f** Why copy the scenario into the recording instead of storing its
+path?
+
+> The file may change or be deleted; the recording must replay the run that
+> actually happened.
+
+You:
+
+**Q6.3g** Where exactly is the command recorded, and why there?
+
+> In `timedStep`, right before `world.step(command)`: the one place every
+> step goes through, so nothing can step without being recorded.
+
+You:
+
+**Q6.3h** What happens to the recording when you press R?
+
+> Reset is a new run: the recording starts again from tick 0 with the
+> rebuilt world.
+
+You:

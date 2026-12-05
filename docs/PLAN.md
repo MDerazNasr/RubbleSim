@@ -309,7 +309,7 @@ Goal: record once, reproduce exactly, scrub anywhere.
 
 - [x] **P6.1 State hash** — [core] hash the bits of transforms, velocities, sleep flags and contact pairs each tick.
 - [x] **P6.2 Determinism test** — run one seed and command stream twice; report the first differing tick and object.
-- [ ] **P6.3 Recorder** — save seed, initial states, timestep, full config and the command per tick (`--record`).
+- [x] **P6.3 Recorder** — save seed, initial states, timestep, full config and the command per tick (`--record`).
 - [ ] **P6.4 Player** — rebuild the world from the file and feed recorded commands (`--replay`).
 - [ ] **P6.5 Replay verification** — store periodic hashes in the file and warn on mismatch.
 - [ ] **P6.6 Keyframes** — [core] snapshot the full state every 120 ticks in memory.
