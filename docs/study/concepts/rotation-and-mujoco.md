@@ -109,6 +109,13 @@ the spin of at most μ_roll × normal force, where μ_roll is a length (metres).
 In the trial, a ball launched at 2 m/s had slowed to 0.46 m/s after 10 s
 and 8 m with μ_roll = 0.002 m, and stopped within 1 m with 0.02 m.
 
+**Rolling friction slows a ball steadily (P4.10).** The torque μ_roll × N
+against the spin slows a rolling ball at a constant rate
+`a = μ_roll · g / (r · (1 + I/(m r²)))` (solid ball: 1 + 2/5), so its speed
+falls in a straight line and it rolls `v² / (2a)`. MuJoCo matched the rate
+to within 4% (a bit slower, because its contacts are slightly soft) and
+creeps for a fraction of a second at the very end.
+
 **Pipes.** A pipe lying across the push rolls (trial: spun at 32 rad/s and
 travelled 5.3 m). Lying along the push it can't roll that way, so it slides
 and stops as soon as the blade does (1.8 m).

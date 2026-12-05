@@ -655,3 +655,46 @@ not a cylinder, without looking at it?
 > colour.
 
 You:
+
+## P4.10 Shape behaviour tests
+
+**Q4.10a** A solid ball rolls at v with rolling friction μ_roll. How fast
+does it slow down, and how far does it roll?
+
+> a = μ_roll · g / (r · (1 + 2/5)); distance v² / (2a). With v = 2 m/s,
+> r = 0.11 m, μ_roll = 0.005 m: 0.32 m/s², 6.3 m.
+
+You:
+
+**Q4.10b** A solid cylinder is launched sliding at 2 m/s across its length.
+What speed does it end up rolling at, and why?
+
+> 2/3 × 2 = 1.33 m/s: friction converts sliding into spin until v = ω r;
+> angular momentum about the contact point gives v / (1 + I/(m r²)) with
+> I = ½ m r².
+
+You:
+
+**Q4.10c** Launched along its length instead, where does it stop?
+
+> It can't roll that way, so it slides: v² / (2 μ g) = 4 / (2 × 0.5 × 9.81)
+> = 0.41 m.
+
+You:
+
+**Q4.10d** *Interview:* Your test of a formula fails by 13%. How do you
+decide whether the engine or the test is wrong?
+
+> Look at the whole curve, not one number. Here the slowing rate matched
+> within 4% while rolling; the difference came from a soft tail at the very
+> end. So measure the rate in the clean middle part, allow for the known
+> softness, and write down why.
+
+You:
+
+**Q4.10e** Why compare two runs at every tick rather than only at the end?
+
+> A difference could appear and then be hidden (objects coming to rest in
+> the same place), and the first differing tick points at the cause.
+
+You:

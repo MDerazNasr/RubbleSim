@@ -1004,3 +1004,20 @@ either were drawn as a cylinder or a stretched ball.
 passing, no warnings. All 5 planted bugs caught.
 
 **Try it:** `./build/rubblesim --scenario configs/shapes_test.json`
+
+## P4.10 Shape behaviour tests
+
+Automatic checks that each shape behaves like the real thing, with answers
+worked out in advance from physics formulas:
+
+![Left: a rolling ball slows down in a straight line, close to the formula. Right: a pipe pushed across its length rolls on for metres; pushed along it slides and stops after 0.4 m](demos/P4.10-shape-behaviour.png)
+
+- a rolling ball slows at the rate the formula says (within 4%) and stops;
+- a ball balanced on a crate stays there until the crate is pushed, then
+  rolls off;
+- a pipe rolls when pushed across and slides to a stop when pushed along;
+- five crates stack and stay stacked; a dropped crate lands level on top;
+- the same run twice is identical to the last bit at every tick.
+
+**Tests:** 6 new (310 in all), all passing. Five planted physics bugs (no
+rolling friction, wrong shapes, and so on) were all caught.
