@@ -24,6 +24,7 @@ add_executable(rubblesim_tests
     physics/test_rotation_state.cpp
     rendering/test_debug_lines.cpp
     rendering/test_debug_overlays.cpp
+    rendering/test_occupancy_view.cpp
     rendering/test_pixel_look.cpp
     rendering/test_robot_animator.cpp
     rendering/test_robot_model.cpp
@@ -233,3 +234,12 @@ add_test(NAME rubblesim_pixel_screenshot
         "${CMAKE_CURRENT_SOURCE_DIR}/data/room.json"
         "${CMAKE_CURRENT_BINARY_DIR}/pixel.ppm")
 set_tests_properties(rubblesim_pixel_screenshot PROPERTIES LABELS gpu)
+
+# The floor map on the floor (overlay 9) and in the panel (P7.10).
+add_test(NAME rubblesim_occupancy_view
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_occupancy_view.py"
+        "$<TARGET_FILE:rubblesim>"
+        "${CMAKE_SOURCE_DIR}/configs/random_room.json"
+        "${CMAKE_CURRENT_BINARY_DIR}/occupancy_view.ppm")
+set_tests_properties(rubblesim_occupancy_view PROPERTIES LABELS gpu)

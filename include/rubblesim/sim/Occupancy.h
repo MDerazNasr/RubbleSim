@@ -66,6 +66,9 @@ public:
   glm::vec2 origin() const { return low; } // the corner at min x, min z
 
   CellState at(int column, int row) const;
+  // The cell at the baseline (the first update): the "before" map (P7.10).
+  // Free everywhere before any update.
+  CellState startAt(int column, int row) const;
   // The cell holding a point, or nothing outside the grid.
   std::optional<glm::ivec2> cellAt(glm::vec2 point) const;
   // A cell's centre on the floor (x, z).
@@ -88,6 +91,7 @@ private:
   // Cells that movable objects covered at the baseline, one per cell; empty
   // until the first update.
   std::vector<bool> blockedAtStart;
+  std::vector<CellState> startCells; // the baseline's map
 };
 
 } // namespace rubblesim

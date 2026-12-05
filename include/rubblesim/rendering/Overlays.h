@@ -19,8 +19,9 @@ enum class Overlay {
   GridCells,    // 6: occupied broadphase cells (P5.5)
   Labels,       // 7: object ids (P5.7)
   Axes,         // 8: the world's x, y, z axes (P5.1)
+  Occupancy,    // 9: the floor map's occupied, robot and cleared cells (P7.10)
 };
-inline constexpr std::size_t kOverlayCount = 8;
+inline constexpr std::size_t kOverlayCount = 9;
 
 struct OverlayInfo {
   Overlay overlay;

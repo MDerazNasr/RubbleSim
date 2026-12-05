@@ -21,6 +21,8 @@ public:
 
   // Makes it the texture that texture unit 0 samples.
   void bind() const;
+  // Its OpenGL name, for drawing it in the panel (P7.10).
+  unsigned int id() const { return name; }
 
 private:
   unsigned int name = 0;

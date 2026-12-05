@@ -1,5 +1,7 @@
 #include "rubblesim/app/DemoScene.h"
 
+#include "rubblesim/rendering/OccupancyView.h"
+
 #include "rubblesim/rendering/RobotModel.h"
 
 #include "rubblesim/rendering/DebugOverlays.h"
@@ -101,11 +103,15 @@ ScriptedInput demoDrive() {
 }
 
 void debugLinesFor(const FrameSnapshot &frame, const TrajectoryTrails &trails,
-                   const OverlaySettings &overlays, DebugLines &lines) {
+                   const OverlaySettings &overlays, DebugLines &lines,
+                   const OccupancyGrid *floorMap) {
   lines.clear();
   const auto on = [&overlays](Overlay overlay) {
     return overlays.isOn(overlay);
   };
+  if (on(Overlay::Occupancy) && floorMap != nullptr) {
+    addOccupancy(lines, *floorMap); // first: on the floor, under the rest
+  }
   if (on(Overlay::GridCells)) {
     addGridCells(lines, frame.gridCells, frame.gridCellSize);
   }

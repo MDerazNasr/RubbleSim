@@ -16,12 +16,14 @@
 #include "rubblesim/rendering/OrbitCamera.h"
 #include "rubblesim/rendering/Renderer.h"
 #include "rubblesim/rendering/RobotAnimator.h"
+#include "rubblesim/rendering/Texture.h"
 #include "rubblesim/replay/Keyframes.h"
 #include "rubblesim/replay/Player.h"
 #include "rubblesim/replay/Recording.h"
 #include "rubblesim/replay/Timeline.h"
 #include "rubblesim/sim/FixedStepClock.h"
 #include "rubblesim/sim/InputSource.h"
+#include "rubblesim/sim/Occupancy.h"
 #include "rubblesim/sim/PauseControl.h"
 
 // c reates a named area for our code. this avoids name comflicys with outher
@@ -131,7 +133,12 @@ private:
   std::optional<Renderer> renderer;
   // Refilled every frame; kept so its memory is reused.
   DebugLines debugLines;
-  TrajectoryTrails trails;  // recent positions, for the trails overlay
+  TrajectoryTrails trails; // recent positions, for the trails overlay
+  // The floor map (P7.10): built with the scene, updated before drawing.
+  std::optional<OccupancyGrid> floorMap;
+  std::optional<Texture> mapNow;   // its picture, for the panel
+  std::optional<Texture> mapStart; // and as it was at the start
+  void updateFloorMap(const FrameSnapshot &frame);
   OverlaySettings overlays; // which debug overlays are on
   FrameProfile profile;     // where recent frames' time went (P5.10)
   RobotAnimator robot;      // how the robot model stands (P7.8)

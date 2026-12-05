@@ -6,6 +6,7 @@
 #include "rubblesim/rendering/RobotModel.h"
 #include "rubblesim/rendering/TrajectoryTrails.h"
 #include "rubblesim/sim/InputSource.h"
+#include "rubblesim/sim/Occupancy.h"
 #include "rubblesim/sim/SceneBuilder.h"
 #include "rubblesim/sim/World.h"
 
@@ -41,6 +42,7 @@ std::vector<DrawItem> drawList(const FrameSnapshot &frame, const Scene &scene,
 // graph, contacts with their normals, velocity arrows on moving objects, and
 // the world's axes. (Object ids are text, drawn by the panel.)
 void debugLinesFor(const FrameSnapshot &frame, const TrajectoryTrails &trails,
-                   const OverlaySettings &overlays, DebugLines &lines);
+                   const OverlaySettings &overlays, DebugLines &lines,
+                   const OccupancyGrid *floorMap = nullptr);
 
 } // namespace rubblesim

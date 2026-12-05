@@ -5,6 +5,7 @@
 #include "rubblesim/rendering/ScreenLabels.h"
 #include "rubblesim/replay/Timeline.h"
 #include "rubblesim/sim/Contact.h"
+#include "rubblesim/sim/Occupancy.h"
 #include "rubblesim/sim/Scenario.h"
 
 #include <cstdint>
@@ -26,6 +27,16 @@ struct ReplayStatus {
   std::optional<std::uint64_t> differsFrom; // the first mismatching tick
 };
 
+// The floor map's section (P7.10): its two pictures (OpenGL texture names),
+// before and now, and how many cells are in each state now.
+struct OccupancyPanel {
+  unsigned int startTexture = 0;
+  unsigned int nowTexture = 0;
+  int width = 0; // cells
+  int depth = 0;
+  OccupancyCounts counts;
+};
+
 // What the control panel shows this frame.
 struct PanelInfo {
   std::string scenarioName;
@@ -45,7 +56,8 @@ struct PanelInfo {
   // Where the time goes (P5.10): the recent frames' timings, and the
   // broadphase's candidate pairs (only engines with our grid have them).
   const FrameProfile *profile = nullptr;
-  std::optional<ReplayStatus> replay; // only while replaying
+  std::optional<ReplayStatus> replay;      // only while replaying
+  std::optional<OccupancyPanel> occupancy; // scenarios only
   std::size_t candidatePairs = 0;
   bool hasBroadphase = false;
 };

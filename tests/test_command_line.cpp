@@ -170,7 +170,7 @@ TEST_CASE("Overlays are switched on and off by name, in order") {
 
   CHECK(parse({"--show", "sparkles"}).error ==
         "--show needs an overlay: bounds, contacts, graph, velocity, trails, "
-        "grid, labels, axes");
+        "grid, labels, axes, occupancy");
   CHECK(parse({"--hide"}).error.starts_with("--hide needs an overlay"));
 }
 

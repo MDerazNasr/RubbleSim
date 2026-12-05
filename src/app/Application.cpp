@@ -5,6 +5,7 @@
 #include "rubblesim/app/KeyboardInput.h"
 #include "rubblesim/profiling/ScopedTimer.h"
 #include "rubblesim/rendering/Camera.h"
+#include "rubblesim/rendering/OccupancyView.h"
 #include "rubblesim/rendering/RobotAnimator.h"
 #include "rubblesim/rendering/ScreenLabels.h"
 #include "rubblesim/rendering/Screenshot.h"
@@ -175,6 +176,15 @@ void Application::resetScene() {
   trails.clear();
   robot.reset();
   profile.clear(); // a new scene may run on another engine: start again
+  // The floor map (P7.10), 10 cm cells over a scenario's arena; this first
+  // update is its "before".
+  floorMap.reset();
+  if (scenario) {
+    const glm::vec2 half{scenario->arena.width / 2.0F,
+                         scenario->arena.depth / 2.0F};
+    floorMap.emplace(-half, half, 0.1F, scene.world.physics().floorHeight);
+    updateFloorMap(scene.world.frame());
+  }
   if (recording) {
     recordTo(recordPath); // a reset is a new run: record it from tick 0
   }
@@ -379,6 +389,7 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
     seekReplay(target);
     trails.record(scene.world.frame()); // backwards: the trails start again
   }
+  updateFloorMap(scene.world.frame());
   std::function<void()> overlay;
   if (panelInScreenshots) {
     startPanel();
@@ -391,7 +402,8 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
       drawPanel();
     };
   }
-  debugLinesFor(scene.world.frame(), trails, overlays, debugLines);
+  debugLinesFor(scene.world.frame(), trails, overlays, debugLines,
+                floorMap ? &*floorMap : nullptr);
   renderer->setPixelHeight(pixelHeight);
   const bool saved =
       saveFrame(*renderer, drawList(scene.world.frame(), scene, robot.pose()),
@@ -511,7 +523,7 @@ void Application::tick() {
   if (replay) {
     scrubWithKeys();
   }
-  // Number keys 1 to 8 switch the debug overlays.
+  // Number keys 1 to 9 switch the debug overlays.
   for (const OverlayInfo &info : overlayList()) {
     if (input.wasPressed(GLFW_KEY_0 + (info.key - '0'))) {
       overlays.toggle(info.overlay);
@@ -543,6 +555,7 @@ void Application::tick() {
   // From here on the world is only read: take this frame's view of it.
   FrameSnapshot frame = scene.world.frame();
   showStatus(frame);
+  updateFloorMap(frame);
   updatePanel(frame, false);
   // The panel's buttons (Reset, the replay timeline) can rebuild or move the
   // world, leaving `frame` pointing at objects that no longer exist: take
@@ -554,7 +567,8 @@ void Application::tick() {
     // this is the cost of building and sending the draw calls.
     const ScopedTimer timer(sections.renderSeconds);
     trails.record(frame);
-    debugLinesFor(frame, trails, overlays, debugLines);
+    debugLinesFor(frame, trails, overlays, debugLines,
+                  floorMap ? &*floorMap : nullptr);
     // The look can change at any time (P, a reset, a new scenario).
     renderer->setPixelHeight(pixelHeight);
     renderer->draw(drawList(frame, scene, robot.pose()), debugLines,
@@ -574,6 +588,12 @@ void Application::animateRobot(const FrameSnapshot &frame, float seconds) {
   const Object &blade = frame.objects[*frame.pusherId];
   robot.update(blade.velocity, blade.transform.rotation, isPushing(frame),
                seconds);
+}
+
+void Application::updateFloorMap(const FrameSnapshot &frame) {
+  if (floorMap) {
+    floorMap->update(frame.objects, frame.pusherId);
+  }
 }
 
 void Application::timedStep(const InputCommand &command,
@@ -698,6 +718,15 @@ void Application::updatePanel(const FrameSnapshot &frame, bool fixedSize) {
   info.profile = &profile;
   info.candidatePairs = frame.candidatePairs;
   info.hasBroadphase = frame.gridCellSize > 0.0F;
+  if (floorMap) {
+    // Two small pictures, uploaded again each frame (80 x 80 pixels: far
+    // cheaper than anything else drawn).
+    mapNow.emplace(occupancyImage(*floorMap, OccupancyMoment::Now));
+    mapStart.emplace(occupancyImage(*floorMap, OccupancyMoment::Start));
+    info.occupancy =
+        OccupancyPanel{mapStart->id(), mapNow->id(), floorMap->width(),
+                       floorMap->depth(), floorMap->counts()};
+  }
   const ContactGroups groups = findContactGroups(frame.objects, frame.contacts);
   info.groupCount = groups.groupCount;
   info.largestGroup = groups.largestGroup;

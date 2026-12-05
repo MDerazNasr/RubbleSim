@@ -66,6 +66,36 @@ void drawTiming(const PanelInfo &info) {
   }
 }
 
+// The floor map (P7.10): before and now side by side, north at the top, then
+// how much of the floor is in each state.
+void drawOccupancy(const OccupancyPanel &map) {
+  const float side = 160.0F;
+  const ImVec2 size{side, side * static_cast<float>(map.depth) /
+                              static_cast<float>(std::max(map.width, 1))};
+  const auto picture = [&size](const char *title, unsigned int texture) {
+    ImGui::BeginGroup();
+    ImGui::TextUnformatted(title);
+    ImGui::Image(static_cast<ImTextureID>(texture), size);
+    ImGui::EndGroup();
+  };
+  picture("Start", map.startTexture);
+  ImGui::SameLine();
+  picture("Now", map.nowTexture);
+  const double total =
+      static_cast<double>(std::max<std::size_t>(map.counts.total(), 1));
+  const auto share = [total](std::size_t cells) {
+    return 100.0 * static_cast<double>(cells) / total;
+  };
+  ImGui::TextColored({0.35F, 0.86F, 0.43F, 1.0F}, "Cleared %.1f%%",
+                     share(map.counts.cleared));
+  ImGui::SameLine();
+  ImGui::TextColored({0.84F, 0.50F, 0.20F, 1.0F}, "  Occupied %.1f%%",
+                     share(map.counts.occupied));
+  ImGui::SameLine();
+  ImGui::TextColored({0.27F, 0.59F, 0.94F, 1.0F}, "  Robot %.1f%%",
+                     share(map.counts.robot));
+}
+
 } // namespace
 
 PanelActions drawControlPanel(const PanelInfo &info) {
@@ -188,6 +218,14 @@ PanelActions drawControlPanel(const PanelInfo &info) {
     }
   }
 
+  // The floor map (P7.10), under the contacts so they keep their place.
+  if (info.occupancy) {
+    ImGui::Separator();
+    if (ImGui::CollapsingHeader("Floor map", ImGuiTreeNodeFlags_DefaultOpen)) {
+      drawOccupancy(*info.occupancy);
+    }
+  }
+
   if (info.profile != nullptr) {
     ImGui::Separator();
     // Closed at first during a replay, so the panel fits with the timeline.
@@ -230,7 +268,7 @@ PanelActions drawControlPanel(const PanelInfo &info) {
 
   ImGui::Separator();
   ImGui::TextDisabled("W A S D drive   Space pause");
-  ImGui::TextDisabled("N step   R reset   1-8 overlays");
+  ImGui::TextDisabled("N step   R reset   1-9 overlays");
   ImGui::TextDisabled("P pixel look");
   if (info.replay) {
     ImGui::TextDisabled("Left/Right tick, +Shift second,");

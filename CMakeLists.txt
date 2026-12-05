@@ -225,6 +225,7 @@ add_library(rubblesim_core STATIC
     src/rendering/Overlays.cpp
     src/rendering/DebugLines.cpp
     src/rendering/DebugOverlays.cpp
+    src/rendering/OccupancyView.cpp
     src/rendering/ScreenLabels.cpp
     src/rendering/TrajectoryTrails.cpp
     src/rendering/DrawParts.cpp

@@ -22,7 +22,7 @@ TEST_CASE("Every overlay has its own name, title and number key") {
     names.emplace(list[i].name);
     titles.emplace(list[i].title);
     keys.insert(list[i].key);
-    CHECK(list[i].key == static_cast<char>('1' + i)); // keys 1 to 8
+    CHECK(list[i].key == static_cast<char>('1' + i)); // keys 1 to 9
     CHECK(rubblesim::overlayNamed(list[i].name) == list[i].overlay);
   }
   CHECK(names.size() == list.size());
@@ -32,11 +32,12 @@ TEST_CASE("Every overlay has its own name, title and number key") {
   CHECK_FALSE(rubblesim::overlayNamed(""));
 }
 
-TEST_CASE("Everything starts on except the grid cells") {
+TEST_CASE("Everything starts on except the grid cells and the floor map") {
   const OverlaySettings settings;
   for (const auto &info : rubblesim::overlayList()) {
     CAPTURE(std::string(info.name));
-    CHECK(settings.isOn(info.overlay) == (info.overlay != Overlay::GridCells));
+    CHECK(settings.isOn(info.overlay) == (info.overlay != Overlay::GridCells &&
+                                          info.overlay != Overlay::Occupancy));
   }
 }
 

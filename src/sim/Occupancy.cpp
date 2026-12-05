@@ -100,6 +100,7 @@ void OccupancyGrid::update(std::span<const Object> objects,
 
   if (blockedAtStart.empty()) {
     blockedAtStart = blockedNow; // the first update is the start
+    startCells = next;           // and its map, for "before" (P7.10)
   }
   for (std::size_t i = 0; i < next.size(); ++i) {
     if (next[i] == CellState::Free && blockedAtStart[i]) {
@@ -109,7 +110,14 @@ void OccupancyGrid::update(std::span<const Object> objects,
   cells = std::move(next);
 }
 
-void OccupancyGrid::resetBaseline() { blockedAtStart.clear(); }
+void OccupancyGrid::resetBaseline() {
+  blockedAtStart.clear();
+  startCells.clear();
+}
+
+CellState OccupancyGrid::startAt(int column, int row) const {
+  return startCells.empty() ? CellState::Free : startCells[index(column, row)];
+}
 
 namespace {
 
