@@ -1,6 +1,6 @@
 {
  "format": "rubblesim-recording",
- "version": 1,
+ "version": 2,
  "program": "RubbleSim 0.1.0",
  "build": "debug",
  "scenario": {"arena":{"depth":10,"wall_height":1.0,"wall_thickness":0.2,"width":10},"cameras":[{"distance":10,"name":"overview","pitch_degrees":40,"target":[0,0.3,0.5],"yaw_degrees":25},{"distance":4,"name":"doorway","pitch_degrees":28,"target":[0,0.3,0.6],"yaw_degrees":20}],"cell_size":1.0,"damping":{"angular":0.05,"linear":0.05},"generate":[{"area":{"max":[2.0,-0.4],"min":[-2.0,-2.5]},"count":2,"kind":"crate"},{"area":{"max":[2.2,2.6],"min":[-2.2,0.3]},"count":2,"kind":"plank"},{"area":{"max":[2.2,2.6],"min":[-2.2,0.2]},"count":12,"kind":"rubble"}],"gravity":[0,-9.81,0],"name":"Blocked doorway","objects":[{"position":[-2.9,0.5,0],"shape":"box","size":[4.2,1.0,0.2],"static":true},{"position":[2.9,0.5,0],"shape":"box","size":[4.2,1.0,0.2],"static":true},{"mass":25,"position":[0.1,0.3,0.05],"rotation_degrees":[0,12,0],"shape":"box","size":[0.6,0.6,0.6]},{"color":[0.78,0.4,0.18],"mass":10,"position":[-0.45,0.2,0.75],"rotation_degrees":[0,-20,0],"shape":"box","size":[0.4,0.4,0.4]},{"color":[0.35,0.55,0.75],"mass":8,"position":[0.4,0.06,0.9],"rotation_degrees":[0,35,0],"shape":"box","size":[1.4,0.12,0.3]},{"mass":12,"position":[-0.1,0.12,1.45],"rotation_degrees":[90,70,0],"shape":"cylinder","size":[0.24,1.2,0.24]},{"color":[0.75,0.25,0.22],"mass":30,"position":[1.4,0.35,1.1],"shape":"cylinder","size":[0.5,0.7,0.5]},{"color":[0.6,0.58,0.52],"mass":5,"position":[-0.9,0.15,0.4],"rotation_degrees":[0,40,0],"shape":"box","size":[0.3,0.3,0.3]}],"outputs":{"directory":"out/blocked_doorway"},"physics":"box","pusher":{"height":0.5,"max_speed":2.0,"position":[0,3.5],"thickness":0.15,"width":1.4},"seed":42,"steps_per_second":120},
@@ -48,5 +48,18 @@
    [1.0,0.0,90],
    [0.0,-1.0,90],
    [-1.0,1.0,360]
+ ],
+ "check_every": 60,
+ "checks": [
+   [60,"4156859afccdb16c"],
+   [120,"17df028fa11cc2d9"],
+   [180,"12bd3e8dbb84ef31"],
+   [240,"3a533f1caf1ba8eb"],
+   [300,"3f3f5e6ba5026deb"],
+   [360,"9aea65f239123a0c"],
+   [420,"cbb1bcb8172aa666"],
+   [480,"4d6d038ec65361d2"],
+   [540,"fcf236ecb0b54a67"],
+   [600,"95fa7566d87e2c18"]
  ]
 }

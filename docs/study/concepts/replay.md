@@ -117,6 +117,27 @@ replay. (This is why `InputSource` was an interface from Phase 2.)
 the new recording is byte-identical to the original. That checks every
 command, every idle tick, the seed and the scenario in one comparison.
 
+## Checking a replay as it plays (P6.5)
+
+Determinism can break without anyone noticing: a different build, a changed
+scene, a bug fixed in the solver. A replay would then quietly show a
+different run. So the recorder also stores **checkpoints**: the state hash
+after every 60th tick (half a second) and after the last tick. The player
+hashes its own state on those ticks and compares.
+
+- **Why not every tick?** Hashing every tick costs time, and the first
+  mismatching checkpoint is at most 60 ticks after the first difference;
+  P6.2's side-by-side check can then narrow it to the exact tick if needed.
+  It's a trade-off: denser checkpoints, earlier detection, bigger files.
+- **Report once:** after the first mismatch every later state differs too,
+  so only the first is reported (with both hashes).
+- **Versioning in practice:** adding checkpoints changed the file format, so
+  the version went from 1 to 2. The reader still accepts version 1 files
+  (nothing to check) and refuses anything newer than it knows.
+
+Lockstep multiplayer games do exactly this: every few ticks each player
+sends a hash, and a mismatch is reported as a desync with its tick.
+
 ## How to say it in an interview
 
 - **Robotics/simulation:** "Because the simulation is deterministic, a

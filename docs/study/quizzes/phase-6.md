@@ -304,3 +304,52 @@ window?
 > "replay N / N".
 
 You:
+
+## P6.5 Replay verification
+
+**Q6.5a** What is a checkpoint, and when is one stored?
+
+> The state hash after a tick. The recorder keeps one after every 60th
+> tick and after the last tick of the run.
+
+You:
+
+**Q6.5b** *Interview:* Why not store a hash every tick?
+
+> Cost (a hash per tick, bigger files) for little gain: a mismatch is found
+> at most 60 ticks late, and the side-by-side determinism check can find
+> the exact tick. Denser checkpoints mean earlier detection; it's a
+> trade-off.
+
+You:
+
+**Q6.5c** Why does the verifier report only the first mismatch?
+
+> Once the states differ, every later state differs too; repeating the
+> warning adds nothing. The first one says where to look.
+
+You:
+
+**Q6.5d** Adding checkpoints changed the file. What did that mean for the
+format version, and for old files?
+
+> The version went from 1 to 2. The reader accepts 1 and 2 (a version 1
+> file plays with nothing to check) and refuses anything newer.
+
+You:
+
+**Q6.5e** Why does the hash have to be taken after the step, on the same
+tick number, in both recorder and player?
+
+> Both must hash the same moment; a hash taken before the step labelled
+> with the next tick would compare different states and report false
+> mismatches (a planted bug showed exactly that).
+
+You:
+
+**Q6.5f** *Interview:* Where else is this idea used?
+
+> Lockstep multiplayer games send state hashes every few ticks to detect
+> desyncs; replay systems verify playback; CI compares golden hashes.
+
+You:

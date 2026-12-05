@@ -1355,3 +1355,36 @@ overlays (1 to 8); it stops on the last recorded step.
 (including MuJoCo), all passing. Five planted bugs, all caught. This also
 closes the gap from P6.3: moments when the robot stands still are now
 tested.
+
+## P6.5 Replay verification
+
+Every replay now **checks itself as it plays**. Recordings store the
+world's fingerprint every half second (and at the end), and playback
+compares its own fingerprint at the same moments. The panel shows
+"matches" while it does and "DIFFERS from tick N" the moment it doesn't;
+a replay without a window prints the verdict and fails if they differ.
+
+To show it, I played the same run twice: the real recording, and a copy
+where the checkpoint at tick 300 was changed, as if the run had gone
+differently there.
+
+![The panel during a faithful replay: matches](demos/P6.5-matches.png)
+
+![The changed copy after tick 300: DIFFERS from tick 300](demos/P6.5-differs.png)
+
+Animation: [P6.5-verify.gif](demos/P6.5-verify.gif).
+
+```text
+$ ./build/rubblesim --replay docs/study/demos/P6.4-doorway-run.json --headless
+verified   10 of 10 checkpoints match
+$ ./build/rubblesim --replay docs/study/demos/P6.5-tampered-run.json --headless
+warning: the replay no longer matches the recording at tick 300 (recorded 0123456789abcdef, now aed60c228b2bef34)
+verified   NO: differs from the recording at tick 300
+```
+
+**Try it live:** `./build/rubblesim --replay docs/study/demos/P6.5-tampered-run.json`
+and watch the panel's first line when the run passes 2.5 seconds.
+
+**Tests:** 4 new (400 in all) and the recording and playback checks
+extended, all passing. Six planted bugs, all caught (one only after I
+fixed a test whose run length happened to hide it).

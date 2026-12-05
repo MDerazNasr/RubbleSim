@@ -838,3 +838,17 @@ records the reasoning in a form you can say out loud.
   (the world would no longer be the recorded run).
 - **Why:** reuses the whole app unchanged, and any tick can be looked up
   directly, which scrubbing (P6.7) needs.
+
+## D64. Replay verification: checkpoints every 60 ticks, format version 2 (P6.5)
+
+- **Chose:** the recorder stores the state hash after every 60th tick and
+  after the last; the player compares on those ticks, warns once at the
+  first mismatch (tick and both hashes), shows "matches" / "DIFFERS from
+  tick N" in the panel, and a headless replay exits with 1 on a mismatch.
+  The format went to version 2; version 1 files still load.
+- **Alternatives:** a hash every tick (exact tick, but cost and file size);
+  only a final hash (says something broke, not when); full keyframes in
+  the file (much bigger; P6.6 keeps keyframes in memory instead); refusing
+  to play once it mismatches (the run is still worth seeing).
+- **Why:** a mismatch is caught within half a second of play for a few
+  hundred bytes per minute of recording, and CI can fail on it.
