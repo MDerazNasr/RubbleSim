@@ -106,4 +106,16 @@ green = sum(near(p, (76, 255, 102), 2) for p in region)
 dark = sum(near(p, (12, 15, 19), 4) for p in region)
 assert green >= 5, f"no id label above the top crate ({green} green pixels)"
 assert dark >= 20, f"no dark box behind the id label ({dark} dark pixels)"
+
+# With the labels overlay hidden (P5.9), no label.
+subprocess.run([app, "--scenario", scenario, "--panel", "--hide", "labels",
+                "--screenshot", image, "--ticks", "30"], check=True)
+with open(image, "rb") as file:
+    for _ in range(3):
+        file.readline()
+    data = file.read()
+region = [pixel(px, py) for py in range(label_y - 16, label_y - 8)
+          for px in range(label_x - 8, label_x + 9)]
+assert not any(near(p, (76, 255, 102), 2) for p in region), \
+    "--hide labels left the id label"
 print("Contacts look right")

@@ -44,6 +44,9 @@ std::string usageText() {
          "  --screenshot FILE    draw one frame offscreen to FILE (.ppm)\n"
          "  --view YAW PITCH D   screenshot camera: degrees, degrees, metres\n"
          "  --panel              draw the control panel in the screenshot\n"
+         "  --show NAME          turn a debug overlay on (bounds, contacts,\n"
+         "                       graph, velocity, trails, grid, labels, axes)\n"
+         "  --hide NAME          turn one off\n"
          "  -h, --help           show this help\n"
          "\n"
          "With no options, opens a window on the demo scene.\n";
@@ -97,6 +100,18 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
         return failWith("--ticks needs a whole number of 0 or more");
       }
       options.ticks = *ticks;
+      ++i;
+    } else if (arg == "--show" || arg == "--hide") {
+      const auto name = value(1);
+      const auto overlay = name ? overlayNamed(*name) : std::nullopt;
+      if (!overlay) {
+        std::string names;
+        for (const OverlayInfo &info : overlayList()) {
+          names += (names.empty() ? "" : ", ") + std::string(info.name);
+        }
+        return failWith(std::string(arg) + " needs an overlay: " + names);
+      }
+      options.overlayChanges.emplace_back(*overlay, arg == "--show");
       ++i;
     } else if (arg == "--view") {
       glm::vec3 view{};

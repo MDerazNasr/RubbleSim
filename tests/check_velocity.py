@@ -57,4 +57,14 @@ assert not colour_near((x, centre - length - 0.15, z), CYAN), \
     "the arrow is too long for the crate's speed"
 assert not colour_near((x, centre + 0.3, z), CYAN), \
     "the arrow points up: it should follow the velocity, down"
+
+# With the velocity overlay hidden (P5.9), no arrow.
+subprocess.run([app, "--scenario", scenario, "--hide", "velocity", "--screenshot", image,
+                "--ticks", "30"], check=True)
+with open(image, "rb") as file:
+    for _ in range(3):
+        file.readline()
+    data = file.read()
+assert not colour_near((x, centre - 0.15, z), CYAN), "--hide velocity left the arrow"
+assert not colour_near((x, centre - length + 0.15, z), CYAN), "--hide velocity left the arrow"
 print("Velocity arrows look right")

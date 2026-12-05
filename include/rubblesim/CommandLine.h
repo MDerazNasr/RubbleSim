@@ -1,5 +1,7 @@
 #pragma once
 
+#include "rubblesim/rendering/Overlays.h"
+
 #include <glm/vec3.hpp>
 
 #include <cstdint>
@@ -8,6 +10,8 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 namespace rubblesim {
 
@@ -20,7 +24,9 @@ struct Options {
   std::optional<std::filesystem::path> screenshot; // --screenshot FILE
   std::optional<glm::vec3> view; // --view YAW PITCH DISTANCE (degrees, metres)
   bool panel = false;            // --panel
-  bool help = false;             // --help or -h
+  // --show NAME / --hide NAME, in order: each overlay switched on or off.
+  std::vector<std::pair<Overlay, bool>> overlayChanges;
+  bool help = false; // --help or -h
 };
 
 // Either options, or the reason the command line is wrong.

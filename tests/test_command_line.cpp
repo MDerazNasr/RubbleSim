@@ -84,3 +84,20 @@ TEST_CASE("Combinations that make no sense are errors") {
   CHECK(parse({"--panel"}).error ==
         "--view and --panel only apply to --screenshot");
 }
+
+TEST_CASE("Overlays are switched on and off by name, in order") {
+  using rubblesim::Overlay;
+  const ParsedCommandLine parsed =
+      parse({"--show", "grid", "--hide", "labels", "--hide", "grid"});
+  REQUIRE(parsed.error.empty());
+  const std::vector<std::pair<Overlay, bool>> expected{
+      {Overlay::GridCells, true},
+      {Overlay::Labels, false},
+      {Overlay::GridCells, false}};
+  CHECK(parsed.options.overlayChanges == expected);
+
+  CHECK(parse({"--show", "sparkles"}).error ==
+        "--show needs an overlay: bounds, contacts, graph, velocity, trails, "
+        "grid, labels, axes");
+  CHECK(parse({"--hide"}).error.starts_with("--hide needs an overlay"));
+}

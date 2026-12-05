@@ -1,10 +1,12 @@
 #pragma once
 
+#include "rubblesim/rendering/Overlays.h"
 #include "rubblesim/rendering/ScreenLabels.h"
 #include "rubblesim/sim/Contact.h"
 #include "rubblesim/sim/Scenario.h"
 
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -25,6 +27,7 @@ struct PanelInfo {
   std::span<const Contact> contacts;
   std::size_t groupCount = 0;
   std::size_t largestGroup = 0;
+  OverlaySettings overlays; // which debug overlays are on (P5.9)
 };
 
 // What the user clicked this frame. The panel only reports; the application
@@ -33,7 +36,8 @@ struct PanelActions {
   bool togglePause = false;
   bool step = false;
   bool reset = false;
-  int cameraPreset = -1; // index into PanelInfo::cameras, or -1
+  int cameraPreset = -1;                // index into PanelInfo::cameras, or -1
+  std::optional<Overlay> toggleOverlay; // a checkbox was clicked
 };
 
 // Draws the panel with Dear ImGui. Call between ImGui::NewFrame() and

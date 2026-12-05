@@ -51,6 +51,9 @@ public:
   // Draws the control panel into screenshots too (for demo pictures).
   void showPanelInScreenshots() { panelInScreenshots = true; }
 
+  // Turns a debug overlay on or off (from --show / --hide).
+  void setOverlay(Overlay overlay, bool on) { overlays.set(overlay, on); }
+
   // Draws one frame without showing a window, saves it as a PPM image and
   // returns the exit code (0 on success). For checking rendering automatically.
   // ticks: how many simulation steps to run before drawing.
@@ -95,7 +98,8 @@ private:
   std::optional<Renderer> renderer;
   // Refilled every frame; kept so its memory is reused.
   DebugLines debugLines;
-  TrajectoryTrails trails; // recent positions, for the trails overlay
+  TrajectoryTrails trails;  // recent positions, for the trails overlay
+  OverlaySettings overlays; // which debug overlays are on
   // The simulation and how to colour it.
   Scene scene;
   // Decides how many simulation steps each frame runs.

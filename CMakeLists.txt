@@ -201,6 +201,7 @@ add_library(rubblesim_core STATIC
     src/Version.cpp
     src/rendering/Camera.cpp
     src/rendering/OrbitCamera.cpp
+    src/rendering/Overlays.cpp
     src/rendering/DebugLines.cpp
     src/rendering/DebugOverlays.cpp
     src/rendering/ScreenLabels.cpp

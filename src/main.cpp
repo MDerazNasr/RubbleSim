@@ -28,6 +28,9 @@ int main(int argc, char **argv) {
     return 1;
   }
 
+  for (const auto &[overlay, on] : options.overlayChanges) {
+    app.setOverlay(overlay, on);
+  }
   if (options.headless) {
     return app.runHeadless(*options.ticks);
   }

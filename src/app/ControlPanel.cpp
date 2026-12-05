@@ -3,6 +3,7 @@
 #include <imgui.h>
 
 #include <algorithm>
+#include <string>
 
 namespace rubblesim {
 
@@ -98,9 +99,23 @@ PanelActions drawControlPanel(const PanelInfo &info) {
     }
   }
 
+  // The overlays (P5.9): a checkbox each, with its number key. Closed at the
+  // start, so the panel stays short.
+  ImGui::Separator();
+  if (ImGui::CollapsingHeader("Overlays")) {
+    for (const OverlayInfo &overlay : overlayList()) {
+      bool on = info.overlays.isOn(overlay.overlay);
+      const std::string label =
+          std::string(1, overlay.key) + "  " + std::string(overlay.title);
+      if (ImGui::Checkbox(label.c_str(), &on)) {
+        actions.toggleOverlay = overlay.overlay;
+      }
+    }
+  }
+
   ImGui::Separator();
   ImGui::TextDisabled("W A S D drive   Space pause");
-  ImGui::TextDisabled("N step   R reset");
+  ImGui::TextDisabled("N step   R reset   1-8 overlays");
   ImGui::TextDisabled("Mouse: drag orbit, right-drag pan,");
   ImGui::TextDisabled("scroll zoom");
   ImGui::End();

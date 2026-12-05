@@ -7,7 +7,9 @@ The camera looks straight at the crates from the front (yaw 0, pitch 0, 5 m
 from (0.5, 0.5, 0)). Cells are 1 m cubes. Two crates share cell (1, 0, 0),
 from x = 1 to 2, so it is drawn yellow; one crate is alone in cell (-1, 0, 0),
 from x = -1 to 0, drawn dim; cell (0, 0, 0) is empty and not drawn. Points
-are taken on the cells' front faces (z = 1), nearest the camera.
+are taken on the cells' front faces (z = 1), nearest the camera. The grid
+overlay is off at the start (P5.9), so it is switched on with --show grid; a
+second picture with it left off must show no cells.
 """
 
 import math
@@ -15,7 +17,8 @@ import subprocess
 import sys
 
 app, scenario, image = sys.argv[1:]
-subprocess.run([app, "--scenario", scenario, "--screenshot", image, "--ticks", "10"],
+subprocess.run([app, "--scenario", scenario, "--show", "grid", "--screenshot", image,
+                "--ticks", "10"],
                check=True)
 
 with open(image, "rb") as file:
@@ -60,4 +63,15 @@ for point in ((-1.0, 0.5, 1.0), (-0.5, 1.0, 1.0)):
 # The empty cell between them: no top edge.
 for colour in (SHARED, ALONE):
     assert not colour_near((0.5, 1.0, 1.0), colour), "the empty cell is drawn"
+
+# Without --show grid (P5.9): off, so no cell edges.
+subprocess.run([app, "--scenario", scenario, "--screenshot", image, "--ticks", "10"],
+               check=True)
+with open(image, "rb") as file:
+    for _ in range(3):
+        file.readline()
+    data = file.read()
+for point in ((1.0, 0.5, 1.0), (-1.0, 0.5, 1.0)):
+    for colour in (SHARED, ALONE):
+        assert not colour_near(point, colour), "the grid is drawn though it is off"
 print("Grid cells look right")

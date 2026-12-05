@@ -99,18 +99,35 @@ ScriptedInput demoDrive() {
 }
 
 void debugLinesFor(const FrameSnapshot &frame, const TrajectoryTrails &trails,
-                   DebugLines &lines) {
+                   const OverlaySettings &overlays, DebugLines &lines) {
   lines.clear();
-  addGridCells(lines, frame.gridCells, frame.gridCellSize);
-  addBounds(lines, frame.objects);
-  addTrails(lines, trails, frame.objects.size());
-  addContactGraph(lines, frame.objects, frame.contacts);
-  addContacts(lines, frame.contacts);
-  addVelocities(lines, frame.objects);
-  // 1 cm above the floor: a line exactly on the floor fights it for the same
-  // depth and flickers ("z-fighting"). 1.5 m long, so the axes reach out
-  // past the demo crate at the origin.
-  addAxes(lines, {0.0F, 0.01F, 0.0F}, 1.5F);
+  const auto on = [&overlays](Overlay overlay) {
+    return overlays.isOn(overlay);
+  };
+  if (on(Overlay::GridCells)) {
+    addGridCells(lines, frame.gridCells, frame.gridCellSize);
+  }
+  if (on(Overlay::Bounds)) {
+    addBounds(lines, frame.objects);
+  }
+  if (on(Overlay::Trails)) {
+    addTrails(lines, trails, frame.objects.size());
+  }
+  if (on(Overlay::ContactGraph)) {
+    addContactGraph(lines, frame.objects, frame.contacts);
+  }
+  if (on(Overlay::Contacts)) {
+    addContacts(lines, frame.contacts);
+  }
+  if (on(Overlay::Velocities)) {
+    addVelocities(lines, frame.objects);
+  }
+  if (on(Overlay::Axes)) {
+    // 1 cm above the floor: a line exactly on the floor fights it for the
+    // same depth and flickers ("z-fighting"). 1.5 m long, so the axes reach
+    // out past the demo crate at the origin.
+    addAxes(lines, {0.0F, 0.01F, 0.0F}, 1.5F);
+  }
 }
 
 std::vector<DrawItem> drawList(const FrameSnapshot &frame,

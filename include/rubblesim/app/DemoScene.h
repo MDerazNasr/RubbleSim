@@ -2,6 +2,7 @@
 
 #include "rubblesim/rendering/DebugLines.h"
 #include "rubblesim/rendering/DrawItem.h"
+#include "rubblesim/rendering/Overlays.h"
 #include "rubblesim/rendering/TrajectoryTrails.h"
 #include "rubblesim/sim/InputSource.h"
 #include "rubblesim/sim/SceneBuilder.h"
@@ -31,12 +32,12 @@ ScriptedInput demoDrive();
 std::vector<DrawItem> drawList(const FrameSnapshot &frame,
                                const std::vector<glm::vec3> &colors);
 
-// The debug lines for one frame, replacing what `lines` held: the occupied
-// broadphase cells (box engine), every object's bounds coloured by state,
-// recent trails of moving objects, the contact graph, contacts with their
-// normals, velocity arrows on moving objects, and the world's axes. P5.9 makes
-// each switchable.
+// The debug lines for one frame, replacing what `lines` held: each overlay
+// that is on, of the occupied broadphase cells (box engine), every object's
+// bounds coloured by state, recent trails of moving objects, the contact
+// graph, contacts with their normals, velocity arrows on moving objects, and
+// the world's axes. (Object ids are text, drawn by the panel.)
 void debugLinesFor(const FrameSnapshot &frame, const TrajectoryTrails &trails,
-                   DebugLines &lines);
+                   const OverlaySettings &overlays, DebugLines &lines);
 
 } // namespace rubblesim

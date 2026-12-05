@@ -5,6 +5,7 @@ add_executable(rubblesim_tests
     test_command_line.cpp
     rendering/test_camera.cpp
     rendering/test_orbit_camera.cpp
+    rendering/test_overlays.cpp
     physics/test_mujoco_backend.cpp
     physics/test_mujoco_contacts.cpp
     physics/test_engine_comparison.cpp

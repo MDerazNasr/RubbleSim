@@ -139,7 +139,7 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
       drawPanel();
     };
   }
-  debugLinesFor(scene.world.frame(), trails, debugLines);
+  debugLinesFor(scene.world.frame(), trails, overlays, debugLines);
   const bool saved =
       saveFrame(*renderer, drawList(scene.world.frame(), scene.colors),
                 debugLines, camera.toCamera(), path, overlay);
@@ -239,6 +239,12 @@ void Application::tick() {
   if (input.wasPressed(GLFW_KEY_R)) {
     resetScene();
   }
+  // Number keys 1 to 8 switch the debug overlays.
+  for (const OverlayInfo &info : overlayList()) {
+    if (input.wasPressed(GLFW_KEY_0 + (info.key - '0'))) {
+      overlays.toggle(info.overlay);
+    }
+  }
 
   // Real time in, whole fixed steps out. At 60 frames a second that is two
   // steps a frame; after a hitch, up to eight. While paused, only single steps.
@@ -255,7 +261,7 @@ void Application::tick() {
   showStatus(frame);
   updatePanel(frame, false);
   trails.record(frame);
-  debugLinesFor(frame, trails, debugLines);
+  debugLinesFor(frame, trails, overlays, debugLines);
   renderer->draw(drawList(frame, scene.colors), debugLines, camera.toCamera(),
                  framebufferWidth, framebufferHeight);
   drawPanel(); // on top of the scene
@@ -332,6 +338,7 @@ void Application::updatePanel(const FrameSnapshot &frame, bool fixedSize) {
   info.framesPerSecond = ImGui::GetIO().Framerate;
   info.paused = pause.isPaused();
   info.cameras = &cameraPresets;
+  info.overlays = overlays;
   info.contacts = frame.contacts;
   const ContactGroups groups = findContactGroups(frame.objects, frame.contacts);
   info.groupCount = groups.groupCount;
@@ -346,8 +353,10 @@ void Application::updatePanel(const FrameSnapshot &frame, bool fixedSize) {
       projectionMatrix(view, static_cast<int>(display.x),
                        static_cast<int>(display.y)) *
       viewMatrix(view);
-  drawScreenLabels(objectLabels(frame.objects, viewProjection, view.position,
-                                display.x, display.y));
+  if (overlays.isOn(Overlay::Labels)) {
+    drawScreenLabels(objectLabels(frame.objects, viewProjection, view.position,
+                                  display.x, display.y));
+  }
 
   if (actions.togglePause) {
     pause.togglePause();
@@ -357,6 +366,9 @@ void Application::updatePanel(const FrameSnapshot &frame, bool fixedSize) {
   }
   if (actions.reset) {
     resetScene();
+  }
+  if (actions.toggleOverlay) {
+    overlays.toggle(*actions.toggleOverlay);
   }
   if (actions.cameraPreset >= 0) {
     applyCamera(cameraPresets[static_cast<std::size_t>(actions.cameraPreset)]);
