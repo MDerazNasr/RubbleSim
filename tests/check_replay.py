@@ -48,6 +48,8 @@ for name, scene in cases:
     assert "Replaying 600 ticks" in replayed.stdout, replayed.stdout
     assert "verified   10 of 10 checkpoints match" in replayed.stdout, \
         replayed.stdout
+    # Keyframes at ticks 0, 120, ..., 600 (P6.6).
+    assert "keyframes  6 (every 120 ticks)" in replayed.stdout, replayed.stdout
     assert "warning" not in replayed.stderr, replayed.stderr
     assert final_hash(replayed) == final_hash(original), \
         f"{name}: replay ends on {final_hash(replayed)}, " \

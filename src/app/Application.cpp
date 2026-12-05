@@ -102,6 +102,8 @@ bool Application::loadReplay(const std::filesystem::path &path) {
     std::cerr << path.string() << ": warning: " << problem << "\n";
   }
   verifier.emplace(replay->checkpoints);
+  keyframes.clear();
+  keyframes.capture(scene.world); // tick 0
   std::cout << "Replaying " << replay->tickCount() << " ticks from "
             << path.string() << ", checking " << replay->checkpoints.size()
             << " checkpoints\n";
@@ -212,6 +214,8 @@ int Application::runHeadless(std::int64_t ticks) {
       std::printf("verified   %zu of %zu checkpoints match\n",
                   verifier->checkedCount(), verifier->total());
     }
+    std::printf("keyframes  %zu (every %llu ticks)\n", keyframes.count(),
+                static_cast<unsigned long long>(keyframes.interval()));
   }
   return finishRecording() && matched ? 0 : 1;
 }
@@ -459,6 +463,9 @@ void Application::timedStep(const InputCommand &command,
   if (recording) {
     recording->addCheckpoint(scene.world);
   }
+  if (replay) {
+    keyframes.capture(scene.world); // every 120th tick
+  }
   if (verifier) {
     if (const auto mismatch = verifier->check(scene.world)) {
       std::cerr << "warning: the replay no longer matches the recording at "
@@ -543,8 +550,10 @@ void Application::updatePanel(const FrameSnapshot &frame, bool fixedSize) {
                          std::to_string(replay->tickCount());
     const auto &mismatch = verifier->firstMismatch();
     info.scenarioName +=
-        mismatch ? ", DIFFERS from tick " + std::to_string(mismatch->tick) + ")"
-                 : ", matches)";
+        mismatch ? ", DIFFERS from tick " + std::to_string(mismatch->tick)
+                 : ", matches";
+    info.scenarioName +=
+        ", " + std::to_string(keyframes.count()) + " keyframes)";
   }
   info.tick = frame.tick;
   info.timeSeconds = frame.timeSeconds;

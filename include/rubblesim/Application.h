@@ -15,6 +15,7 @@
 #include "rubblesim/profiling/FrameProfile.h"
 #include "rubblesim/rendering/OrbitCamera.h"
 #include "rubblesim/rendering/Renderer.h"
+#include "rubblesim/replay/Keyframes.h"
 #include "rubblesim/replay/Player.h"
 #include "rubblesim/replay/Recording.h"
 #include "rubblesim/sim/FixedStepClock.h"
@@ -150,6 +151,9 @@ private:
   // empty when not replaying.
   std::optional<Recording> replay;
   std::optional<ReplayVerifier> verifier;
+  // Snapshots of the replayed world every 120 ticks (P6.6), for jumping
+  // around the timeline. Kept across resets: the replay is the same run.
+  KeyframeStore keyframes;
   // Makes `loaded` the scene's source, with the text it came from; `source`
   // names it in warnings.
   void useScenario(Scenario loaded, std::string text,

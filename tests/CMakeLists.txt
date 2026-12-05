@@ -5,6 +5,7 @@ add_executable(rubblesim_tests
     test_command_line.cpp
     profiling/test_frame_profile.cpp
     replay/test_determinism.cpp
+    replay/test_keyframes.cpp
     replay/test_player.cpp
     replay/test_recording.cpp
     replay/test_state_hash.cpp
