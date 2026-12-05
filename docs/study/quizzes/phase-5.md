@@ -53,3 +53,48 @@ You:
 > as thin quads (two triangles) facing the camera.
 
 You:
+
+## P5.2 Bounds and sleep state
+
+**Q5.2a** How does `addBox` find the 12 edges from 8 corners?
+
+> Number corners 0 to 7 with one bit per axis (min or max). An edge joins
+> corners that differ in exactly one bit; take each corner with that bit
+> clear and join it to the corner with it set: 8 × 3 / 2 = 12.
+
+You:
+
+**Q5.2b** *Interview:* How do you stop debug lines on a surface from
+z-fighting, and why not `glPolygonOffset`?
+
+> Bias them towards the camera: here each end is moved 0.3% of the way to
+> the eye in view space, which keeps it on the same pixel. `glPolygonOffset`
+> only applies to filled polygons, not lines.
+
+You:
+
+**Q5.2c** Why do the two engines give different bounds for the same
+object?
+
+> The box engine collides every object as the AABB of its turned box, so
+> that box is its exact collision shape. MuJoCo collides true shapes, so the
+> tight box of the shape (a ball: ± radius) is the right one; the turned-cube
+> box would be up to 1.7× too wide.
+
+You:
+
+**Q5.2d** A cylinder of radius r, half-length h, axis a (unit). How far
+does it reach along world x?
+
+> h·|a_x| + r·sqrt(1 − a_x²) = h·|a_x| + r·sqrt(a_y² + a_z²): the axis part
+> plus the end discs' spread.
+
+You:
+
+**Q5.2e** Why compute sqrt(a_y² + a_z²) rather than sqrt(1 − a_x²)?
+
+> When a_x is close to 1, 1 − a_x² subtracts nearly equal numbers and keeps
+> only rounding noise (0.500035 instead of 0.5 in a test). Summing squares
+> has no cancellation.
+
+You:

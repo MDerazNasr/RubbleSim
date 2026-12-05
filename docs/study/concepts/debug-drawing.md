@@ -53,9 +53,27 @@ colour, each vertex 24 bytes apart: the *stride*).
   things inside objects but makes it hard to tell front from back.
 
 Engines often offer both. **Z-fighting:** a line exactly on a surface (the
-axes on the floor) has the same depth as the surface, and rounding decides
-pixel by pixel which wins, so it flickers. The fix is to lift it slightly
-(1 cm here) or use a depth offset.
+axes on the floor, a box's bounds on its own faces) has the same depth as
+the surface, and rounding decides pixel by pixel which wins, so it breaks
+up or flickers. Fixes: lift it (the axes, 1 cm), or a **depth bias**.
+RubbleSim's debug shader moves every line end 0.3% of the way towards the
+camera along its line of sight (P5.2): it lands on the same pixel, so the
+picture doesn't shift, but just in front of the surface. (`glPolygonOffset`
+does this for triangles but not lines.) Without it, wall bounds lost half
+their pixels, and one edge vanished completely.
+
+## 5. Bounding boxes and the true shape
+
+An object's **bounds** (AABB) are the box the engine uses to decide what
+might touch. How tight they are depends on the engine:
+
+- The box engine collides everything *as* the AABB of its turned box, so
+  that box is exact for it.
+- MuJoCo collides true shapes. A turned ball's "turned cube" box is up to
+  1.7 times too wide, so MuJoCo's bounds come from the shape: a ball is
+  centre ± radius; a cylinder or capsule reaches, along each world axis,
+  half its length × how much its own axis points that way, plus its radius
+  × how much its round cross-section spreads that way.
 
 ## How to say it in an interview
 

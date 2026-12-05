@@ -1061,3 +1061,21 @@ with one call, so thousands cost about the same as a few.
 **Tests:** 3 new (315 in all) and a new pixel check in the picture test,
 all passing. Four planted bugs, all caught (one only after tightening the
 pixel check).
+
+## P5.2 Bounds and sleep state
+
+Every object now has a wireframe box around it, coloured by its state:
+**green** moving, **blue** at rest, **magenta** the robot, **light grey** the
+walls and floor. You can watch a pile settle as the boxes turn from green to
+blue.
+
+![The shapes scene during the push: the knocked stack green, the far objects blue, the robot magenta](demos/P5.2-shapes-bounds.png)
+
+Animation: [P5.2-settling.gif](demos/P5.2-settling.gif).
+
+Two fixes the first pictures showed: lines lying exactly on a surface broke
+up (they now sit a hair in front), and a rolling ball's box grew and shrank
+as it turned (MuJoCo objects now get boxes that fit their real shape).
+
+**Tests:** 9 new (324 in all) and two new pixel checks, all passing. Six
+planted bugs, all caught (two only after adding tests for them).

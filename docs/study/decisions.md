@@ -631,3 +631,17 @@ records the reasoning in a form you can say out loud.
   Dear ImGui's draw lists (2D only).
 - **Why:** simple, one draw call, unit-testable collector; the scene's
   depth makes overlays easy to read.
+
+## D51. Bounds come from the engine; debug lines are nudged forward (P5.2)
+
+- **Chose:** `PhysicsBackend::boundsOf` decides an object's bounds: the box
+  engine keeps the AABB of the turned box (its collision shape); MuJoCo
+  uses the shape's tight AABB (`aabbOfShape`). The debug line shader moves
+  each end 0.3% towards the camera to beat z-fighting.
+- **Alternatives:** one bounds rule for both (wrong for one of them);
+  drawing the overlay from the shape regardless of the engine (would show
+  something the engine doesn't use); inflating drawn boxes by a centimetre
+  (shifts them visibly up close; doesn't help other overlays); a constant
+  depth offset in clip space (grows with distance, unevenly).
+- **Why:** the overlay shows what the engine actually uses; the nudge fixes
+  every overlay at once without moving anything on screen.
