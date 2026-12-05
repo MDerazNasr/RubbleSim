@@ -33,6 +33,7 @@ add_executable(rubblesim_tests
     sim/test_aabb.cpp
     sim/test_occupancy.cpp
     sim/test_broadphase.cpp
+    sim/test_catalogue.cpp
     sim/test_broadphase_compare.cpp
     sim/test_contact.cpp
     sim/test_contact_graph.cpp

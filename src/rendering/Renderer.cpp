@@ -32,7 +32,8 @@ Renderer::Renderer(Shader newLitShader, Shader newLineShader,
     : litShader(std::move(newLitShader)), lineShader(std::move(newLineShader)),
       debugShader(std::move(newDebugShader)), box(makeBox()),
       cylinder(makeCylinder(32)), sphere(makeSphere(32, 16)),
-      floorGrid(makeFloorGrid(5)), assets(std::move(assetDir)) {}
+      floorGrid(makeFloorGrid(5)), assets(std::move(assetDir)),
+      plainWhite(Image(1, 1, {255, 255, 255, 255})) {}
 
 const Texture *Renderer::textureFor(const std::string &name) {
   auto found = textures.find(name);
@@ -78,9 +79,7 @@ void Renderer::draw(const std::vector<DrawItem> &items, const DebugLines &lines,
     const Texture *texture =
         item.texture.empty() ? nullptr : textureFor(item.texture);
     litShader.setInt("useTexture", texture != nullptr ? 1 : 0);
-    if (texture != nullptr) {
-      texture->bind();
-    }
+    (texture != nullptr ? *texture : plainWhite).bind();
     // The model matrix carries the rotation (P4.4), so turned and rolling
     // objects are drawn turned. A capsule is several pieces.
     for (const DrawPart &part : drawParts(item.shape, item.transform)) {

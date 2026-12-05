@@ -277,9 +277,11 @@ target_link_libraries(rubblesim_core
         mujoco::mujoco
 )
 
-# Pass the version from project() into the code as a string literal.
+# Pass the version from project() into the code as a string literal, and
+# where the project's object catalogue is (P7.4).
 target_compile_definitions(rubblesim_core
     PRIVATE
+        "RUBBLESIM_DEFAULT_CATALOGUE=\"${CMAKE_SOURCE_DIR}/configs/objects.json\""
         "RUBBLESIM_VERSION=\"${PROJECT_VERSION}\""
 )
 

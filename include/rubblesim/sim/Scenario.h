@@ -36,6 +36,8 @@ struct PusherSpec {
 };
 
 struct ObjectSpec {
+  // The catalogue kind it was made from ("barrel"), or empty (P7.4).
+  std::string kind;
   Shape shape = Shape::Box;
   glm::vec3 position{0.0F, 0.0F, 0.0F};
   glm::vec3 rotationRadians{0.0F, 0.0F, 0.0F};
@@ -88,6 +90,29 @@ struct Scenario {
   std::string outputDirectory = "out";
 };
 
+// One kind of everyday object (P7.4): its shape, real size and mass, how it
+// grips, rolls and bounces, and its picture. Listed in configs/objects.json.
+struct ObjectKind {
+  std::string name;  // what scenarios call it: "soccer_ball"
+  std::string label; // what people call it: "Soccer ball"
+  Shape shape = Shape::Box;
+  glm::vec3 size{1.0F, 1.0F, 1.0F}; // full extent, metres, standing upright
+  float mass = 1.0F;                // kilograms
+  float friction = 0.5F;
+  float rollingFriction = 0.001F; // metres
+  float restitution = 0.1F;
+  std::string texture; // under assets/
+  // Colours it comes in (a tint for its texture); empty: its own colours.
+  std::vector<glm::vec3> colours;
+};
+
+// Every kind there is (P7.4), in the order the file lists them.
+struct ObjectCatalogue {
+  std::vector<ObjectKind> kinds;
+  // The kind with this name, or nullptr.
+  const ObjectKind *find(std::string_view name) const;
+};
+
 // A problem in a scenario file. The message says which file, where in it (a
 // JSON pointer such as /objects/2/size) and what is wrong.
 class ScenarioError : public std::runtime_error {
@@ -96,10 +121,23 @@ public:
 };
 
 // Reads a scenario from JSON text. sourceName starts error messages (usually
-// the file's path). Throws ScenarioError.
-Scenario parseScenario(std::string_view json, std::string_view sourceName);
+// the file's path). Objects given by "kind" are looked up in `catalogue`
+// (the project's own, configs/objects.json, if none is given). Throws
+// ScenarioError.
+Scenario parseScenario(std::string_view json, std::string_view sourceName,
+                       const ObjectCatalogue *catalogue = nullptr);
 
 // Reads a scenario file. Throws ScenarioError.
-Scenario loadScenario(const std::filesystem::path &path);
+Scenario loadScenario(const std::filesystem::path &path,
+                      const ObjectCatalogue *catalogue = nullptr);
+
+// Reads an object catalogue (P7.4) from JSON text or a file. Throws
+// ScenarioError.
+ObjectCatalogue parseCatalogue(std::string_view json,
+                               std::string_view sourceName);
+ObjectCatalogue loadCatalogue(const std::filesystem::path &path);
+
+// The project's catalogue, configs/objects.json, read once.
+const ObjectCatalogue &defaultCatalogue();
 
 } // namespace rubblesim

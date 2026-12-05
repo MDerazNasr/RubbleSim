@@ -52,6 +52,9 @@ private:
   DebugLineBuffer debugLines;    // DebugLayer::Scene
   DebugLineBuffer debugLinesTop; // DebugLayer::OnTop
   std::filesystem::path assets;
+  // Bound when an object has no texture: the shader ignores it then, but
+  // some drivers warn when a sampler has nothing usable bound.
+  Texture plainWhite;
   // Loaded textures by name; an empty optional remembers a failed load.
   std::map<std::string, std::optional<Texture>> textures;
 };

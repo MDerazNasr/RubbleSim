@@ -19,7 +19,9 @@ import subprocess
 import sys
 
 app = sys.argv[1]
-configs = sorted(pathlib.Path(sys.argv[2]).glob("*.json"))
+# Every scenario: all the .json files except the object catalogue (P7.4).
+configs = sorted(path for path in pathlib.Path(sys.argv[2]).glob("*.json")
+                 if path.name != "objects.json")
 ticks = sys.argv[3] if len(sys.argv) > 3 else "600"
 assert configs, "no scenarios found"
 

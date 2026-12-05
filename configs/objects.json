@@ -1,0 +1,82 @@
+// The object catalogue (P7.4): every kind of everyday object a scenario can
+// place by name ({ "kind": "barrel", "position": [x, z] }) and P7.5 draws
+// random sets from. Picked from the learner's sprites in
+// docs/design/asset-review.md; textures drawn by scripts/make_textures.py.
+//
+// Sizes are full extents in metres, standing upright (a cylinder's second
+// size is its height); masses in kilograms; friction is the Coulomb
+// coefficient (0 ice to 1+ rubber); rolling_friction in metres (how far
+// inside the contact the push acts: 0 rolls for ever; only MuJoCo uses it);
+// restitution 0 (dead) to 1 (bounces fully; only the box engine uses it).
+// Values are those of the real objects, rounded.
+{
+  "kinds": [
+    // Balls: they roll. Sizes and masses from the sports' rules.
+    { "name": "soccer_ball", "label": "Soccer ball", "shape": "sphere",
+      "size": [0.22, 0.22, 0.22], "mass": 0.43, "friction": 0.5,
+      "rolling_friction": 0.002, "restitution": 0.6,
+      "texture": "objects/soccer_ball.png" },
+    { "name": "basketball", "label": "Basketball", "shape": "sphere",
+      "size": [0.24, 0.24, 0.24], "mass": 0.62, "friction": 0.6,
+      "rolling_friction": 0.002, "restitution": 0.75,
+      "texture": "objects/basketball.png" },
+    { "name": "tennis_ball", "label": "Tennis ball", "shape": "sphere",
+      "size": [0.067, 0.067, 0.067], "mass": 0.058, "friction": 0.6,
+      "rolling_friction": 0.003, "restitution": 0.7,
+      "texture": "objects/tennis_ball.png" },
+    // Big and very light: pushed easily, rolls slowly (air drag isn't
+    // simulated, so it rolls further than a real one would).
+    { "name": "beach_ball", "label": "Beach ball", "shape": "sphere",
+      "size": [0.4, 0.4, 0.4], "mass": 0.1, "friction": 0.5,
+      "rolling_friction": 0.004, "restitution": 0.5,
+      "texture": "objects/beach_ball.png" },
+    // Small, heavy for its size, very smooth.
+    { "name": "eight_ball", "label": "Billiard 8-ball", "shape": "sphere",
+      "size": [0.057, 0.057, 0.057], "mass": 0.17, "friction": 0.2,
+      "rolling_friction": 0.0005, "restitution": 0.8,
+      "texture": "objects/eight_ball.png" },
+    { "name": "baseball", "label": "Baseball", "shape": "sphere",
+      "size": [0.074, 0.074, 0.074], "mass": 0.145, "friction": 0.5,
+      "rolling_friction": 0.002, "restitution": 0.5,
+      "texture": "objects/baseball.png" },
+    { "name": "rubber_ball", "label": "Rubber ball", "shape": "sphere",
+      "size": [0.15, 0.15, 0.15], "mass": 0.3, "friction": 0.8,
+      "rolling_friction": 0.003, "restitution": 0.8,
+      "texture": "objects/rubber_ball.png" },
+
+    // Cylinders: they stand, tip over, and roll on their sides.
+    { "name": "barrel", "label": "Barrel", "shape": "cylinder",
+      "size": [0.6, 0.9, 0.6], "mass": 15, "friction": 0.5,
+      "rolling_friction": 0.005, "restitution": 0.1,
+      "texture": "objects/barrel.png" },
+    { "name": "drum", "label": "Metal drum", "shape": "cylinder",
+      "size": [0.35, 0.5, 0.35], "mass": 8, "friction": 0.4,
+      "rolling_friction": 0.004, "restitution": 0.2,
+      "texture": "objects/drum.png" },
+
+    // Boxes: they slide, stack and tip.
+    { "name": "crate", "label": "Wooden crate", "shape": "box",
+      "size": [0.5, 0.5, 0.5], "mass": 6, "friction": 0.6,
+      "restitution": 0.1, "texture": "objects/crate.png" },
+    { "name": "drawer_box", "label": "Drawer box", "shape": "box",
+      "size": [0.5, 0.4, 0.6], "mass": 12, "friction": 0.5,
+      "restitution": 0.1, "texture": "objects/drawer_box.png" },
+    // Long: pushed off-centre, it turns.
+    { "name": "bench", "label": "Bench", "shape": "box",
+      "size": [1.2, 0.3, 0.4], "mass": 9, "friction": 0.6,
+      "restitution": 0.1, "texture": "objects/bench.png" },
+    // Light and tumbles; one grey texture tinted by the colours listed (the
+    // learner's sprite sheet had these nine).
+    { "name": "toy_block", "label": "Toy block", "shape": "box",
+      "size": [0.25, 0.25, 0.25], "mass": 0.4, "friction": 0.5,
+      "restitution": 0.3, "texture": "objects/toy_block.png",
+      "colours": [[0.86, 0.22, 0.2], [0.26, 0.6, 0.95], [1.0, 0.6, 0.15],
+                  [0.6, 0.3, 0.75], [0.45, 0.75, 0.3], [1.0, 0.9, 0.2],
+                  [0.95, 0.45, 0.6], [0.3, 0.72, 0.68], [0.35, 0.35, 0.38]] },
+    // Ice: 917 kg per cubic metre, so 0.3 m on a side is about 25 kg; and
+    // almost frictionless.
+    { "name": "ice_cube", "label": "Ice cube", "shape": "box",
+      "size": [0.3, 0.3, 0.3], "mass": 25, "friction": 0.05,
+      "restitution": 0.05, "texture": "objects/ice_cube.png" }
+  ]
+}

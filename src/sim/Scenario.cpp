@@ -241,7 +241,63 @@ PhysicsEngine readEngine(const json &node) {
   fail("/physics", "expected \"box\" or \"mujoco\", got \"" + name + "\"");
 }
 
-ObjectSpec readObject(const json &node, const std::string &where) {
+// An object given by catalogue kind (P7.4): the kind fills in everything
+// physical; the scenario says where, and may turn it, colour it or fix it in
+// place. A position of two numbers [x, z] stands it on the floor.
+ObjectSpec readKindObject(const json &node, const std::string &where,
+                          const ObjectCatalogue *catalogue) {
+  checkObject(node, where,
+              {"kind", "position", "rotation_degrees", "color", "static"});
+  std::string name;
+  read(node, "kind", where, name);
+  if (catalogue == nullptr) {
+    catalogue = &defaultCatalogue();
+  }
+  const ObjectKind *kind = catalogue->find(name);
+  if (kind == nullptr) {
+    std::string names;
+    for (const ObjectKind &k : catalogue->kinds) {
+      names += (names.empty() ? "" : ", ") + k.name;
+    }
+    fail(where + "/kind", "no kind \"" + name + "\" (kinds: " + names + ")");
+  }
+  if (!node.contains("position")) {
+    fail(where, "an object needs a \"position\"");
+  }
+  ObjectSpec object;
+  object.kind = kind->name;
+  object.shape = kind->shape;
+  object.size = kind->size;
+  object.mass = kind->mass;
+  object.friction = kind->friction;
+  object.rollingFriction = kind->rollingFriction;
+  object.restitution = kind->restitution;
+  object.texture = kind->texture;
+  if (!kind->colours.empty()) {
+    object.color = kind->colours.front();
+  }
+  const json &position = node.at("position");
+  if (position.is_array() && position.size() == 2) {
+    const glm::vec2 floor = vector<2>(position, where + "/position");
+    object.position = {floor.x, kind->size.y / 2.0F, floor.y};
+  } else {
+    object.position = vector<3>(position, where + "/position");
+  }
+  glm::vec3 degrees{0.0F, 0.0F, 0.0F};
+  read(node, "rotation_degrees", where, degrees, -360.0F, 360.0F);
+  object.rotationRadians = degreesToRadians(degrees);
+  if (node.contains("color")) {
+    object.color = vector<3>(node.at("color"), where + "/color", 0.0F, 1.0F);
+  }
+  read(node, "static", where, object.isStatic);
+  return object;
+}
+
+ObjectSpec readObject(const json &node, const std::string &where,
+                      const ObjectCatalogue *catalogue) {
+  if (node.is_object() && node.contains("kind")) {
+    return readKindObject(node, where, catalogue);
+  }
   checkObject(node, where,
               {"shape", "position", "rotation_degrees", "size", "mass",
                "density", "friction", "rolling_friction", "restitution",
@@ -331,7 +387,7 @@ CameraSpec readCamera(const json &node, const std::string &where) {
   return camera;
 }
 
-Scenario readScenario(const json &root) {
+Scenario readScenario(const json &root, const ObjectCatalogue *catalogue) {
   checkObject(root, "",
               {"name", "seed", "steps_per_second", "physics", "gravity",
                "damping", "cell_size", "arena", "pusher", "objects", "generate",
@@ -372,7 +428,7 @@ Scenario readScenario(const json &root) {
     const json &list = arrayAt(root, "objects", "");
     for (std::size_t i = 0; i < list.size(); ++i) {
       scenario.objects.push_back(
-          readObject(list[i], "/objects/" + std::to_string(i)));
+          readObject(list[i], "/objects/" + std::to_string(i), catalogue));
     }
   }
   if (root.contains("generate")) {
@@ -397,14 +453,10 @@ Scenario readScenario(const json &root) {
   return scenario;
 }
 
-} // namespace
-
-Scenario parseScenario(std::string_view text, std::string_view sourceName) {
-  const std::string source(sourceName);
-  json root;
+// Comments (// and /* */) are allowed, so files can explain themselves.
+json parseJson(std::string_view text, const std::string &source) {
   try {
-    // Comments (// and /* */) are allowed, so files can explain themselves.
-    root = json::parse(text, nullptr, true, true);
+    return json::parse(text, nullptr, true, true);
   } catch (const json::parse_error &error) {
     // nlohmann's message starts with "[json.exception.parse_error.101] ";
     // the rest says where and what.
@@ -414,21 +466,113 @@ Scenario parseScenario(std::string_view text, std::string_view sourceName) {
         source + ": not valid JSON: " +
         message.substr(start == std::string::npos ? 0 : start + 2));
   }
-  try {
-    return readScenario(root);
-  } catch (const ScenarioError &error) {
-    throw ScenarioError(source + ": " + error.what());
-  }
 }
 
-Scenario loadScenario(const std::filesystem::path &path) {
+std::string readFile(const std::filesystem::path &path) {
   std::ifstream file(path);
   if (!file) {
     throw ScenarioError(path.string() + ": can't open the file");
   }
   std::ostringstream text;
   text << file.rdbuf();
-  return parseScenario(text.str(), path.string());
+  return text.str();
+}
+
+ObjectKind readKind(const json &node, const std::string &where) {
+  checkObject(node, where,
+              {"name", "label", "shape", "size", "mass", "friction",
+               "rolling_friction", "restitution", "texture", "colours"});
+  for (const char *key : {"name", "shape", "size", "mass", "texture"}) {
+    if (!node.contains(key)) {
+      fail(where, std::string("every kind needs \"") + key + "\"");
+    }
+  }
+  ObjectKind kind;
+  read(node, "name", where, kind.name);
+  read(node, "label", where, kind.label);
+  if (kind.label.empty()) {
+    kind.label = kind.name;
+  }
+  kind.shape = readShape(node, where);
+  read(node, "size", where, kind.size, kMinSize, 100.0F);
+  checkShapeSize(kind.shape, kind.size, where);
+  read(node, "mass", where, kind.mass, 0.001F, 1.0e6F);
+  read(node, "friction", where, kind.friction, 0.0F, 2.0F);
+  read(node, "rolling_friction", where, kind.rollingFriction, 0.0F, 0.1F);
+  read(node, "restitution", where, kind.restitution, 0.0F, 1.0F);
+  read(node, "texture", where, kind.texture);
+  if (node.contains("colours")) {
+    const json &list = arrayAt(node, "colours", where);
+    for (std::size_t i = 0; i < list.size(); ++i) {
+      kind.colours.push_back(vector<3>(
+          list[i], where + "/colours/" + std::to_string(i), 0.0F, 1.0F));
+    }
+  }
+  return kind;
+}
+
+} // namespace
+
+const ObjectKind *ObjectCatalogue::find(std::string_view name) const {
+  for (const ObjectKind &kind : kinds) {
+    if (kind.name == name) {
+      return &kind;
+    }
+  }
+  return nullptr;
+}
+
+ObjectCatalogue parseCatalogue(std::string_view text,
+                               std::string_view sourceName) {
+  const std::string source(sourceName);
+  const json root = parseJson(text, source);
+  try {
+    checkObject(root, "", {"kinds"});
+    if (!root.contains("kinds")) {
+      fail("/", "a catalogue needs \"kinds\"");
+    }
+    ObjectCatalogue catalogue;
+    const json &list = arrayAt(root, "kinds", "");
+    for (std::size_t i = 0; i < list.size(); ++i) {
+      const std::string where = "/kinds/" + std::to_string(i);
+      ObjectKind kind = readKind(list[i], where);
+      if (catalogue.find(kind.name) != nullptr) {
+        fail(where + "/name", "\"" + kind.name + "\" is listed twice");
+      }
+      catalogue.kinds.push_back(std::move(kind));
+    }
+    return catalogue;
+  } catch (const ScenarioError &error) {
+    throw ScenarioError(source + ": " + error.what());
+  }
+}
+
+ObjectCatalogue loadCatalogue(const std::filesystem::path &path) {
+  return parseCatalogue(readFile(path), path.string());
+}
+
+const ObjectCatalogue &defaultCatalogue() {
+  // Read the first time it's asked for (a function-local static: C++
+  // guarantees that happens once, even with threads).
+  static const ObjectCatalogue catalogue =
+      loadCatalogue(RUBBLESIM_DEFAULT_CATALOGUE);
+  return catalogue;
+}
+
+Scenario parseScenario(std::string_view text, std::string_view sourceName,
+                       const ObjectCatalogue *catalogue) {
+  const std::string source(sourceName);
+  const json root = parseJson(text, source);
+  try {
+    return readScenario(root, catalogue);
+  } catch (const ScenarioError &error) {
+    throw ScenarioError(source + ": " + error.what());
+  }
+}
+
+Scenario loadScenario(const std::filesystem::path &path,
+                      const ObjectCatalogue *catalogue) {
+  return parseScenario(readFile(path), path.string(), catalogue);
 }
 
 } // namespace rubblesim

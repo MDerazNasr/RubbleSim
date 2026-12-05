@@ -1,0 +1,34 @@
+// One of every kind in the object catalogue (P7.4), placed by name, for the
+// robot to push into: balls roll, cylinders tip and roll, boxes slide and
+// tumble, the ice cube glides. MuJoCo, so everything turns and rolls.
+{
+  "name": "Everyday objects",
+  "seed": 7,
+  "physics": "mujoco",
+  "arena": { "width": 8, "depth": 8, "wall_height": 0.6, "wall_thickness": 0.2 },
+  "pusher": { "position": [0, 3.2], "width": 1.4, "height": 0.5, "thickness": 0.15,
+              "max_speed": 1.5 },
+  "objects": [
+    { "kind": "soccer_ball", "position": [-1.8, 1.0] },
+    { "kind": "basketball", "position": [-1.2, 1.2] },
+    { "kind": "tennis_ball", "position": [-0.7, 1.4] },
+    { "kind": "beach_ball", "position": [-0.1, 1.2] },
+    { "kind": "eight_ball", "position": [0.5, 1.4] },
+    { "kind": "baseball", "position": [0.9, 1.3] },
+    { "kind": "rubber_ball", "position": [1.5, 1.1] },
+    { "kind": "barrel", "position": [-1.6, -0.3] },
+    { "kind": "drum", "position": [-0.6, 0.0] },
+    { "kind": "crate", "position": [0.4, -0.1] },
+    { "kind": "drawer_box", "position": [1.4, -0.3] },
+    { "kind": "bench", "position": [0.0, -1.3] },
+    { "kind": "toy_block", "position": [-1.2, -1.4], "color": [0.26, 0.6, 0.95] },
+    { "kind": "toy_block", "position": [1.3, -1.5] },
+    { "kind": "ice_cube", "position": [2.1, 0.6] }
+  ],
+  "cameras": [
+    { "name": "overview", "target": [0, 0.2, 0.3], "yaw_degrees": 15, "pitch_degrees": 35,
+      "distance": 6 },
+    { "name": "low", "target": [0, 0.2, 0.5], "yaw_degrees": 0, "pitch_degrees": 12,
+      "distance": 4 }
+  ]
+}
