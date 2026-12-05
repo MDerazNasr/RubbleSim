@@ -140,3 +140,47 @@ TEST_CASE(
   CHECK(v[7].position.y ==
         doctest::Approx(1.0F + rubblesim::normalArrowLength(0.82F)));
 }
+
+TEST_CASE("Moving objects get a velocity arrow; still ones get none") {
+  Object moving;
+  moving.transform.position = {1.0F, 2.0F, 3.0F};
+  moving.velocity = {0.0F, -3.0F, 4.0F}; // 5 m/s
+  Object asleep = moving;
+  asleep.isSleeping = true;
+  Object scenery = moving;
+  scenery.isStatic = true;
+  Object pusher = moving;
+  pusher.isKinematic = true;
+  pusher.velocity = {2.0F, 0.0F, 0.0F};
+  Object creeping = moving;
+  creeping.velocity = {0.005F, 0.0F, 0.0F}; // half a centimetre a second
+  Object resting = moving;
+  resting.velocity = {0.0F, 0.0F, 0.0F};
+  const std::vector<Object> objects{moving, asleep,   scenery,
+                                    pusher, creeping, resting};
+
+  DebugLines lines;
+  rubblesim::addVelocities(lines, objects);
+  // On top, since the arrow starts inside the object.
+  CHECK(lines.data(rubblesim::DebugLayer::Scene).empty());
+  const auto &v = lines.data(rubblesim::DebugLayer::OnTop);
+  REQUIRE(v.size() == 2 * 3 * 2); // the moving object and the pusher
+  for (const auto &vertex : v) {
+    CHECK(vertex.color == debugColor::kVelocity);
+  }
+  // From the centre to where it would be half a second from now.
+  CHECK(v[0].position == moving.transform.position);
+  const glm::vec3 tip = moving.transform.position +
+                        moving.velocity * rubblesim::kVelocityArrowSeconds;
+  CHECK(glm::distance(v[1].position, tip) < 1e-5F);
+  // The pusher's: 2 m/s along x, 1 m long.
+  CHECK(glm::distance(v[7].position, glm::vec3(2.0F, 2.0F, 3.0F)) < 1e-5F);
+}
+
+TEST_CASE("Velocity arrows have their own colour") {
+  for (const glm::vec3 &other :
+       {debugColor::kStatic, debugColor::kPusher, debugColor::kAwake,
+        debugColor::kAsleep, debugColor::kContact, debugColor::kNormal}) {
+    CHECK(debugColor::kVelocity != other);
+  }
+}

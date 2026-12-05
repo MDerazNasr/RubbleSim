@@ -61,4 +61,19 @@ void addContacts(DebugLines &lines, std::span<const Contact> contacts) {
   }
 }
 
+void addVelocities(DebugLines &lines, std::span<const Object> objects) {
+  for (const Object &object : objects) {
+    if (object.isStatic || object.isSleeping) {
+      continue;
+    }
+    const float speed = glm::length(object.velocity);
+    if (speed < kSlowestDrawnSpeed) {
+      continue;
+    }
+    addArrow(lines, object.transform.position, object.velocity / speed,
+             speed * kVelocityArrowSeconds, debugColor::kVelocity,
+             DebugLayer::OnTop);
+  }
+}
+
 } // namespace rubblesim

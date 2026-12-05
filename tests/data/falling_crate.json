@@ -1,0 +1,16 @@
+// Used by tests/check_velocity.py (P5.4): a crate dropped from 3 m, seen
+// straight from the front. After 30 steps (0.25 s) it is falling at about
+// 2.4 m/s, so its velocity arrow points down, about 1.2 m long.
+{
+  "name": "Falling crate",
+  "seed": 1,
+  "arena": { "width": 8, "depth": 8, "wall_height": 0.6, "wall_thickness": 0.2 },
+  "objects": [
+    { "shape": "box", "position": [1, 3, 0], "size": [0.6, 0.6, 0.6],
+      "mass": 20, "color": [0.2, 0.3, 0.8] }
+  ],
+  "cameras": [
+    { "name": "front", "target": [1, 2, 0], "yaw_degrees": 0, "pitch_degrees": 0,
+      "distance": 6 }
+  ]
+}

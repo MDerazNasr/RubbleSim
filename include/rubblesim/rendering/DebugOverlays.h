@@ -20,6 +20,7 @@ inline constexpr glm::vec3 kAwake{0.30F, 1.00F, 0.40F};   // green: moving
 inline constexpr glm::vec3 kContact{1.00F, 1.00F, 1.00F}; // white points
 inline constexpr glm::vec3 kNormal{1.00F, 0.55F, 0.10F};  // orange arrows
 inline constexpr glm::vec3 kAsleep{0.40F, 0.55F, 1.00F};  // blue: at rest
+inline constexpr glm::vec3 kVelocity{0.20F, 0.95F, 1.00F}; // cyan arrows
 } // namespace debugColor
 
 // Which colour an object's state gets: static, pusher, asleep or awake.
@@ -45,5 +46,20 @@ void addArrow(DebugLines &lines, const glm::vec3 &from,
 // its normal (the way `second` is pushed) sized by its strength (P5.3).
 // Drawn on top of everything: contacts are often hidden between objects.
 void addContacts(DebugLines &lines, std::span<const Contact> contacts);
+
+// How far ahead a velocity arrow looks, in seconds: the arrow ends where the
+// object's centre would be this long from now if it kept its velocity. Half a
+// second makes walking pace (1 m/s) 50 cm long.
+inline constexpr float kVelocityArrowSeconds = 0.5F;
+
+// Slower than this (metres per second), an object gets no velocity arrow: it
+// would be too short to see, and a direction from almost nothing is noise.
+inline constexpr float kSlowestDrawnSpeed = 0.01F;
+
+// A cyan arrow from the centre of each awake, movable object along its
+// velocity, kVelocityArrowSeconds of travel long (P5.4). Asleep and static
+// objects don't move, so they get none; the pusher does. Drawn on top: the
+// arrow starts inside the object.
+void addVelocities(DebugLines &lines, std::span<const Object> objects);
 
 } // namespace rubblesim

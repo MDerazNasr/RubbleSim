@@ -95,6 +95,16 @@ add_test(NAME rubblesim_contacts_screenshot
         "${CMAKE_CURRENT_BINARY_DIR}/contacts.ppm")
 set_tests_properties(rubblesim_contacts_screenshot PROPERTIES LABELS gpu)
 
+# A falling crate's velocity arrow points down, as long as its speed says
+# (P5.4).
+add_test(NAME rubblesim_velocity_screenshot
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_velocity.py"
+        "$<TARGET_FILE:rubblesim>"
+        "${CMAKE_CURRENT_SOURCE_DIR}/data/falling_crate.json"
+        "${CMAKE_CURRENT_BINARY_DIR}/velocity.ppm")
+set_tests_properties(rubblesim_velocity_screenshot PROPERTIES LABELS gpu)
+
 # The same, with the control panel drawn on top.
 add_test(NAME rubblesim_panel_screenshot
     COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"

@@ -102,6 +102,7 @@ void debugLinesFor(const FrameSnapshot &frame, DebugLines &lines) {
   lines.clear();
   addBounds(lines, frame.objects);
   addContacts(lines, frame.contacts);
+  addVelocities(lines, frame.objects);
   // 1 cm above the floor: a line exactly on the floor fights it for the same
   // depth and flickers ("z-fighting"). 1.5 m long, so the axes reach out
   // past the demo crate at the origin.
