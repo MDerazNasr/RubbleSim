@@ -38,6 +38,8 @@ public:
 
   std::unique_ptr<PhysicsBackend> clone() const override;
 
+  const SpatialHash *broadphaseGrid() const override { return &grid; }
+
 private:
   // Fixed for the engine's lifetime.
   PhysicsSettings settings;

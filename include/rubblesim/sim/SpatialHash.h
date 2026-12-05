@@ -1,7 +1,10 @@
 #pragma once
 
+#include "rubblesim/sim/Aabb.h"
 #include "rubblesim/sim/Broadphase.h"
 #include "rubblesim/sim/Object.h"
+
+#include <glm/vec3.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -41,6 +44,12 @@ public:
     std::size_t candidates = 0;    // pairs compared exactly
   };
 
+  // One cell that held something in the last findPairs call (P5.5).
+  struct Cell {
+    glm::ivec3 coord{0, 0, 0}; // whole-number cell coordinates
+    std::uint32_t objects = 0; // how many objects were listed in it
+  };
+
   // cellSize in metres; about the size of a typical object works best.
   explicit SpatialHash(float cellSize = 1.0F);
 
@@ -50,6 +59,14 @@ public:
 
   float cellSize() const { return size; }
   const Stats &stats() const { return lastStats; }
+
+  // The cells that held something in the last findPairs call, in key order
+  // (sorted by x, then y, then z), each once. Large objects kept out of the
+  // grid are in none. Valid until the next findPairs call.
+  std::span<const Cell> occupiedCells() const { return occupied; }
+
+  // The space a cell covers: from coord x cellSize to (coord + 1) x cellSize.
+  static Aabb cellBounds(const glm::ivec3 &coord, float cellSize);
 
 private:
   struct Entry {
@@ -61,6 +78,7 @@ private:
   // Kept between calls so each step reuses the memory instead of allocating.
   std::vector<Entry> entries;
   std::vector<std::uint32_t> large;
+  std::vector<Cell> occupied;
   Stats lastStats;
 };
 

@@ -48,6 +48,10 @@ FrameSnapshot World::frame() const {
   snapshot.timeSeconds = static_cast<double>(current.tick) * timestep;
   snapshot.objects = current.objects;
   snapshot.contacts = current.contacts.contacts;
+  if (const SpatialHash *grid = backend->broadphaseGrid()) {
+    snapshot.gridCells = grid->occupiedCells();
+    snapshot.gridCellSize = grid->cellSize();
+  }
   if (current.pusher) {
     snapshot.pusherId = current.pusher->objectId;
   }

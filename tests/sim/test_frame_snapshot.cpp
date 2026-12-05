@@ -67,3 +67,26 @@ TEST_CASE("A frame shows the contacts of the last step") {
   // The same contacts the world holds, not a copy.
   CHECK(frame.contacts.data() == world.state().contacts.contacts.data());
 }
+
+TEST_CASE("A frame shows the box engine's grid cells; MuJoCo has none") {
+  Object crate;
+  crate.transform.position = {0.5F, 0.5F, 0.5F};
+  crate.transform.scale = glm::vec3(0.4F);
+  World box;
+  box.addObject(crate);
+  CHECK(box.frame().gridCells.empty()); // nothing searched yet
+  box.step({});
+  const FrameSnapshot frame = box.frame();
+  CHECK(frame.gridCellSize == 1.0F);
+  REQUIRE(frame.gridCells.size() == 1);
+  CHECK(frame.gridCells[0].coord == glm::ivec3(0, 0, 0));
+  CHECK(frame.gridCells[0].objects == 1);
+
+  rubblesim::PhysicsSettings settings;
+  settings.engine = rubblesim::PhysicsEngine::Mujoco;
+  World mujoco(1.0F / 120.0F, settings);
+  mujoco.addObject(crate);
+  mujoco.step({});
+  CHECK(mujoco.frame().gridCells.empty());
+  CHECK(mujoco.frame().gridCellSize == 0.0F);
+}

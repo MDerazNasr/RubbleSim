@@ -105,6 +105,16 @@ add_test(NAME rubblesim_velocity_screenshot
         "${CMAKE_CURRENT_BINARY_DIR}/velocity.ppm")
 set_tests_properties(rubblesim_velocity_screenshot PROPERTIES LABELS gpu)
 
+# The broadphase grid's occupied cells are drawn, brighter where objects
+# share a cell (P5.5).
+add_test(NAME rubblesim_grid_screenshot
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_grid.py"
+        "$<TARGET_FILE:rubblesim>"
+        "${CMAKE_CURRENT_SOURCE_DIR}/data/grid_cells.json"
+        "${CMAKE_CURRENT_BINARY_DIR}/grid.ppm")
+set_tests_properties(rubblesim_grid_screenshot PROPERTIES LABELS gpu)
+
 # The same, with the control panel drawn on top.
 add_test(NAME rubblesim_panel_screenshot
     COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"

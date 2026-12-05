@@ -2,6 +2,7 @@
 
 #include "rubblesim/sim/Contact.h"
 #include "rubblesim/sim/Object.h"
+#include "rubblesim/sim/SpatialHash.h"
 
 #include <cstdint>
 #include <optional>
@@ -24,6 +25,11 @@ struct FrameSnapshot {
   // first step): where things touch, which way and how hard. Also a view into
   // the world, with the same lifetime as `objects`.
   std::span<const Contact> contacts;
+  // The broadphase grid's occupied cells in the last step, and the cells'
+  // size in metres (P5.5). Only the box engine has one: on MuJoCo, no cells
+  // and a size of 0. Also a view into the world's engine.
+  std::span<const SpatialHash::Cell> gridCells;
+  float gridCellSize = 0.0F;
 };
 
 } // namespace rubblesim

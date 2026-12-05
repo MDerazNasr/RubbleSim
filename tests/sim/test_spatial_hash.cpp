@@ -181,3 +181,52 @@ TEST_CASE("Boxes either side of 0 are in different cells") {
   CHECK(grid.stats().occupiedCells == 2);
   CHECK(grid.stats().candidates == 0);
 }
+
+TEST_CASE("The grid lists the cells it used, with how many objects each held") {
+  // Cube 0 spans cells x = 0 and 1 (0.6 to 1.4); cube 1 sits in cell 1 with
+  // it; cube 2 is in cell -3 alone, below zero on every axis.
+  const std::vector<Object> objects{
+      box(0, {0.6F, 0.2F, 0.2F}, {1.4F, 0.8F, 0.8F}),
+      cube(1, {1.5F, 0.5F, 0.5F}, 0.4F), cube(2, {-2.5F, -2.5F, -2.5F}, 0.4F)};
+  SpatialHash grid(1.0F);
+  grid.findPairs(objects);
+  const auto cells = grid.occupiedCells();
+  REQUIRE(cells.size() == 3);
+  CHECK(grid.stats().occupiedCells == cells.size());
+  // In key order: by x, then y, then z.
+  CHECK(cells[0].coord == glm::ivec3(-3, -3, -3));
+  CHECK(cells[0].objects == 1);
+  CHECK(cells[1].coord == glm::ivec3(0, 0, 0));
+  CHECK(cells[1].objects == 1);
+  CHECK(cells[2].coord == glm::ivec3(1, 0, 0));
+  CHECK(cells[2].objects == 2);
+  // Every entry is counted once.
+  std::size_t total = 0;
+  for (const SpatialHash::Cell &cell : cells) {
+    total += cell.objects;
+  }
+  CHECK(total == grid.stats().cellEntries);
+}
+
+TEST_CASE(
+    "Occupied cells are only the last call's; large objects are in none") {
+  SpatialHash grid(1.0F);
+  grid.findPairs(std::vector<Object>{cube(0, {5.5F, 0.5F, 0.5F}, 0.4F)});
+  REQUIRE(grid.occupiedCells().size() == 1);
+  const Object floor = box(0, {-50, -1, -50}, {50, 0, 50}); // 10,000 cells
+  grid.findPairs(std::vector<Object>{floor, cube(1, {0.5F, 0.5F, 0.5F}, 0.4F)});
+  REQUIRE(grid.occupiedCells().size() == 1); // the cube's; the floor's none
+  CHECK(grid.occupiedCells()[0].coord == glm::ivec3(0, 0, 0));
+  CHECK(grid.stats().largeObjects == 1);
+}
+
+TEST_CASE("A cell covers its coordinates times the cell size") {
+  const rubblesim::Aabb cell = SpatialHash::cellBounds({-1, 0, 2}, 0.5F);
+  CHECK(cell.min == glm::vec3(-0.5F, 0.0F, 1.0F));
+  CHECK(cell.max == glm::vec3(0.0F, 0.5F, 1.5F));
+  // Far out, the packed coordinates still come back exactly.
+  SpatialHash grid(1.0F);
+  grid.findPairs(std::vector<Object>{cube(0, {-900.5F, 700.5F, 0.5F}, 0.4F)});
+  REQUIRE(grid.occupiedCells().size() == 1);
+  CHECK(grid.occupiedCells()[0].coord == glm::ivec3(-901, 700, 0));
+}

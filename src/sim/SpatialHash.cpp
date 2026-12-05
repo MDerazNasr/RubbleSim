@@ -53,6 +53,16 @@ std::uint64_t cellCount(const CellCoord &low, const CellCoord &high,
   return count;
 }
 
+// The reverse of packCell: the cell coordinates back from a key.
+glm::ivec3 unpackCell(std::uint64_t key) {
+  constexpr std::uint64_t kMask = (std::uint64_t{1} << 21U) - 1;
+  const auto coord = [](std::uint64_t bits) {
+    return static_cast<int>(static_cast<std::int64_t>(bits) - kCoordLimit - 1);
+  };
+  return {coord((key >> 42U) & kMask), coord((key >> 21U) & kMask),
+          coord(key & kMask)};
+}
+
 ObjectPair orderedPair(std::uint32_t a, std::uint32_t b) {
   return a < b ? ObjectPair{a, b} : ObjectPair{b, a};
 }
@@ -74,6 +84,7 @@ std::vector<ObjectPair>
 SpatialHash::findPairs(std::span<const Object> objects) {
   entries.clear();
   large.clear();
+  occupied.clear();
   lastStats = {};
 
   // 1. Insert: list each object in every cell its bounds touch.
@@ -107,6 +118,8 @@ SpatialHash::findPairs(std::span<const Object> objects) {
       ++end;
     }
     ++lastStats.occupiedCells;
+    occupied.push_back({unpackCell(entries[start].cell),
+                        static_cast<std::uint32_t>(end - start)});
     for (std::size_t i = start; i < end; ++i) {
       for (std::size_t j = i + 1; j < end; ++j) {
         ++lastStats.candidates;
@@ -145,6 +158,11 @@ SpatialHash::findPairs(std::span<const Object> objects) {
   lastStats.cellEntries = entries.size();
   lastStats.largeObjects = large.size();
   return pairs;
+}
+
+Aabb SpatialHash::cellBounds(const glm::ivec3 &coord, float cellSize) {
+  const glm::vec3 low = glm::vec3(coord) * cellSize;
+  return {low, low + glm::vec3(cellSize)};
 }
 
 } // namespace rubblesim

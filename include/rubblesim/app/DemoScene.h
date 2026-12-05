@@ -30,10 +30,10 @@ ScriptedInput demoDrive();
 std::vector<DrawItem> drawList(const FrameSnapshot &frame,
                                const std::vector<glm::vec3> &colors);
 
-// The debug lines for one frame, replacing what `lines` held: every object's
-// bounds coloured by state, contacts with their normals, velocity arrows on
-// moving objects, and the world's axes. Phase 5 adds more overlays, and P5.9
-// makes each switchable.
+// The debug lines for one frame, replacing what `lines` held: the occupied
+// broadphase cells (box engine), every object's bounds coloured by state,
+// contacts with their normals, velocity arrows on moving objects, and the
+// world's axes. Phase 5 adds more overlays, and P5.9 makes each switchable.
 void debugLinesFor(const FrameSnapshot &frame, DebugLines &lines);
 
 } // namespace rubblesim

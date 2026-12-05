@@ -8,6 +8,7 @@
 
 namespace rubblesim {
 
+class SpatialHash;
 struct PhysicsSettings;
 struct WorldState;
 
@@ -37,6 +38,11 @@ public:
   // engine collides everything as the AABB of its turned box; MuJoCo uses the
   // true shapes, so its bounds are the shape's own (aabbOfShape).
   virtual Aabb boundsOf(const Object &object) const = 0;
+
+  // The grid this engine used to find pairs in its last step, for the debug
+  // view (P5.5), or nullptr if it has none of ours: MuJoCo finds its pairs
+  // with its own broadphase. Not pure: only the box engine overrides it.
+  virtual const SpatialHash *broadphaseGrid() const { return nullptr; }
 
   // A new engine with the same settings and the same engine-side state, so a
   // copied World behaves exactly like the original from then on.

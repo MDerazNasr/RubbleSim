@@ -2,6 +2,7 @@
 
 #include <doctest/doctest.h>
 
+#include <glm/common.hpp>
 #include <glm/geometric.hpp>
 
 #include <cmath>
@@ -183,4 +184,34 @@ TEST_CASE("Velocity arrows have their own colour") {
         debugColor::kAsleep, debugColor::kContact, debugColor::kNormal}) {
     CHECK(debugColor::kVelocity != other);
   }
+}
+
+TEST_CASE("Grid cells are cubes, yellow where objects share them") {
+  const std::vector<rubblesim::SpatialHash::Cell> cells{{{0, 0, 0}, 1},
+                                                        {{-1, 2, 0}, 3}};
+  DebugLines lines;
+  rubblesim::addGridCells(lines, cells, 0.5F);
+  // In the scene layer: depth-tested like the bounds.
+  CHECK(lines.data(rubblesim::DebugLayer::OnTop).empty());
+  const auto &v = lines.data();
+  REQUIRE(v.size() == 2 * 2 * 12); // two cubes of 12 edges
+  glm::vec3 low(1e9F);
+  glm::vec3 high(-1e9F);
+  for (std::size_t i = 0; i < 24; ++i) {
+    CHECK(v[i].color == debugColor::kCellAlone);
+    low = glm::min(low, v[i].position);
+    high = glm::max(high, v[i].position);
+  }
+  CHECK(low == glm::vec3(0.0F));
+  CHECK(high == glm::vec3(0.5F));
+  for (std::size_t i = 24; i < 48; ++i) {
+    CHECK(v[i].color == debugColor::kCellShared);
+  }
+  CHECK(v[24].position.x >= -0.5F);
+  CHECK(v[24].position.y >= 1.0F);
+
+  // No grid (MuJoCo): nothing drawn.
+  DebugLines none;
+  rubblesim::addGridCells(none, cells, 0.0F);
+  CHECK(none.lineCount() == 0);
 }

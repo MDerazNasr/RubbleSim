@@ -3,6 +3,7 @@
 #include "rubblesim/rendering/DebugLines.h"
 #include "rubblesim/sim/Contact.h"
 #include "rubblesim/sim/Object.h"
+#include "rubblesim/sim/SpatialHash.h"
 
 #include <glm/vec3.hpp>
 
@@ -20,7 +21,9 @@ inline constexpr glm::vec3 kAwake{0.30F, 1.00F, 0.40F};   // green: moving
 inline constexpr glm::vec3 kContact{1.00F, 1.00F, 1.00F}; // white points
 inline constexpr glm::vec3 kNormal{1.00F, 0.55F, 0.10F};  // orange arrows
 inline constexpr glm::vec3 kAsleep{0.40F, 0.55F, 1.00F};  // blue: at rest
-inline constexpr glm::vec3 kVelocity{0.20F, 0.95F, 1.00F}; // cyan arrows
+inline constexpr glm::vec3 kVelocity{0.20F, 0.95F, 1.00F};   // cyan arrows
+inline constexpr glm::vec3 kCellAlone{0.40F, 0.36F, 0.20F};  // dim: 1 object
+inline constexpr glm::vec3 kCellShared{1.00F, 0.85F, 0.20F}; // yellow: 2+
 } // namespace debugColor
 
 // Which colour an object's state gets: static, pusher, asleep or awake.
@@ -61,5 +64,13 @@ inline constexpr float kSlowestDrawnSpeed = 0.01F;
 // objects don't move, so they get none; the pusher does. Drawn on top: the
 // arrow starts inside the object.
 void addVelocities(DebugLines &lines, std::span<const Object> objects);
+
+// Each occupied broadphase grid cell as a wireframe cube (P5.5): dim where
+// one object was listed, yellow where two or more were (the only cells where
+// the grid compares objects). In the scene layer: cells are big and many, and
+// with depth they read as a 3D grid. Nothing for an engine without our grid
+// (cellSize 0).
+void addGridCells(DebugLines &lines, std::span<const SpatialHash::Cell> cells,
+                  float cellSize);
 
 } // namespace rubblesim

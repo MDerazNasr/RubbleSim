@@ -100,6 +100,7 @@ ScriptedInput demoDrive() {
 
 void debugLinesFor(const FrameSnapshot &frame, DebugLines &lines) {
   lines.clear();
+  addGridCells(lines, frame.gridCells, frame.gridCellSize);
   addBounds(lines, frame.objects);
   addContacts(lines, frame.contacts);
   addVelocities(lines, frame.objects);

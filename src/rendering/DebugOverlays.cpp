@@ -76,4 +76,16 @@ void addVelocities(DebugLines &lines, std::span<const Object> objects) {
   }
 }
 
+void addGridCells(DebugLines &lines, std::span<const SpatialHash::Cell> cells,
+                  float cellSize) {
+  if (!(cellSize > 0.0F)) {
+    return;
+  }
+  for (const SpatialHash::Cell &cell : cells) {
+    addBox(lines, SpatialHash::cellBounds(cell.coord, cellSize),
+           cell.objects >= 2 ? debugColor::kCellShared
+                             : debugColor::kCellAlone);
+  }
+}
+
 } // namespace rubblesim
