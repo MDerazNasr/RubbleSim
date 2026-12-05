@@ -323,7 +323,7 @@ Goal: record once, reproduce exactly, scrub anywhere.
 
 Goal: three distinct, repeatable demonstrations with numbers attached.
 
-- [ ] **P7.1 Occupancy grid** — [core] rasterize bounds top-down into free, occupied, robot and cleared cells in the core.
+- [x] **P7.1 Occupancy grid** — [core] rasterize bounds top-down into free, occupied, robot and cleared cells in the core.
 - [ ] **P7.2 Occupancy view** — top-down panel with a cleared-path overlay and before/after comparison.
 - [ ] **P7.3 Blocked doorway** — finish `blocked_doorway.json`; blade clears a passage; report path cleared %.
 - [ ] **P7.4 Stack collapse** — `stack_collapse.json`; one hit starts a chain reaction; report settling time.

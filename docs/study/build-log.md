@@ -1486,3 +1486,36 @@ Phase 6" are updated.
 **Tests:** 5 new (419 in all), all passing. Four planted bugs: three
 caught; the fourth only made jumps slower, not wrong (an earlier task's
 test catches that).
+
+## P7.1 Occupancy grid
+
+Phase 7 starts: three repeatable demonstrations with numbers attached. The
+numbers need a **map of the floor**, so RubbleSim now keeps one: the arena
+cut into 10 cm squares, each marked free, occupied (rubble or a wall), the
+robot, or **cleared** (rubble stood there at the start and doesn't any
+more). It's the kind of map a real robot plans its route on, and it's how
+the doorway scenario will report how much of the passage was cleared.
+
+The doorway at the start and after 5 seconds of pushing:
+
+![The doorway's floor map: start and after 5 s](demos/P7.1-occupancy.png)
+
+```text
+$ ./build/rubblesim --scenario configs/blocked_doorway.json --headless --ticks 600
+occupancy  free 87.4%, occupied 8.4%, robot 1.2%, cleared 3.0% (100 x 100 cells of 0.10 m)
+```
+
+One known simplification: each object covers its box as seen from above,
+so the robot's blade, once turned, covers a square rather than a thin strip
+(the magenta square in the picture).
+
+**Tests:** 10 new (428 in all), all passing. Six planted bugs, all caught
+(one only after I made a test sharper: its example sat exactly where the
+right and wrong rules agree).
+
+**Graphics checkpoint:** the next task (P7.2) adds a **top-down view** of
+this map in the window: the first new kind of picture since Phase 5. My
+default is a small panel inset in the same flat colours as above, with a
+"cleared path" overlay and before/after. If you'd rather it look different
+(a larger side view, a heat map, matching the 3D scene's style), now is the
+moment to say.

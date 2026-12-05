@@ -915,3 +915,20 @@ records the reasoning in a form you can say out loud.
   a dependency for little gain here).
 - **Why:** many paths at a few seconds' cost, an oracle independent of the
   code under test, and repeatable failures.
+
+## D69. Occupancy: centre-sampled bounds on a 10 cm grid, cleared against the start (P7.1)
+
+- **Chose:** `OccupancyGrid` in the core over the arena at 10 cm; each
+  object's axis-aligned bounds rasterized by centre sampling with half-open
+  edges, closed-form spans per object; the floor skipped; the robot in a
+  second pass; Cleared = covered by movable objects in the first update and
+  free now; counts for the whole grid or a rectangle.
+- **Alternatives:** conservative rasterization (never misses obstacles,
+  overstates area); true rotated footprints (exact for planks and the
+  blade; more work, not needed for the metrics yet); probabilities per cell
+  (for sensor maps, Phase 9); a coarser 25 cm grid (cheaper, loses rubble
+  detail); "cleared" as "the robot drove over it" (doesn't measure rubble
+  moved).
+- **Why:** simple, exact counts that match intuition for area; cheap
+  (10,000 bytes, only each object's own cells visited); the cleared state
+  is exactly what the doorway and corridor scenarios report.

@@ -55,6 +55,7 @@ dig into), **L2** for the rest.
 | 4 MuJoCo and shapes | P4.1–P4.11 | [phase-4.md](quizzes/phase-4.md) | [rotation-and-mujoco](concepts/rotation-and-mujoco.md), [interfaces-and-ownership](concepts/interfaces-and-ownership.md) |
 | 5 Debug visualization | P5.1–P5.10 | [phase-5.md](quizzes/phase-5.md) | [debug-drawing](concepts/debug-drawing.md), [islands-and-union-find](concepts/islands-and-union-find.md), [profiling](concepts/profiling.md) |
 | 6 Deterministic replay | P6.1–P6.9 | [phase-6.md](quizzes/phase-6.md) | [state-hashing](concepts/state-hashing.md), [replay](concepts/replay.md) |
+| 7 Scenarios and occupancy (in progress) | P7.1– | [phase-7.md](quizzes/phase-7.md) | [occupancy-grids](concepts/occupancy-grids.md) |
 
 **Note on Phase 0:** P0.1 and P0.2 lessons were written for the old workflow,
 where you typed the code yourself; read them as explanations of what's in
