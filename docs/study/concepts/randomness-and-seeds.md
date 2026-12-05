@@ -55,6 +55,36 @@ One generator per purpose keeps things stable: if Phase 3 also used this
 generator, adding one draw there would shift every later number and change the
 layout. Seeds can be split (a new `Random` per purpose seeded from the first).
 
+## A different world every run, still repeatable (P7.5)
+
+The learner wanted a different mix of objects every run. That seems to
+fight determinism, but it doesn't: randomness only has to be **chosen once,
+at the start, and remembered**.
+
+1. **Fresh seed.** A scenario with `"seed": "fresh"` gets a new seed each
+   run from `std::random_device`, which asks the operating system for
+   unpredictable bits (from hardware noise and timing). It is used **once**,
+   to pick the seed, never inside the simulation.
+2. **Print it.** "Seed 752415 (fresh: repeat this run with --seed 752415)".
+   A run worth investigating can be reproduced exactly.
+3. **Everything else from the seed.** The scene's portable generator
+   (SplitMix64) draws how many objects, which kinds, which colours, where,
+   which way they face: the same seed gives the same room on any machine.
+4. **Recordings keep it.** The seed used and the object catalogue go into
+   the recording, so the replay rebuilds the same room even if the
+   catalogue file changes later.
+
+This is the standard pattern in procedural games ("world seeds"),
+randomized testing (log the seed of a failing run) and machine-learning
+experiments (record every seed).
+
+**Drawing a mix.** For each object: pick a kind uniformly among those not
+yet used up (a cap per kind stops one kind filling the room), pick one of
+its colours, a heading, then try up to 50 random spots until one is clear
+of everything placed so far (**rejection sampling**). An object that finds
+no room is skipped, so a crowded area gets fewer objects rather than
+overlapping ones.
+
 ## How to say it in an interview
 
 > "Generation is seeded: a SplitMix64 generator, plus my own float conversion,

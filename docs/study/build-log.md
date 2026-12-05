@@ -1598,3 +1598,31 @@ kind dropped onto the floor settles calmly.
 
 **Tests:** 8 new (446 in all), all 14 automatic checks passing. Six planted
 mistakes, all caught (two of them typos in the data file itself).
+
+## P7.5 Random object sets
+
+What you asked for: **every run now shows a different mix of objects**.
+The new random room picks 8 to 14 of the everyday objects (no more than two
+of any kind), in random colours, facing random ways, scattered in front of
+the robot, never overlapping. When it starts it prints the run's number:
+
+```text
+Seed 752415 (fresh: repeat this run with --seed 752415)
+```
+
+So a room you like (or one where something odd happens) can be brought
+back exactly, and recordings keep it too: a recorded random room replays
+perfectly, even if the object list changes later.
+
+![Four runs, four different rooms](demos/P7.5-rooms.png)
+
+Animation: [P7.5-rooms.gif](demos/P7.5-rooms.gif) (eight seeds, eight rooms).
+
+**Try it live:** `./build/rubblesim --scenario configs/random_room.json`
+(run it a few times), or `--seed 303` for the bottom-left room above.
+
+**Tests:** 9 new (455 in all), all 14 automatic checks passing, including:
+the same seed always makes the same room, 20 seeds make 20 different
+rooms, nothing overlaps, and a recorded random room replays to the exact
+same state. Six planted bugs, all caught (one only after I noticed a check
+I'd written hadn't actually been saved into the test file).

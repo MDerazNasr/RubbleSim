@@ -980,3 +980,21 @@ records the reasoning in a form you can say out loud.
   for ice, unnatural for hollow balls).
 - **Why:** data-driven, checkable against reality, one definition of each
   object for every scenario and for the random sets in P7.5.
+
+## D73. Random sets: a fresh, printed seed; the mix drawn from it; recordings keep the catalogue (P7.5)
+
+- **Chose:** `"seed": "fresh"` makes the app pick a six-digit seed from
+  `std::random_device` and print how to repeat it (`--seed` overrides);
+  `"random_objects"` (count range, area, optional kinds, max per kind)
+  draws kinds uniformly among those not used up, a random colour, heading
+  (balls turned any way) and a clear spot by rejection sampling, all from
+  the scene's SplitMix64; kinds resolved when the scenario is read;
+  recordings (format 3) embed the catalogue's JSON, and replays use it.
+- **Alternatives:** time-based seeds (collide within a second, less
+  random); random draws during the run (unrepeatable); weighted kind
+  choice (sensible later, e.g. more rubble than barrels); Poisson-disk
+  placement (even spacing; more code than the look needs); recording the
+  resolved objects instead of the catalogue (bigger, and duplicates the
+  scenario format).
+- **Why:** a different room every run, any run reproducible from one
+  printed number, replays immune to catalogue edits.

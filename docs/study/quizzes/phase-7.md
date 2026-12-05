@@ -261,3 +261,62 @@ You:
 > given (for turned or stacked objects).
 
 You:
+
+## P7.5 Random object sets
+
+**Q7.5a** *Interview:* How can each run be different and still be
+deterministic?
+
+> Randomness is chosen once at the start (a fresh seed from
+> `std::random_device`), printed, and everything after comes from that seed
+> through a portable generator. The same seed reproduces the run exactly;
+> recordings store it.
+
+You:
+
+**Q7.5b** Why does `std::random_device` never appear inside the simulation?
+
+> Its numbers are unpredictable and unrepeatable; using them during a run
+> would break determinism and replay. It only picks the seed.
+
+You:
+
+**Q7.5c** How is a kind chosen, and what stops the room filling with one
+kind?
+
+> Uniformly among the kinds not yet used `max_per_kind` times.
+
+You:
+
+**Q7.5d** What is rejection sampling, and what happens when the area is
+too crowded?
+
+> Try random positions until one is clear (up to 50 tries); an object that
+> never finds room is skipped, so crowding gives fewer objects, never
+> overlapping ones.
+
+You:
+
+**Q7.5e** Why does a recording now carry the object catalogue, and what
+changed in the format?
+
+> So a replay builds the same kinds even if configs/objects.json changes;
+> the format became version 3 ("catalogue"), still reading 1 and 2.
+
+You:
+
+**Q7.5f** Why do the random kinds get resolved when the scenario is read,
+not when the scene is built?
+
+> The scenario then carries complete kinds (sizes, masses, textures), so
+> building needs no catalogue and a typo in a kind's name fails at load,
+> with its location.
+
+You:
+
+**Q7.5g** Why did the determinism check start passing `--seed 4242`?
+
+> A fresh-seed scenario picks a different seed in each process; the
+> cross-process comparison needs both to use the same one.
+
+You:
