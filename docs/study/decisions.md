@@ -998,3 +998,19 @@ records the reasoning in a form you can say out loud.
   scenario format).
 - **Why:** a different room every run, any run reproducible from one
   printed number, replays immune to catalogue edits.
+
+## D74. The room: world-space tiling, decals for pictures, furniture as static boxes (P7.6)
+
+- **Chose:** a scenario `"room"` with floor and wall textures repeating
+  every `tile_metres` via world-space UVs in the shader (dominant plane of
+  the normal; GL_REPEAT copies cached separately); pictures and the rug as
+  drawn-only decals 5 and 2 mm off their surfaces; furniture as static
+  textured boxes against a named wall, turned to face in, and kept clear of
+  random objects; one wall cut down (`cutaway`) so the camera sees in.
+- **Alternatives:** UVs scaled per mesh (needs per-object meshes or a UV
+  scale uniform; world-space is simpler for axis-aligned rooms); pictures
+  as thin boxes in the world (physics for decoration); camera-dependent
+  wall hiding (better in a free camera; more code; fixed cutaway is enough
+  for the default views).
+- **Why:** the learner's cabin look with no new physics, a few lines of
+  shader, and a format a scenario can describe in data.

@@ -97,6 +97,31 @@ The texture gives the surface colour ("albedo"); lighting still shades it.
 pixel and no depth. The tint lets one texture come in many colours (the toy
 blocks in P7.4).
 
+## Repeating textures in world space (P7.6)
+
+A floor 8 m across with one plank picture stretched over it would have
+planks 8 m long. Instead the picture should **repeat** every metre whatever
+the floor's size. Two ways:
+
+- Scale the UVs per object (the floor's UVs go 0..8 instead of 0..1). Needs
+  each mesh's UVs to know its object's size.
+- **World-space UVs** (used here): the fragment shader ignores the mesh's
+  UVs and uses the pixel's world position divided by the tile size, on the
+  plane the surface faces most (x and z for the floor; x and y or z and y
+  for walls). This is a simple form of **triplanar mapping** (which blends
+  all three planes for curved surfaces). The texture's wrap mode must be
+  **repeat**, so coordinates beyond 0..1 tile.
+
+Floors, walls and terrain in games use this all the time: textures stay the
+same size on every surface, with no per-object UV work.
+
+## Decals
+
+Pictures on walls and the rug are **decals**: flat textured squares placed
+just off a surface (5 mm here, so they don't flicker against it: two
+surfaces at the same depth make **z-fighting**, the depth test picking one
+or the other per pixel at random). They're drawn only, not simulated.
+
 ## How to say it in an interview
 
 - **Graphics:** "Per-vertex UVs generated in code: a 3 × 2 atlas for boxes

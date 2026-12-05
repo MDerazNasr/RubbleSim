@@ -334,7 +334,7 @@ unlicensed).
 - [x] **P7.3 Asset pack** — the tileset (credited) and pixel textures for every object, the robot and the room, drawn in the sprites' style; `assets/CREDITS.md`.
 - [x] **P7.4 Object catalogue** — the 14 kinds from the sprite review with real sizes, masses, friction, bounciness and textures.
 - [x] **P7.5 Random object sets** — [core] each run draws a different combination (kinds, counts, colours, places) from the catalogue with a fresh, printed seed; `--seed` repeats a run; recordings keep it.
-- [ ] **P7.6 Room** — plank floor, walls with window and door, rug, furniture against the walls.
+- [x] **P7.6 Room** — plank floor, walls with window and door, rug, furniture against the walls.
 - [ ] **P7.7 Robot model** — a low-poly robot in the sprite's design, holding the blade.
 - [ ] **P7.8 Robot animation** — walk cycle from its speed; leans into a push when the blade is in contact; leans back when reversing.
 - [ ] **P7.9 Pixel look** — render at low resolution and scale up with nearest filtering, so every art style matches.

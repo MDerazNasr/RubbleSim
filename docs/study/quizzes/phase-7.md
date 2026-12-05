@@ -320,3 +320,55 @@ You:
 > cross-process comparison needs both to use the same one.
 
 You:
+
+## P7.6 Room
+
+**Q7.6a** *Interview:* How do the floor's planks stay a metre long on an
+8 m floor?
+
+> The shader uses world-space texture coordinates: the pixel's world
+> position divided by the tile size, on the plane the surface faces (x, z
+> for floors). The texture repeats (GL_REPEAT), so planks tile every metre
+> on any surface.
+
+You:
+
+**Q7.6b** Why are the window and rug drawn 5 mm (and 2 mm) off their
+surfaces?
+
+> Two surfaces at the same depth z-fight: the depth test picks either per
+> pixel and it flickers. A small offset puts the decal clearly in front.
+
+You:
+
+**Q7.6c** Why are pictures and the rug decals (drawn only) while the
+furniture is static boxes in the world?
+
+> Furniture blocks the robot and objects, so it must be in the physics;
+> a picture or a rug only changes the look, and adding them to the world
+> would add contacts, hash entries and things to bump into for nothing.
+
+You:
+
+**Q7.6d** How is a piece of furniture turned to face the room?
+
+> A turn about y by 0 (north wall), 180° (south), +90° (west) or −90°
+> (east): a turn by a takes the box's front (+z) to (sin a, 0, cos a).
+
+You:
+
+**Q7.6e** What is the cutaway wall for?
+
+> The camera looks in from the south; a full-height south wall would hide
+> the room, so it's cut down (to 25 cm here).
+
+You:
+
+**Q7.6f** Why do repeating textures need a separate GPU copy from the
+same picture used in an atlas?
+
+> Wrap mode is part of the texture: atlases need clamping (cells mustn't
+> borrow from neighbours), tiling needs repeat. The renderer caches the two
+> under different keys.
+
+You:

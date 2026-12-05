@@ -1626,3 +1626,27 @@ the same seed always makes the same room, 20 seeds make 20 different
 rooms, nothing overlaps, and a recorded random room replays to the exact
 same state. Six planted bugs, all caught (one only after I noticed a check
 I'd written hadn't actually been saved into the test file).
+
+## P7.6 Room
+
+The grey box is now **a cabin room** built from your interior-design
+sprite: a plank floor and boarded walls (the planks stay a metre long on
+any size of floor), a window, a door, a painting and a clock on the walls,
+the patterned rug, and a bookshelf, cabinet and drawers standing against
+the walls. The near wall is cut down so you can see in. The furniture is
+solid (the robot and objects bump into it, and random objects never land on
+it); the pictures and rug are only drawn.
+
+![The random room in the cabin (seed 303)](demos/P7.6-room.png)
+
+![The empty room, seen level with the floor](demos/P7.6-room-empty.png)
+
+Animation: [P7.6-room.gif](demos/P7.6-room.gif) (the robot driving
+through it).
+
+**Try it live:** `./build/rubblesim --scenario configs/random_room.json`.
+
+**Tests:** 7 new (462 in all) and a new picture check of the room, all 15
+automatic checks passing. Seven planted bugs, all caught.
+
+The robot is still a yellow box: its model is the next task.
