@@ -720,3 +720,17 @@ records the reasoning in a form you can say out loud.
 - **Why:** ImGui already draws text; projection is a few lines and is the
   interview-relevant part; labels only exist where ImGui runs (live app,
   `--panel` screenshots), which is where they are needed.
+
+## D57. Trails: an app-side, tick-sampled window (P5.8)
+
+- **Chose:** `TrajectoryTrails`, owned by the app, records each awake
+  movable object's centre every 4 ticks for 2 s in a per-object deque,
+  clears when the tick goes backwards; drawn as fading segments in the
+  scene layer.
+- **Alternatives:** history inside the world state (bloats snapshots and
+  copies for a view feature); sampling every frame (depends on frame rate);
+  every tick (4 times the memory, no visible gain); a ring buffer (no
+  allocations, more code; not needed at this size); drawing on top (paths
+  behind objects confuse depth).
+- **Why:** keeps the simulation state minimal and the view consistent at any
+  frame rate, with bounded memory.

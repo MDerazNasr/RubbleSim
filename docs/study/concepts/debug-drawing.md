@@ -135,6 +135,23 @@ The control panel lists the same contacts as a table (pair, normal, depth,
 push). It only lays out the rows on screen (Dear ImGui's list clipper), so a
 list of thousands costs no more than a dozen.
 
+## 10. Trails: history outside the simulation
+
+A trail shows where an object has been: a line through its last positions,
+fading with age. The world only knows the present, so the history is kept
+**beside** it, by the app: a small buffer per object, fed with each frame,
+holding a sample every few ticks for the last two seconds.
+
+- **Sample by simulation tick, not by frame.** At 60 or 144 frames a second
+  the trail must look the same, so a sample is taken when 4 ticks have
+  passed, however many frames that took.
+- **Bounded memory:** old samples drop off the front (a deque, or a ring
+  buffer), so memory never grows.
+- **Resets:** if the tick goes backwards, the scene was reset; the trails
+  start again rather than joining the old path to the new one.
+- **Fade:** each segment's colour is mixed from bright to dim by its age,
+  which shows the direction of travel in a still picture.
+
 ## How to say it in an interview
 
 - **Game engines/graphics:** "An immediate-mode debug-draw API: lines

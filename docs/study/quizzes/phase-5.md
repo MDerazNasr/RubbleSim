@@ -361,3 +361,42 @@ You:
 > are visible.
 
 You:
+
+## P5.8 Trajectory trails
+
+**Q5.8a** *Interview:* Why do the trails live outside the world state?
+
+> The world holds only the present, which keeps snapshots, copies and
+> replays simple. History is only needed for a debug view, so the app keeps
+> it beside the world and feeds it each frame.
+
+You:
+
+**Q5.8b** Why sample by simulation tick rather than by frame?
+
+> Frame rates vary (60, 144, hitches) and a frame may run one or several
+> steps. Sampling every 4 ticks gives the same trail regardless.
+
+You:
+
+**Q5.8c** How is the trail's memory kept bounded?
+
+> Each object keeps only samples from the last 240 ticks: new ones are
+> pushed at the back, old ones popped from the front (a sliding window in a
+> deque), so at most 61 samples each.
+
+You:
+
+**Q5.8d** How does the trail know the scene was reset, and what does it do?
+
+> The tick goes backwards. It clears every trail, so the old path isn't
+> joined to the new one.
+
+You:
+
+**Q5.8e** How does a still picture show which way an object went?
+
+> Each segment is coloured by its age, bright for the newest, fading to dim
+> for the oldest: the bright end is where it is now.
+
+You:

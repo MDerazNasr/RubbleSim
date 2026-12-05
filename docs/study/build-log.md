@@ -1163,3 +1163,18 @@ Animation (with the panel): [P5.7-ids.gif](demos/P5.7-ids.gif).
 
 **Tests:** 3 new (345 in all) and the contacts picture check now also looks
 for the label, all passing. Six planted bugs, all caught.
+
+## P5.8 Trajectory trails
+
+Moving objects now leave a **trail**: a thin warm line through where they
+have been in the last two seconds, bright near the object and fading
+behind it. When something comes to rest, its trail fades away.
+
+![The robot's route through the shapes scene](demos/P5.8-shapes-trails.png)
+
+![The tower coming down](demos/P5.8-stack-trails.png)
+
+Animation: [P5.8-trails.gif](demos/P5.8-trails.gif).
+
+**Tests:** 4 new (349 in all) and a new picture check of a falling crate's
+trail, all passing. Seven planted bugs, all caught.
