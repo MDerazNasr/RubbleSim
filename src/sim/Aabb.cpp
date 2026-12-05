@@ -23,6 +23,35 @@ Aabb aabbFromTransform(const Transform &transform) {
   return {transform.position - reach, transform.position + reach};
 }
 
+Aabb aabbOfShape(Shape shape, const Transform &transform) {
+  if (shape == Shape::Box) {
+    return aabbFromTransform(transform);
+  }
+  const float radius = 0.5F * transform.scale.x;
+  glm::vec3 reach(radius);
+  if (shape != Shape::Sphere) {
+    // The shape's own axis in the world, unit length.
+    const glm::vec3 axis = transform.rotation * glm::vec3(0.0F, 1.0F, 0.0F);
+    const float halfLength = 0.5F * transform.scale.y;
+    for (int i = 0; i < 3; ++i) {
+      const float along = std::abs(axis[i]);
+      if (shape == Shape::Cylinder) {
+        // The end discs: a disc of radius r facing along `axis` reaches
+        // r * sqrt(1 - axis_i^2) along world axis i. 1 - axis_i^2 is the
+        // other two components squared; adding those avoids subtracting two
+        // nearly equal numbers, which loses precision when axis_i is near 1.
+        const float a = axis[(i + 1) % 3];
+        const float b = axis[(i + 2) % 3];
+        const float spread = std::sqrt(a * a + b * b);
+        reach[i] = halfLength * along + radius * spread;
+      } else { // capsule: the straight part, then a ball on each end
+        reach[i] = (halfLength - radius) * along + radius;
+      }
+    }
+  }
+  return {transform.position - reach, transform.position + reach};
+}
+
 bool overlaps(const Aabb &a, const Aabb &b) {
   // Separating axis test for boxes: they are apart if, on any one axis, one
   // box ends before the other begins. Equal edges (touching) are not apart.

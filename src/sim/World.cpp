@@ -37,7 +37,7 @@ std::uint32_t World::addObject(Object object) {
   // Ids are given in creation order and never reused, so an id is always the
   // object's index.
   object.id = static_cast<std::uint32_t>(current.objects.size());
-  object.bounds = aabbFromTransform(object.transform);
+  object.bounds = backend->boundsOf(object);
   current.objects.push_back(object);
   return object.id;
 }

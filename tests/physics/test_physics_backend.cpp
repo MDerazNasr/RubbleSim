@@ -41,6 +41,10 @@ public:
 
   PhysicsEngine engine() const override { return PhysicsEngine::Mujoco; }
 
+  rubblesim::Aabb boundsOf(const Object &object) const override {
+    return rubblesim::aabbFromTransform(object.transform);
+  }
+
   void step(WorldState &state) override {
     ++calls->steps;
     calls->ticksSeen.push_back(state.tick);

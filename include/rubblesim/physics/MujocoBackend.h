@@ -39,6 +39,9 @@ public:
   ~MujocoBackend() override = default;
 
   PhysicsEngine engine() const override { return PhysicsEngine::Mujoco; }
+  Aabb boundsOf(const Object &object) const override {
+    return aabbOfShape(object.shape, object.transform);
+  }
   void step(WorldState &state) override;
   std::unique_ptr<PhysicsBackend> clone() const override;
 

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "rubblesim/sim/Shape.h"
 #include "rubblesim/sim/Transform.h"
 
 #include <glm/vec3.hpp>
@@ -24,6 +25,15 @@ struct Aabb {
 // scale is the object's size. A rotated box gets the box that encloses all its
 // corners, which is larger than the box itself.
 Aabb aabbFromTransform(const Transform &transform);
+
+// The tight AABB of the true shape, for engines that collide shapes as
+// themselves (MuJoCo). A box is as aabbFromTransform. A turned ball's AABB
+// stays the ball's (aabbFromTransform would enclose the turned unit cube, up
+// to 1.7 times wider). A cylinder or capsule reaches, along each world axis,
+// its half-length times how much its own axis points that way, plus its
+// radius times how much its round cross-section spreads that way. Sizes are
+// full sizes, as in Object (diameter across x and z, length along y).
+Aabb aabbOfShape(Shape shape, const Transform &transform);
 
 // True when the boxes share any point. Touching counts: a box resting exactly
 // on the floor overlaps it, so the floor's support is never missed.

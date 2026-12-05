@@ -278,7 +278,7 @@ void MujocoBackend::copyBack(WorldState &state) const {
       mju_rotVecQuat(spin.data(), qvel + 3, qpos + 3);
       object.angularVelocity = vectorFromMujoco(spin.data());
     }
-    object.bounds = aabbFromTransform(object.transform);
+    object.bounds = aabbOfShape(object.shape, object.transform);
   }
 }
 

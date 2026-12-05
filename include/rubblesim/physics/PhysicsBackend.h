@@ -1,6 +1,8 @@
 #pragma once
 
 #include "rubblesim/physics/PhysicsEngine.h"
+#include "rubblesim/sim/Aabb.h"
+#include "rubblesim/sim/Object.h"
 
 #include <memory>
 
@@ -30,6 +32,11 @@ public:
   // and heading from the command; afterwards it records the command and counts
   // the tick. Those are the same for every engine, so engines don't do them.
   virtual void step(WorldState &state) = 0;
+
+  // The bounds this engine gives an object placed as it is now: the box
+  // engine collides everything as the AABB of its turned box; MuJoCo uses the
+  // true shapes, so its bounds are the shape's own (aabbOfShape).
+  virtual Aabb boundsOf(const Object &object) const = 0;
 
   // A new engine with the same settings and the same engine-side state, so a
   // copied World behaves exactly like the original from then on.

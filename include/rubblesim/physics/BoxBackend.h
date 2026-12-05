@@ -15,6 +15,9 @@ public:
   BoxBackend(const PhysicsSettings &settings, float timestepSeconds);
 
   PhysicsEngine engine() const override { return PhysicsEngine::Box; }
+  Aabb boundsOf(const Object &object) const override {
+    return aabbFromTransform(object.transform);
+  }
 
   // One step, in this order:
   // 1. finds the contacts (pairs whose bounds overlap, from the spatial hash)
