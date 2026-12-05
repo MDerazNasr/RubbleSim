@@ -31,6 +31,9 @@ int main(int argc, char **argv) {
   for (const auto &[overlay, on] : options.overlayChanges) {
     app.setOverlay(overlay, on);
   }
+  if (options.checkDeterminism) {
+    return app.checkDeterminism(*options.ticks);
+  }
   if (options.headless) {
     return app.runHeadless(*options.ticks);
   }

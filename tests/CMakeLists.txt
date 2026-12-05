@@ -4,6 +4,7 @@ add_executable(rubblesim_tests
     test_main.cpp
     test_command_line.cpp
     profiling/test_frame_profile.cpp
+    replay/test_determinism.cpp
     replay/test_state_hash.cpp
     rendering/test_camera.cpp
     rendering/test_orbit_camera.cpp
@@ -146,3 +147,11 @@ add_test(NAME rubblesim_timing_screenshot
         "${CMAKE_CURRENT_SOURCE_DIR}/data/contact_stack.json"
         "${CMAKE_CURRENT_BINARY_DIR}/timing.ppm")
 set_tests_properties(rubblesim_timing_screenshot PROPERTIES LABELS gpu)
+
+# Every example scenario, run twice in one process and in two processes, must
+# give the same state hashes (P6.2).
+add_test(NAME rubblesim_determinism
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_determinism.py"
+        "$<TARGET_FILE:rubblesim>"
+        "${CMAKE_SOURCE_DIR}/configs")

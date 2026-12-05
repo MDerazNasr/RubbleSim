@@ -48,6 +48,22 @@ TEST_CASE("A screenshot with a view, ticks and the panel") {
   CHECK(parsed.options.panel);
 }
 
+TEST_CASE("A determinism check needs ticks and runs on its own") {
+  const ParsedCommandLine parsed =
+      parse({"--scenario", "configs/a.json", "--check-determinism", "--ticks",
+             "600"});
+  REQUIRE(parsed.error.empty());
+  CHECK(parsed.options.checkDeterminism);
+  CHECK(parsed.options.ticks == 600);
+
+  CHECK(parse({"--check-determinism"}).error ==
+        "--check-determinism needs --ticks N: how long to run");
+  CHECK(parse({"--check-determinism", "--ticks", "5", "--headless"}).error ==
+        "--check-determinism can't be used with --headless or --screenshot");
+  CHECK(rubblesim::usageText().find("--check-determinism") !=
+        std::string::npos);
+}
+
 TEST_CASE("Help can be asked for either way") {
   CHECK(parse({"-h"}).options.help);
   CHECK(parse({"--help"}).options.help);
@@ -76,7 +92,7 @@ TEST_CASE("Combinations that make no sense are errors") {
   CHECK(parse({"--headless"}).error ==
         "--headless needs --ticks N: how long to run");
   CHECK(parse({"--ticks", "10"}).error ==
-        "--ticks needs --headless or --screenshot");
+        "--ticks needs --headless, --screenshot or --check-determinism");
   CHECK(parse({"--seed", "3"}).error ==
         "--seed needs --scenario: the demo scene has no seed");
   CHECK(parse({"--headless", "--ticks", "1", "--screenshot", "a.ppm"}).error ==

@@ -39,6 +39,8 @@ std::string usageText() {
          "  --scenario FILE      load a scenario (default: the demo scene)\n"
          "  --seed N             use this seed instead of the scenario's\n"
          "  --headless           run without a window; needs --ticks\n"
+         "  --check-determinism  run twice for --ticks ticks and report the\n"
+         "                       first tick and object that differ\n"
          "  --ticks N            how many ticks to run (headless), or to run\n"
          "                       before a screenshot\n"
          "  --screenshot FILE    draw one frame offscreen to FILE (.ppm)\n"
@@ -75,6 +77,8 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
       options.help = true;
     } else if (arg == "--headless") {
       options.headless = true;
+    } else if (arg == "--check-determinism") {
+      options.checkDeterminism = true;
     } else if (arg == "--panel") {
       options.panel = true;
     } else if (arg == "--scenario" || arg == "--screenshot") {
@@ -131,14 +135,23 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
   }
 
   // Combinations that can't be right.
+  if (options.checkDeterminism && !options.ticks) {
+    return failWith("--check-determinism needs --ticks N: how long to run");
+  }
+  if (options.checkDeterminism && (options.headless || options.screenshot)) {
+    return failWith(
+        "--check-determinism can't be used with --headless or --screenshot");
+  }
   if (options.headless && !options.ticks) {
     return failWith("--headless needs --ticks N: how long to run");
   }
   if (options.headless && options.screenshot) {
     return failWith("--headless and --screenshot can't be used together");
   }
-  if (options.ticks && !options.headless && !options.screenshot) {
-    return failWith("--ticks needs --headless or --screenshot");
+  if (options.ticks && !options.headless && !options.screenshot &&
+      !options.checkDeterminism) {
+    return failWith(
+        "--ticks needs --headless, --screenshot or --check-determinism");
   }
   if (options.seed && !options.scenario) {
     return failWith("--seed needs --scenario: the demo scene has no seed");

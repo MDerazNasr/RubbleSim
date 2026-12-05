@@ -7,6 +7,7 @@
 #include "rubblesim/rendering/Camera.h"
 #include "rubblesim/rendering/ScreenLabels.h"
 #include "rubblesim/rendering/Screenshot.h"
+#include "rubblesim/replay/Determinism.h"
 #include "rubblesim/replay/StateHash.h"
 #include "rubblesim/sim/ContactGraph.h"
 
@@ -115,6 +116,42 @@ int Application::runHeadless(std::int64_t ticks) {
   std::printf("state hash %s\n",
               hashText(hashState(scene.world.state())).c_str());
   return 0;
+}
+
+int Application::checkDeterminism(std::int64_t ticks) {
+  // The command stream, worked out once, so both runs get exactly the same.
+  ScriptedInput drive = demoDrive();
+  std::vector<InputCommand> commands(static_cast<std::size_t>(ticks));
+  for (std::size_t i = 0; i < commands.size(); ++i) {
+    commands[i] = drive.commandFor(i);
+  }
+  // Two worlds built separately from the scenario, not one copied: building
+  // must be deterministic too.
+  Scene first = scenario ? buildScene(*scenario) : makeDemoScene();
+  Scene second = scenario ? buildScene(*scenario) : makeDemoScene();
+  const DeterminismReport report =
+      compareRuns(std::move(first.world), std::move(second.world), commands);
+
+  std::printf("scenario   %s\n",
+              scenario ? scenario->name.c_str() : "Demo scene");
+  if (scenario) {
+    std::printf("seed       %llu\n",
+                static_cast<unsigned long long>(scenario->seed));
+  }
+  std::printf("engine     %s\n",
+              scene.world.engine() == PhysicsEngine::Box ? "box" : "mujoco");
+  std::printf("compared   %llu states (start + %lld ticks)\n",
+              static_cast<unsigned long long>(report.ticksCompared),
+              static_cast<long long>(ticks));
+  if (!report.divergence) {
+    std::printf("result     identical; final hash %s\n",
+                hashText(report.finalHash).c_str());
+    return 0;
+  }
+  std::printf("result     DIVERGED at tick %llu\n",
+              static_cast<unsigned long long>(report.divergence->tick));
+  std::printf("first      %s\n", report.divergence->detail.c_str());
+  return 1;
 }
 
 int Application::run() {

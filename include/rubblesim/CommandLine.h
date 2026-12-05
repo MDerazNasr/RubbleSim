@@ -21,6 +21,7 @@ struct Options {
   std::optional<std::uint64_t> seed;               // --seed N
   std::optional<std::int64_t> ticks;               // --ticks N
   bool headless = false;                           // --headless
+  bool checkDeterminism = false;                   // --check-determinism
   std::optional<std::filesystem::path> screenshot; // --screenshot FILE
   std::optional<glm::vec3> view; // --view YAW PITCH DISTANCE (degrees, metres)
   bool panel = false;            // --panel

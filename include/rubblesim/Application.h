@@ -49,6 +49,11 @@ public:
   // the demo drive, and prints a summary. Returns the exit code.
   int runHeadless(std::int64_t ticks);
 
+  // Builds the scene twice and runs both for `ticks` ticks with the demo
+  // drive's commands, comparing their state hashes every tick (P6.2).
+  // Prints the result; returns 0 if they never differed, 1 if they did.
+  int checkDeterminism(std::int64_t ticks);
+
   // Draws the control panel into screenshots too (for demo pictures).
   void showPanelInScreenshots() { panelInScreenshots = true; }
 
