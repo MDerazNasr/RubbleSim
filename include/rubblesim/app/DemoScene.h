@@ -30,8 +30,9 @@ ScriptedInput demoDrive();
 std::vector<DrawItem> drawList(const FrameSnapshot &frame,
                                const std::vector<glm::vec3> &colors);
 
-// The debug lines for one frame, replacing what `lines` held. For now the
-// world's axes at the origin; Phase 5 adds the overlays.
+// The debug lines for one frame, replacing what `lines` held: every object's
+// bounds coloured by state, and the world's axes. Phase 5 adds more
+// overlays, and P5.9 makes each switchable.
 void debugLinesFor(const FrameSnapshot &frame, DebugLines &lines);
 
 } // namespace rubblesim

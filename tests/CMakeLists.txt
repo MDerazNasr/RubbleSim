@@ -14,8 +14,10 @@ add_executable(rubblesim_tests
     physics/test_physics_backend.cpp
     physics/test_rotation_state.cpp
     rendering/test_debug_lines.cpp
+    rendering/test_debug_overlays.cpp
     rendering/test_draw_parts.cpp
     rendering/test_primitive_factory.cpp
+    sim/test_shape_bounds.cpp
     sim/test_aabb.cpp
     sim/test_broadphase.cpp
     sim/test_broadphase_compare.cpp

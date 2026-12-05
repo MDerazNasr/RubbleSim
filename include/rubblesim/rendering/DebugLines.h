@@ -1,5 +1,7 @@
 #pragma once
 
+#include "rubblesim/sim/Aabb.h"
+
 #include <glm/vec3.hpp>
 
 #include <cstddef>
@@ -30,6 +32,9 @@ public:
 private:
   std::vector<DebugVertex> vertices;
 };
+
+// The 12 edges of an axis-aligned box.
+void addBox(DebugLines &lines, const Aabb &box, const glm::vec3 &color);
 
 // Axes from `origin` along the world's x, y and z, `length` metres long: x
 // red, y green, z blue. The usual first thing a debug drawer shows, to check

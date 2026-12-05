@@ -202,6 +202,7 @@ add_library(rubblesim_core STATIC
     src/rendering/Camera.cpp
     src/rendering/OrbitCamera.cpp
     src/rendering/DebugLines.cpp
+    src/rendering/DebugOverlays.cpp
     src/rendering/DrawParts.cpp
     src/rendering/PrimitiveFactory.cpp
     src/sim/Aabb.cpp
