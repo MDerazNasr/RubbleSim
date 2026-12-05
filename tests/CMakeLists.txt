@@ -190,3 +190,13 @@ add_test(NAME rubblesim_textures_screenshot
         "${CMAKE_CURRENT_SOURCE_DIR}/data/textured.json"
         "${CMAKE_CURRENT_BINARY_DIR}/textures.ppm")
 set_tests_properties(rubblesim_textures_screenshot PROPERTIES LABELS gpu)
+
+# The art: proportions, no holes, credits, regenerated identically, drawn
+# without warnings (P7.3).
+add_test(NAME rubblesim_assets
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_assets.py"
+        "$<TARGET_FILE:rubblesim>"
+        "${CMAKE_SOURCE_DIR}"
+        "${CMAKE_CURRENT_BINARY_DIR}")
+set_tests_properties(rubblesim_assets PROPERTIES LABELS gpu)
