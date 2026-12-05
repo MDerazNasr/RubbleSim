@@ -98,3 +98,60 @@ You:
 > has no cancellation.
 
 You:
+
+## P5.3 Contacts and normals
+
+**Q5.3a** What three things does a contact carry that the overlay draws, and
+how is each one shown?
+
+> The point (a small white cross), the normal (the direction of an orange
+> arrow, from the first object towards the second) and the strength, the
+> impulse the solver gave it (the arrow's length).
+
+You:
+
+**Q5.3b** *Interview:* The contact between two stacked crates is inside
+both of them. How do you make it visible, and what must you be careful of?
+
+> Draw it in an "on top" layer: after everything else, with the depth test
+> switched off, then switch it back on. It must be drawn last, or anything
+> drawn afterwards could cover it; and the depth test must be restored, or
+> the next frame's scene is drawn wrongly.
+
+You:
+
+**Q5.3c** Why is the arrow's length based on the square root of the
+strength, not the strength itself?
+
+> Strengths range from about 1 N·s (resting) to hundreds (a crash). Linear
+> scaling makes one end invisible or the other huge. With the square root,
+> 100 times stronger is only 10 times longer. A 5 cm minimum keeps idle
+> contacts visible; a 1 m cap keeps crashes on screen.
+
+You:
+
+**Q5.3d** How do you find a direction "to the side" of an arrow for its
+head, and what goes wrong for a vertical arrow?
+
+> Cross the arrow's direction with straight up. For a vertical arrow the two
+> are parallel, the cross product is zero and normalising it gives NaN, so
+> fall back to crossing with x.
+
+You:
+
+**Q5.3e** *Interview:* How does the renderer get the contacts without being
+able to change the simulation?
+
+> `FrameSnapshot` holds a `std::span<const Contact>`: a pointer and a length
+> into the world's own contacts, read-only and not copied. It is valid until
+> the world steps again, which the frame loop guarantees.
+
+You:
+
+**Q5.3f** Which planted bug could only the picture check catch, and why?
+
+> Drawing the on-top layer with the depth test still on. The line data is
+> identical; only the GPU's state differs, which unit tests (no OpenGL)
+> can't see.
+
+You:

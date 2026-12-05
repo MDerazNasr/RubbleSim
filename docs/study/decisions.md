@@ -645,3 +645,20 @@ records the reasoning in a form you can say out loud.
   depth offset in clip space (grows with distance, unevenly).
 - **Why:** the overlay shows what the engine actually uses; the nudge fixes
   every overlay at once without moving anything on screen.
+
+## D52. Contacts drawn on top, arrows scaled by the square root (P5.3)
+
+- **Chose:** debug lines get two layers, depth-tested scene and on-top (drawn
+  last, depth test off); contacts go on top as a white cross and an orange
+  normal arrow `0.05 + 0.1·sqrt(impulse)` m long, capped at 1 m. The
+  renderer reads the contacts through `FrameSnapshot::contacts`, a const
+  span over the world's own list.
+- **Alternatives:** contacts in the scene layer (hidden inside the crates
+  they belong to); everything on top (front and back hard to tell, D50);
+  linear arrow length (resting contacts vanish or crashes fill the screen);
+  log scale (needs a floor near zero, harder to read off); a fixed length
+  (loses how hard things press); copying contacts into the snapshot (a
+  copy every frame for nothing).
+- **Why:** contacts are inside objects by nature, while bounds read better
+  with depth; the square root keeps resting and impact contacts both
+  readable; the span keeps the renderer read-only at no cost.

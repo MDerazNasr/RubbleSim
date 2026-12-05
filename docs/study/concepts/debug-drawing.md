@@ -52,7 +52,15 @@ colour, each vertex 24 bytes apart: the *stride*).
 - **Without it** (an "x-ray" overlay), lines always show, which helps for
   things inside objects but makes it hard to tell front from back.
 
-Engines often offer both. **Z-fighting:** a line exactly on a surface (the
+Engines often offer both, and since P5.3 RubbleSim does too: each line
+goes into a **layer**. The scene layer is drawn with the depth test; the
+on-top layer is drawn after it with the depth test switched off
+(`glDisable(GL_DEPTH_TEST)`), so it shows through everything. Contacts use
+it, because the contact between two stacked crates is inside both of them.
+Order matters: on-top lines must be drawn last, or later drawing would
+cover them.
+
+**Z-fighting:** a line exactly on a surface (the
 axes on the floor, a box's bounds on its own faces) has the same depth as
 the surface, and rounding decides pixel by pixel which wins, so it breaks
 up or flickers. Fixes: lift it (the axes, 1 cm), or a **depth bias**.
@@ -74,6 +82,24 @@ might touch. How tight they are depends on the engine:
   centre ± radius; a cylinder or capsule reaches, along each world axis,
   half its length × how much its own axis points that way, plus its radius
   × how much its round cross-section spreads that way.
+
+## 6. Drawing a contact
+
+A contact is a point, a normal (unit vector from the pair's first object
+towards the second) and a strength (the impulse the solver gave it, in
+newton-seconds). RubbleSim draws a small white cross at the point and an
+orange arrow along the normal. The arrow's length is
+`0.05 + 0.1 * sqrt(strength)` metres, at most 1 m:
+
+- The **square root** squeezes a huge range into a readable one: a resting
+  crate's contact (about 1.6 N·s a step) and a crash 100 times stronger
+  differ by 10 times in growth, not 100.
+- The **5 cm minimum** keeps a contact that does no work visible.
+
+An arrowhead is two short lines back from the tip, splayed sideways. To get
+"sideways", take the cross product of the arrow with any direction not
+parallel to it (straight up, or x if the arrow is vertical: the cross
+product of parallel vectors is zero).
 
 ## How to say it in an interview
 

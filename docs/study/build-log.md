@@ -1079,3 +1079,19 @@ as it turned (MuJoCo objects now get boxes that fit their real shape).
 
 **Tests:** 9 new (324 in all) and two new pixel checks, all passing. Six
 planted bugs, all caught (two only after adding tests for them).
+
+## P5.3 Contacts and normals
+
+You can now see where things touch. Each contact is a small **white cross**,
+with an **orange arrow** showing which way the push goes; the harder the
+push, the longer the arrow. They are drawn through the objects, because a
+contact between two stacked crates is hidden inside them.
+
+![The stack test as the robot hits it: an arrow up into each crate from the one below, and a sideways one from the robot](demos/P5.3-stack-contacts.png)
+
+![The shapes scene during the push](demos/P5.3-shapes-contacts.png)
+
+Animation: [P5.3-contacts.gif](demos/P5.3-contacts.gif).
+
+**Tests:** 5 new (329 in all) and a new picture check that looks at two
+stacked crates from the front, all passing. Five planted bugs, all caught.
