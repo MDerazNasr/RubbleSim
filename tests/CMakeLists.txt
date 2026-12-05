@@ -24,6 +24,7 @@ add_executable(rubblesim_tests
     physics/test_rotation_state.cpp
     rendering/test_debug_lines.cpp
     rendering/test_debug_overlays.cpp
+    rendering/test_robot_model.cpp
     rendering/test_screen_labels.cpp
     rendering/test_trajectory_trails.cpp
     rendering/test_draw_parts.cpp
@@ -212,3 +213,12 @@ add_test(NAME rubblesim_room_screenshot
         "${CMAKE_CURRENT_SOURCE_DIR}/data/room.json"
         "${CMAKE_CURRENT_BINARY_DIR}/room.ppm")
 set_tests_properties(rubblesim_room_screenshot PROPERTIES LABELS gpu)
+
+# The robot model behind the blade: visor, grille, antenna, stripes (P7.7).
+add_test(NAME rubblesim_robot_screenshot
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_robot.py"
+        "$<TARGET_FILE:rubblesim>"
+        "${CMAKE_CURRENT_SOURCE_DIR}/data/robot.json"
+        "${CMAKE_CURRENT_BINARY_DIR}/robot.ppm")
+set_tests_properties(rubblesim_robot_screenshot PROPERTIES LABELS gpu)

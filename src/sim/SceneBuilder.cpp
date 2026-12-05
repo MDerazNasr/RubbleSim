@@ -131,13 +131,9 @@ Scene buildScene(const Scenario &scenario) {
   physics.gravity = scenario.gravity;
   physics.linearDamping = scenario.linearDamping;
   physics.cellSize = scenario.cellSize;
-  Scene scene{
-      World(1.0F / static_cast<float>(scenario.stepsPerSecond), physics),
-      {},
-      {},
-      {},
-      {},
-      {}};
+  Scene scene;
+  scene.world =
+      World(1.0F / static_cast<float>(scenario.stepsPerSecond), physics);
   const ArenaSpec &arena = scenario.arena;
   const float halfWidth = arena.width / 2.0F;
   const float halfDepth = arena.depth / 2.0F;
@@ -244,7 +240,15 @@ Scene buildScene(const Scenario &scenario) {
                                 spec.position.y};
     blade.transform.scale = {spec.width, spec.height, spec.thickness};
     const std::uint32_t id = scene.world.addObject(blade);
-    scene.colors.push_back(kPusherColor);
+    if (spec.robot) {
+      // The blade in steel with hazard stripes, the robot drawn behind it.
+      scene.colors.push_back(glm::vec3(1.0F));
+      scene.textures.resize(scene.colors.size());
+      scene.textures.back() = "robot/blade.png";
+      scene.drawRobot = true;
+    } else {
+      scene.colors.push_back(kPusherColor);
+    }
     scene.world.setPusher(id, spec.maxSpeed);
   }
   return scene;

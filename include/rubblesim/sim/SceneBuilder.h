@@ -28,6 +28,8 @@ struct Scene {
     Transform transform;
   };
   std::vector<Decal> decals;
+  // Draw the robot model behind the pusher's blade (P7.7).
+  bool drawRobot = false;
   // Problems worth telling the user, such as rubble that found no room.
   std::vector<std::string> warnings;
 };

@@ -73,6 +73,9 @@ struct PusherSpec {
   float height = 0.5F;
   float thickness = 0.15F;
   float maxSpeed = 2.0F; // metres per second
+  // Draw the robot (P7.7) behind the blade, and the blade in its steel and
+  // hazard stripes; otherwise the blade is a plain yellow box.
+  bool robot = false;
 };
 
 // One kind of everyday object (P7.4): its shape, real size and mass, how it

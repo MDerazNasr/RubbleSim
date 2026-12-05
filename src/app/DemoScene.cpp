@@ -1,5 +1,7 @@
 #include "rubblesim/app/DemoScene.h"
 
+#include "rubblesim/rendering/RobotModel.h"
+
 #include "rubblesim/rendering/DebugOverlays.h"
 
 #include <glm/gtc/constants.hpp>
@@ -145,6 +147,18 @@ std::vector<DrawItem> drawList(const FrameSnapshot &frame, const Scene &scene) {
       item.tileMetres = scene.tileMetres[object.id];
     }
     items.push_back(std::move(item));
+  }
+  // The robot behind the blade (P7.7): drawn only.
+  if (scene.drawRobot && frame.pusherId) {
+    for (const ModelPart &part :
+         robotModel(frame.objects[*frame.pusherId].transform)) {
+      DrawItem item;
+      item.shape = part.shape;
+      item.transform = part.transform;
+      item.color = part.color;
+      item.texture = part.texture;
+      items.push_back(std::move(item));
+    }
   }
   // Pictures and the rug (P7.6): drawn only, never simulated.
   for (const Scene::Decal &decal : scene.decals) {

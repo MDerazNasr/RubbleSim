@@ -163,14 +163,16 @@ ArenaSpec readArena(const json &node, const std::string &where) {
 }
 
 PusherSpec readPusher(const json &node, const std::string &where) {
-  checkObject(node, where,
-              {"position", "width", "height", "thickness", "max_speed"});
+  checkObject(
+      node, where,
+      {"position", "width", "height", "thickness", "max_speed", "robot"});
   PusherSpec pusher;
   read(node, "position", where, pusher.position);
   read(node, "width", where, pusher.width, kMinSize, 100.0F);
   read(node, "height", where, pusher.height, kMinSize, 100.0F);
   read(node, "thickness", where, pusher.thickness, kMinSize, 100.0F);
   read(node, "max_speed", where, pusher.maxSpeed, 0.0F, 100.0F);
+  read(node, "robot", where, pusher.robot);
   return pusher;
 }
 
