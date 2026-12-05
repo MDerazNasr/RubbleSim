@@ -207,9 +207,9 @@ int Application::runHeadless(std::int64_t ticks) {
   }
   const std::chrono::duration<double> wall =
       std::chrono::steady_clock::now() - start;
-  std::optional<SeekResult> jumped;
-  if (seekTarget) {
-    jumped = seekReplay(*seekTarget);
+  std::vector<SeekResult> jumps;
+  for (const std::uint64_t target : seekTargets) {
+    jumps.push_back(seekReplay(target));
   }
 
   const FrameSnapshot frame = scene.world.frame();
@@ -236,12 +236,14 @@ int Application::runHeadless(std::int64_t ticks) {
     const glm::vec3 &at = frame.objects[*frame.pusherId].transform.position;
     std::printf("pusher at  (%.3f, %.3f, %.3f)\n", at.x, at.y, at.z);
   }
-  if (jumped) {
+  for (std::size_t i = 0; i < jumps.size(); ++i) {
+    const std::uint64_t to =
+        std::min(seekTargets[i], replay ? replay->tickCount() : 0);
     std::printf("seek       to tick %llu from %s %llu (%llu ticks simulated)\n",
-                static_cast<unsigned long long>(scene.world.tick()),
-                jumped->fromKeyframe ? "keyframe" : "tick",
-                static_cast<unsigned long long>(jumped->startTick),
-                static_cast<unsigned long long>(jumped->ticksSimulated));
+                static_cast<unsigned long long>(to),
+                jumps[i].fromKeyframe ? "keyframe" : "tick",
+                static_cast<unsigned long long>(jumps[i].startTick),
+                static_cast<unsigned long long>(jumps[i].ticksSimulated));
   }
   // The same scenario, seed and ticks always print the same hash (P6.1).
   std::printf("state hash %s\n",
@@ -326,8 +328,8 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
     profile.record(sections.simulationSeconds, sections);
     trails.record(scene.world.frame());
   }
-  if (seekTarget) {
-    seekReplay(*seekTarget);
+  for (const std::uint64_t target : seekTargets) {
+    seekReplay(target);
     trails.record(scene.world.frame()); // backwards: the trails start again
   }
   std::function<void()> overlay;

@@ -56,8 +56,9 @@ public:
   // How many ticks the replay holds; 0 if not replaying.
   std::uint64_t replayLength() const;
   // After a headless run or before a screenshot, jump the replay to `tick`
-  // (P6.8, --seek), the way the timeline does.
-  void seekAfterRun(std::uint64_t tick) { seekTarget = tick; }
+  // (P6.8, --seek), the way the timeline does. Several jumps happen in the
+  // order given (P6.9).
+  void seekAfterRun(std::uint64_t tick) { seekTargets.push_back(tick); }
 
   // Runs the simulation for `ticks` ticks with no window at all, steered by
   // the demo drive (or the replay), and prints a summary. Returns the exit
@@ -160,7 +161,7 @@ private:
   KeyframeStore keyframes;
   // The replay's commands, looked up by tick when jumping around.
   std::optional<ReplayInput> replayInput;
-  std::optional<std::uint64_t> seekTarget; // --seek
+  std::vector<std::uint64_t> seekTargets; // --seek, in order
   // Moves the replay to `tick` (clamped to its length) through the
   // keyframes; returns what the jump did.
   SeekResult seekReplay(std::uint64_t tick);

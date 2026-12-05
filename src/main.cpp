@@ -30,8 +30,8 @@ int main(int argc, char **argv) {
   if (options.replay && !app.loadReplay(*options.replay)) {
     return 1;
   }
-  if (options.seek) {
-    app.seekAfterRun(*options.seek);
+  for (const std::uint64_t tick : options.seeks) {
+    app.seekAfterRun(tick);
   }
 
   if (options.record) {

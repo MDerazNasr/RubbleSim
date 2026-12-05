@@ -24,7 +24,7 @@ struct Options {
   bool checkDeterminism = false;                   // --check-determinism
   std::optional<std::filesystem::path> record;     // --record FILE
   std::optional<std::filesystem::path> replay;     // --replay FILE
-  std::optional<std::uint64_t> seek;               // --seek TICK
+  std::vector<std::uint64_t> seeks;                // each --seek TICK, in order
   std::optional<std::filesystem::path> screenshot; // --screenshot FILE
   std::optional<glm::vec3> view; // --view YAW PITCH DISTANCE (degrees, metres)
   bool panel = false;            // --panel

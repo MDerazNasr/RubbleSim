@@ -8,6 +8,7 @@ add_executable(rubblesim_tests
     replay/test_keyframes.cpp
     replay/test_player.cpp
     replay/test_recording.cpp
+    replay/test_scrub.cpp
     replay/test_state_hash.cpp
     replay/test_timeline.cpp
     rendering/test_camera.cpp

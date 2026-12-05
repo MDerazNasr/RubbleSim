@@ -129,6 +129,16 @@ assert "seek       to tick 130 from keyframe 120 (10 ticks simulated)" in \
 assert hash_of("--ticks", "300", "--seek", "9999") == hash_of()  # the end
 print("seek: lands on the straight run's states")
 
+# Many jumps in a row through the app (P6.9): a fixed random walk; the state
+# after the last equals playing straight to that tick.
+import random
+walk = random.Random(9).sample(range(601), 20)
+result = run("--replay", str(out / "doorway.json"), "--headless",
+             *[arg for tick in walk for arg in ("--seek", str(tick))])
+assert result.stdout.count("seek       to tick") == 20, result.stdout
+assert final_hash(result) == hash_of("--ticks", str(walk[-1])), walk
+print(f"20 jumps: ends exactly as playing to tick {walk[-1]}")
+
 # The timeline slider shows where the replay is: its handle a quarter of the
 # way along at tick 150 of 600.
 image = out / "timeline.ppm"

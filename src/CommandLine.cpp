@@ -49,7 +49,8 @@ std::string usageText() {
          "  --replay FILE        play a recording (with the window,\n"
          "                       --headless or --screenshot)\n"
          "  --seek TICK          after --ticks, jump the replay to TICK\n"
-         "                       (headless or screenshot)\n"
+         "                       (headless or screenshot); repeat to jump\n"
+         "                       several times, in order\n"
          "  --view YAW PITCH D   screenshot camera: degrees, degrees, metres\n"
          "  --panel              draw the control panel in the screenshot\n"
          "  --show NAME          turn a debug overlay on (bounds, contacts,\n"
@@ -112,7 +113,7 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
       if (!tick) {
         return failWith("--seek needs a tick: a whole number of 0 or more");
       }
-      options.seek = *tick;
+      options.seeks.push_back(*tick);
       ++i;
     } else if (arg == "--ticks") {
       const auto text = value(1);
@@ -162,7 +163,7 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
     return failWith(
         "--check-determinism can't be used with --headless or --screenshot");
   }
-  if (options.seek &&
+  if (!options.seeks.empty() &&
       (!options.replay || !(options.headless || options.screenshot))) {
     return failWith("--seek needs --replay, and --headless or --screenshot");
   }

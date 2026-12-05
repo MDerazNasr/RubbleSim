@@ -102,7 +102,13 @@ TEST_CASE("A replay can jump to a tick after running") {
   const ParsedCommandLine parsed =
       parse({"--replay", "r.json", "--headless", "--seek", "130"});
   REQUIRE(parsed.error.empty());
-  CHECK(parsed.options.seek == 130U);
+  REQUIRE(parsed.options.seeks.size() == 1);
+  CHECK(parsed.options.seeks[0] == 130U);
+  // Several jumps, in order.
+  const ParsedCommandLine walk = parse(
+      {"--replay", "r.json", "--headless", "--seek", "500", "--seek", "20"});
+  REQUIRE(walk.error.empty());
+  CHECK(walk.options.seeks == std::vector<std::uint64_t>{500, 20});
   CHECK(parse({"--replay", "r.json", "--screenshot", "a.ppm", "--ticks", "600",
                "--seek", "150"})
             .error.empty());
