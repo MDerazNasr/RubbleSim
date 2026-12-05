@@ -1440,3 +1440,27 @@ task; this one built and tested the jumping itself.
 
 **Tests:** 7 new (412 in all), all passing, on both physics engines. Six
 planted bugs, all caught.
+
+## P6.8 Replay controls
+
+Replays now have **controls**. The panel's new "Replay" section has a
+**timeline slider** you can drag to any moment, buttons to jump to the
+start or end, a second back or forwards, or a single step, and the
+verification status. The keys work too: Left/Right step one tick (hold to
+keep going), with Shift a second, Home/End to the ends. Pause, step,
+cameras and overlays work during playback as before.
+
+![The replay controls at tick 400](demos/P6.8-replay-controls.png)
+
+Animation: [P6.8-replay-controls.gif](demos/P6.8-replay-controls.gif)
+(forwards to the end, back to tick 160, forwards again; the slider
+follows).
+
+**Try it live:** `./build/rubblesim --replay docs/study/demos/P6.4-doorway-run.json`,
+then drag the slider, or pause with Space and use the arrow keys.
+
+**Tests:** 2 new (414 in all) and the playback check extended (jumping
+lands exactly where playing straight would; the slider's handle is in the
+right place in a screenshot), all passing. Five planted bugs, all caught.
+Dragging and the keys themselves need a real window: they're the one part
+to try by hand.

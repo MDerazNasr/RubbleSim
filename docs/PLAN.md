@@ -314,7 +314,7 @@ Goal: record once, reproduce exactly, scrub anywhere.
 - [x] **P6.5 Replay verification** — store periodic hashes in the file and warn on mismatch.
 - [x] **P6.6 Keyframes** — [core] snapshot the full state every 120 ticks in memory.
 - [x] **P6.7 Timeline scrubbing** — [core] restore the nearest keyframe and re-simulate to the chosen tick.
-- [ ] **P6.8 Replay controls** — play, pause, step, scrub, camera switching and overlays during playback.
+- [x] **P6.8 Replay controls** — play, pause, step, scrub, camera switching and overlays during playback.
 - [ ] **P6.9 Scrub test** — state reached by scrubbing equals state reached by playing straight through.
 
 **Done when:** a recorded run replays with matching hashes at every checked tick, including after scrubbing backwards.

@@ -884,3 +884,19 @@ records the reasoning in a form you can say out loud.
   collisions and friction lose information).
 - **Why:** bounded cost for any jump, cheap small steps, and exactness
   inherited from whole-World keyframes and determinism.
+
+## D67. Replay controls: a timeline slider, jump buttons and keys (P6.8)
+
+- **Chose:** a "Replay" panel section (only while replaying) with a slider
+  over 0 to the recording's length, buttons |< −1s −1 +1 +1s >|, the
+  checkpoint and keyframe status; keys Left/Right (a tick; a second with
+  Shift; repeating when held), Home/End. All go through `scrubTarget`
+  (pure, clamped) and `seekReplay` → `seekTo`. Pause, step, cameras and
+  overlays work as in live mode. `--seek TICK` reaches the same path
+  headless and in screenshots. The Timing section starts closed during
+  replays so the panel fits.
+- **Alternatives:** a separate replay window or mode (duplicated UI);
+  playback speed control (useful, not asked for yet); scrubbing that
+  pauses automatically (video players don't; kept the current state).
+- **Why:** every control funnels into one tested seek function; the UI
+  itself is thin and checked by picture.

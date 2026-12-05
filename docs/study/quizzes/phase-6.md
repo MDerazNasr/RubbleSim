@@ -475,3 +475,49 @@ again. What had to change in the verifier?
 > M checkpoints match" never exceeds M.
 
 You:
+
+## P6.8 Replay controls
+
+**Q6.8a** What happens, step by step, when you drag the timeline slider to
+tick 150 while the replay is at 600?
+
+> The panel reports `seek = 150` as an action; the app calls `seekReplay`,
+> which clamps the tick and calls `seekTo`: the keyframe at 120 is copied
+> into the world and 30 ticks are simulated with the recorded commands. The
+> renderer, overlays and panel then draw the new snapshot; the trails see
+> the tick go backwards and start again.
+
+You:
+
+**Q6.8b** Why compute jump targets with a separate `scrubTarget` function?
+
+> It's the one piece of logic in the controls that can be wrong at the
+> edges (going below 0 with unsigned numbers wraps round; going past the
+> end). As a pure function it is unit-tested without a window.
+
+You:
+
+**Q6.8c** *Interview:* `std::uint64_t tick = 50; tick - 120` is what?
+
+> 2⁶⁴ − 70, about 1.8 × 10¹⁹: unsigned subtraction wraps round. Clamp
+> before subtracting (`tick > by ? tick - by : 0`).
+
+You:
+
+**Q6.8d** What can't the automated tests check here, and how was the rest
+covered?
+
+> Mouse dragging and key presses need a real window. The same code paths
+> are reached through `--seek` (headless and screenshots), and a picture
+> check finds the slider's handle a quarter of the way along at tick 150 of
+> 600.
+
+You:
+
+**Q6.8e** Why do arrow keys repeat when held, but Space doesn't?
+
+> Scrubbing is a "keep going" action; toggling pause on every repeat would
+> flicker. The input class keeps presses and repeats apart, and only the
+> scrub keys accept repeats.
+
+You:
