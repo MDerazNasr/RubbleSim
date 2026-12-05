@@ -167,6 +167,10 @@ std::unique_ptr<InputSource> Application::scriptedCommands() const {
   if (replay) {
     return std::make_unique<ReplayInput>(replay->commands);
   }
+  if (scenario && !scenario->drive.empty()) { // the scenario's own (P7.11)
+    return std::make_unique<ScriptedInput>(
+        driveKeys(scenario->drive, scenario->stepsPerSecond));
+  }
   return std::make_unique<ScriptedInput>(demoDrive());
 }
 
@@ -298,6 +302,12 @@ int Application::runHeadless(std::int64_t ticks) {
                 percent(cells.robot), percent(cells.cleared),
                 occupancy->width(), occupancy->depth(),
                 static_cast<double>(occupancy->cellSize()));
+    if (scenario->path) { // P7.11
+      const PathSpec &path = *scenario->path;
+      std::printf("%s\n", describeClearance(path.name, occupancy->clearance(
+                                                           path.min, path.max))
+                              .c_str());
+    }
   }
   // The same scenario, seed and ticks always print the same hash (P6.1).
   std::printf("state hash %s\n",
@@ -403,7 +413,7 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
     };
   }
   debugLinesFor(scene.world.frame(), trails, overlays, debugLines,
-                floorMap ? &*floorMap : nullptr);
+                floorMap ? &*floorMap : nullptr, pathToClear());
   renderer->setPixelHeight(pixelHeight);
   const bool saved =
       saveFrame(*renderer, drawList(scene.world.frame(), scene, robot.pose()),
@@ -568,7 +578,7 @@ void Application::tick() {
     const ScopedTimer timer(sections.renderSeconds);
     trails.record(frame);
     debugLinesFor(frame, trails, overlays, debugLines,
-                  floorMap ? &*floorMap : nullptr);
+                  floorMap ? &*floorMap : nullptr, pathToClear());
     // The look can change at any time (P, a reset, a new scenario).
     renderer->setPixelHeight(pixelHeight);
     renderer->draw(drawList(frame, scene, robot.pose()), debugLines,
@@ -588,6 +598,10 @@ void Application::animateRobot(const FrameSnapshot &frame, float seconds) {
   const Object &blade = frame.objects[*frame.pusherId];
   robot.update(blade.velocity, blade.transform.rotation, isPushing(frame),
                seconds);
+}
+
+const PathSpec *Application::pathToClear() const {
+  return scenario && scenario->path ? &*scenario->path : nullptr;
 }
 
 void Application::updateFloorMap(const FrameSnapshot &frame) {
@@ -724,8 +738,12 @@ void Application::updatePanel(const FrameSnapshot &frame, bool fixedSize) {
     mapNow.emplace(occupancyImage(*floorMap, OccupancyMoment::Now));
     mapStart.emplace(occupancyImage(*floorMap, OccupancyMoment::Start));
     info.occupancy =
-        OccupancyPanel{mapStart->id(), mapNow->id(), floorMap->width(),
-                       floorMap->depth(), floorMap->counts()};
+        OccupancyPanel{mapStart->id(),    mapNow->id(),       floorMap->width(),
+                       floorMap->depth(), floorMap->counts(), std::nullopt};
+    if (const PathSpec *path = pathToClear()) {
+      info.occupancy->path = describeClearance(
+          path->name, floorMap->clearance(path->min, path->max));
+    }
   }
   const ContactGroups groups = findContactGroups(frame.objects, frame.contacts);
   info.groupCount = groups.groupCount;

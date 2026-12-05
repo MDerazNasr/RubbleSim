@@ -57,4 +57,17 @@ void addOccupancy(DebugLines &lines, const OccupancyGrid &grid) {
   }
 }
 
+void addPathOutline(DebugLines &lines, glm::vec2 min, glm::vec2 max) {
+  constexpr float kHeight = 0.025F; // just above the cells' squares
+  const glm::vec3 white{1.0F, 1.0F, 1.0F};
+  const glm::vec3 a{min.x, kHeight, min.y};
+  const glm::vec3 b{max.x, kHeight, min.y};
+  const glm::vec3 c{max.x, kHeight, max.y};
+  const glm::vec3 d{min.x, kHeight, max.y};
+  lines.line(a, b, white);
+  lines.line(b, c, white);
+  lines.line(c, d, white);
+  lines.line(d, a, white);
+}
+
 } // namespace rubblesim

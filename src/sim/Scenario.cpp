@@ -2,6 +2,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <glm/geometric.hpp>
 #include <glm/gtc/constants.hpp>
 
 #include <fstream>
@@ -516,11 +517,50 @@ CameraSpec readCamera(const json &node, const std::string &where) {
   return camera;
 }
 
+PathSpec readPath(const json &node, const std::string &where) {
+  checkObject(node, where, {"name", "min", "max"});
+  if (!node.contains("min") || !node.contains("max")) {
+    fail(where, "a path needs \"min\" and \"max\": its corners [x, z]");
+  }
+  PathSpec path;
+  read(node, "name", where, path.name);
+  read(node, "min", where, path.min);
+  read(node, "max", where, path.max);
+  if (path.min.x >= path.max.x || path.min.y >= path.max.y) {
+    fail(where, "min must be below max in x and z");
+  }
+  return path;
+}
+
+std::vector<DriveStep> readDrive(const json &list, const std::string &where) {
+  std::vector<DriveStep> drive;
+  for (std::size_t i = 0; i < list.size(); ++i) {
+    const std::string at = where + "/" + std::to_string(i);
+    checkObject(list[i], at, {"at", "move"});
+    if (!list[i].contains("at") || !list[i].contains("move")) {
+      fail(at, "a drive step needs \"at\" (seconds) and \"move\" [x, z]");
+    }
+    DriveStep step;
+    read(list[i], "at", at, step.seconds, 0.0F, 86400.0F);
+    read(list[i], "move", at, step.move, -1.0F, 1.0F);
+    if (glm::length(step.move) > 1.0001F) {
+      fail(at + "/move", "the move is faster than full speed: keep its "
+                         "length at most 1");
+    }
+    if (!drive.empty() && step.seconds < drive.back().seconds) {
+      fail(at + "/at", "steps must be in time order");
+    }
+    drive.push_back(step);
+  }
+  return drive;
+}
+
 Scenario readScenario(const json &root, const ObjectCatalogue *catalogue) {
   checkObject(root, "",
               {"name", "seed", "steps_per_second", "physics", "gravity",
                "damping", "cell_size", "arena", "pusher", "objects", "generate",
-               "random_objects", "room", "look", "cameras", "outputs"});
+               "random_objects", "room", "look", "path", "drive", "cameras",
+               "outputs"});
   Scenario scenario;
   if (!root.contains("name")) {
     fail("/", "a scenario needs a \"name\"");
@@ -588,6 +628,12 @@ Scenario readScenario(const json &root, const ObjectCatalogue *catalogue) {
       scenario.generate.push_back(
           readRule(list[i], "/generate/" + std::to_string(i)));
     }
+  }
+  if (root.contains("path")) {
+    scenario.path = readPath(root.at("path"), "/path");
+  }
+  if (root.contains("drive")) {
+    scenario.drive = readDrive(arrayAt(root, "drive", ""), "/drive");
   }
   if (root.contains("cameras")) {
     const json &list = arrayAt(root, "cameras", "");

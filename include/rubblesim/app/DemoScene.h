@@ -43,6 +43,7 @@ std::vector<DrawItem> drawList(const FrameSnapshot &frame, const Scene &scene,
 // the world's axes. (Object ids are text, drawn by the panel.)
 void debugLinesFor(const FrameSnapshot &frame, const TrajectoryTrails &trails,
                    const OverlaySettings &overlays, DebugLines &lines,
-                   const OccupancyGrid *floorMap = nullptr);
+                   const OccupancyGrid *floorMap = nullptr,
+                   const PathSpec *path = nullptr);
 
 } // namespace rubblesim

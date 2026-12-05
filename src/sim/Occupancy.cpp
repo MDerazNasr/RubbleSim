@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <stdexcept>
 
 namespace rubblesim {
@@ -162,6 +163,42 @@ OccupancyCounts OccupancyGrid::countsIn(glm::vec2 min, glm::vec2 max) const {
     }
   }
   return counts;
+}
+
+PathClearance OccupancyGrid::clearance(glm::vec2 min, glm::vec2 max) const {
+  PathClearance path;
+  int x0 = 0;
+  int x1 = 0;
+  int z0 = 0;
+  int z1 = 0;
+  span(min.x, max.x, low.x, size, columns, x0, x1);
+  span(min.y, max.y, low.y, size, rows, z0, z1);
+  for (int row = z0; row < z1; ++row) {
+    for (int column = x0; column < x1; ++column) {
+      ++path.cells;
+      path.blockedAtStart += startAt(column, row) == CellState::Occupied;
+      path.blockedNow += at(column, row) == CellState::Occupied;
+      path.cleared += at(column, row) == CellState::Cleared;
+    }
+  }
+  return path;
+}
+
+std::string describeClearance(const std::string &name,
+                              const PathClearance &path) {
+  char line[160];
+  std::snprintf(line, sizeof(line),
+                "%.1f%% free (was %.1f%%), cleared %zu of %zu blocked cells "
+                "(%.1f%%)",
+                path.freePercent(), path.freeAtStartPercent(), path.cleared,
+                path.blockedAtStart, path.clearedPercent());
+  return "path       " + name + ": " + line;
+}
+
+double PathClearance::percentOf(std::size_t part, std::size_t whole) {
+  return whole == 0
+             ? 100.0
+             : 100.0 * static_cast<double>(part) / static_cast<double>(whole);
 }
 
 } // namespace rubblesim

@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <string>
 #include <vector>
 
 namespace rubblesim {
@@ -28,6 +29,32 @@ struct OccupancyCounts {
   std::size_t cleared = 0;
   std::size_t total() const { return free + occupied + robot + cleared; }
 };
+
+// How clear a stretch of floor is (P7.11): its cells, how many something
+// stood on at the start and stands on now, and how many were cleared
+// (blocked by rubble at the start, free now). The robot doesn't block.
+struct PathClearance {
+  std::size_t cells = 0;
+  std::size_t blockedAtStart = 0;
+  std::size_t blockedNow = 0;
+  std::size_t cleared = 0;
+
+  // The share of the path free of anything but the robot, now and at the
+  // start, and the share of the start's blocked cells cleared, in percent
+  // (100 when there's nothing to share out).
+  double freePercent() const { return percentOf(cells - blockedNow, cells); }
+  double freeAtStartPercent() const {
+    return percentOf(cells - blockedAtStart, cells);
+  }
+  double clearedPercent() const { return percentOf(cleared, blockedAtStart); }
+
+  static double percentOf(std::size_t part, std::size_t whole);
+};
+
+// One line for the headless report and the panel, e.g. "path       Doorway:
+// 92.3% free (was 41.0%), cleared 48 of 59 blocked cells (81.4%)".
+std::string describeClearance(const std::string &name,
+                              const PathClearance &path);
 
 // A top-down map of the floor in square cells (P7.1): which cells something
 // stands on, where the robot is, and which cells were blocked at the start
@@ -78,6 +105,9 @@ public:
   // The same, inside a rectangle of the floor only (cells whose centre is in
   // it): for measuring one corridor or doorway.
   OccupancyCounts countsIn(glm::vec2 min, glm::vec2 max) const;
+  // How clear the rectangle is (cells whose centre is in it), compared with
+  // the baseline (P7.11).
+  PathClearance clearance(glm::vec2 min, glm::vec2 max) const;
 
 private:
   std::size_t index(int column, int row) const;

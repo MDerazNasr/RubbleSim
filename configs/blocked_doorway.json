@@ -49,6 +49,26 @@
     { "kind": "rubble", "count": 12, "area": { "min": [-2.2, 0.2], "max": [2.2, 2.6] } }
   ],
 
+  // The passage the robot must clear (P7.11): the blade's width plus a
+  // margin, from in front of the rubble through the doorway. Headless runs
+  // and screenshots report how much of it is free.
+  "path": { "name": "Doorway passage", "min": [-0.7, -1.0], "max": [0.7, 2.8] },
+
+  // How the robot drives when no one is at the keyboard (P7.11), in seconds
+  // from the start. Straight at the doorway the rubble jams against the
+  // walls, so it backs off and pushes in at an angle from each side, then
+  // drives straight through.
+  "drive": [
+    { "at": 0.0, "move": [0, -1] },        // straight in: the pile jams
+    { "at": 1.2, "move": [0, 1] },         // back off
+    { "at": 1.6, "move": [-0.6, -0.8] },   // in from the right, heading left
+    { "at": 2.6, "move": [0, 1] },         // back off
+    { "at": 3.0, "move": [0.6, -0.8] },    // in from the left, heading right
+    { "at": 4.0, "move": [0, 1] },         // back off
+    { "at": 4.4, "move": [0, -1] },        // straight through the doorway
+    { "at": 6.5, "move": [0, 0] }          // stop beyond it
+  ],
+
   "cameras": [
     { "name": "overview", "target": [0, 0.3, 0.5], "yaw_degrees": 25,
       "pitch_degrees": 40, "distance": 10 },

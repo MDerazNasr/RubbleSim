@@ -104,13 +104,16 @@ ScriptedInput demoDrive() {
 
 void debugLinesFor(const FrameSnapshot &frame, const TrajectoryTrails &trails,
                    const OverlaySettings &overlays, DebugLines &lines,
-                   const OccupancyGrid *floorMap) {
+                   const OccupancyGrid *floorMap, const PathSpec *path) {
   lines.clear();
   const auto on = [&overlays](Overlay overlay) {
     return overlays.isOn(overlay);
   };
   if (on(Overlay::Occupancy) && floorMap != nullptr) {
     addOccupancy(lines, *floorMap); // first: on the floor, under the rest
+    if (path != nullptr) {
+      addPathOutline(lines, path->min, path->max);
+    }
   }
   if (on(Overlay::GridCells)) {
     addGridCells(lines, frame.gridCells, frame.gridCellSize);

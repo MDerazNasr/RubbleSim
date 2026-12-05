@@ -35,6 +35,8 @@ struct OccupancyPanel {
   int width = 0; // cells
   int depth = 0;
   OccupancyCounts counts;
+  // The scenario's path to clear and how clear it is (P7.11).
+  std::optional<std::string> path;
 };
 
 // What the control panel shows this frame.

@@ -67,6 +67,21 @@ struct ArenaSpec {
   float wallThickness = 0.2F;
 };
 
+// A stretch of floor the robot must clear (P7.11), a rectangle in x and z:
+// the scenario reports how much of it is free of rubble.
+struct PathSpec {
+  std::string name = "path";
+  glm::vec2 min{0.0F, 0.0F};
+  glm::vec2 max{0.0F, 0.0F};
+};
+
+// One step of a scenario's drive (P7.11): from `seconds` after the start,
+// move the robot this way (x, z, each -1 to 1) until the next step.
+struct DriveStep {
+  float seconds = 0.0F;
+  glm::vec2 move{0.0F, 0.0F};
+};
+
 struct PusherSpec {
   glm::vec2 position{0.0F, 3.5F}; // x and z on the floor
   float width = 1.4F;
@@ -177,6 +192,10 @@ struct Scenario {
   std::vector<ObjectSpec> objects;
   std::vector<GenerationRule> generate;
   std::vector<CameraSpec> cameras;
+  std::optional<PathSpec> path; // P7.11
+  // How the robot drives when no one is at the keyboard (headless runs,
+  // screenshots), in time order; empty: the built-in demo drive.
+  std::vector<DriveStep> drive;
   std::string outputDirectory = "out";
 };
 

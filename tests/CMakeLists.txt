@@ -36,6 +36,7 @@ add_executable(rubblesim_tests
     sim/test_shape_bounds.cpp
     sim/test_aabb.cpp
     sim/test_occupancy.cpp
+    sim/test_path_clearance.cpp
     sim/test_broadphase.cpp
     sim/test_catalogue.cpp
     sim/test_broadphase_compare.cpp
@@ -243,3 +244,11 @@ add_test(NAME rubblesim_occupancy_view
         "${CMAKE_SOURCE_DIR}/configs/random_room.json"
         "${CMAKE_CURRENT_BINARY_DIR}/occupancy_view.ppm")
 set_tests_properties(rubblesim_occupancy_view PROPERTIES LABELS gpu)
+
+# The blocked doorway's own drive clears its passage, and the headless
+# report says so (P7.11).
+add_test(NAME rubblesim_doorway_cleared
+    COMMAND rubblesim --scenario "${CMAKE_SOURCE_DIR}/configs/blocked_doorway.json"
+        --headless --ticks 900)
+set_tests_properties(rubblesim_doorway_cleared PROPERTIES
+    PASS_REGULAR_EXPRESSION "path       Doorway passage: (9[5-9]|100)\\.[0-9]% free \\(was [0-9.]+%\\), cleared [0-9]+ of [0-9]+ blocked cells \\((9[5-9]|100)\\.[0-9]%\\)")

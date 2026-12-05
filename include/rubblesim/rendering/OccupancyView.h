@@ -29,4 +29,8 @@ Image occupancyImage(const OccupancyGrid &grid, OccupancyMoment moment);
 // gets a diagonal, so the cleared path stands out.
 void addOccupancy(DebugLines &lines, const OccupancyGrid &grid);
 
+// The outline of a path to clear (P7.11), a white rectangle just above the
+// floor from `min` to `max` (x and z).
+void addPathOutline(DebugLines &lines, glm::vec2 min, glm::vec2 max);
+
 } // namespace rubblesim

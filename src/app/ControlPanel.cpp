@@ -94,6 +94,14 @@ void drawOccupancy(const OccupancyPanel &map) {
   ImGui::SameLine();
   ImGui::TextColored({0.27F, 0.59F, 0.94F, 1.0F}, "  Robot %.1f%%",
                      share(map.counts.robot));
+  if (map.path) {
+    // "path       Doorway passage: ..." without the report's column label.
+    const std::string &line = *map.path;
+    const std::size_t start = line.find_first_not_of(' ', 4);
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 340.0F);
+    ImGui::TextUnformatted(line.c_str() + start);
+    ImGui::PopTextWrapPos();
+  }
 }
 
 } // namespace

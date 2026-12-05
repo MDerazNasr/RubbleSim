@@ -1,8 +1,10 @@
 #pragma once
 
 #include "rubblesim/sim/InputCommand.h"
+#include "rubblesim/sim/Scenario.h"
 
 #include <cstdint>
+#include <span>
 #include <vector>
 
 namespace rubblesim {
@@ -36,5 +38,10 @@ public:
 private:
   std::vector<ScriptKey> keys; // sorted by tick
 };
+
+// A scenario's drive (P7.11) as timed keys: each step starts at its time
+// rounded to the nearest tick at `stepsPerSecond`.
+std::vector<ScriptKey> driveKeys(std::span<const DriveStep> steps,
+                                 int stepsPerSecond);
 
 } // namespace rubblesim

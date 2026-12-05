@@ -139,6 +139,8 @@ private:
   std::optional<Texture> mapNow;   // its picture, for the panel
   std::optional<Texture> mapStart; // and as it was at the start
   void updateFloorMap(const FrameSnapshot &frame);
+  // The scenario's path to clear (P7.11), if it has one.
+  const PathSpec *pathToClear() const;
   OverlaySettings overlays; // which debug overlays are on
   FrameProfile profile;     // where recent frames' time went (P5.10)
   RobotAnimator robot;      // how the robot model stands (P7.8)

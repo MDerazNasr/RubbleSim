@@ -3,6 +3,7 @@
 #include <glm/geometric.hpp>
 
 #include <algorithm>
+#include <cmath>
 
 namespace rubblesim {
 
@@ -33,6 +34,20 @@ InputCommand ScriptedInput::commandFor(std::uint64_t tick) {
     return InputCommand{};
   }
   return std::prev(after)->command;
+}
+
+std::vector<ScriptKey> driveKeys(std::span<const DriveStep> steps,
+                                 int stepsPerSecond) {
+  std::vector<ScriptKey> keys;
+  keys.reserve(steps.size());
+  for (const DriveStep &step : steps) {
+    ScriptKey key;
+    key.tick = static_cast<std::uint64_t>(
+        std::llround(static_cast<double>(step.seconds) * stepsPerSecond));
+    key.command.pusherMove = step.move;
+    keys.push_back(key);
+  }
+  return keys;
 }
 
 } // namespace rubblesim
