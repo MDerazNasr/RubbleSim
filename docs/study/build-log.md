@@ -1148,3 +1148,18 @@ Animation: [P5.6-graph.gif](demos/P5.6-graph.gif).
 links and the panel's table, all passing. Eight planted bugs; one crashed the
 tests instead of failing them, so the code was rewritten so that mistake
 can't happen at all.
+
+## P5.7 Object IDs
+
+Every object now shows its **number** just above it, in the same colour as
+its box (green moving, blue resting, magenta the robot, grey walls). Now the
+contact list's "8-12" can be found in the picture.
+
+![The stack with every object's number](demos/P5.7-stack-ids.png)
+
+![The blocked doorway with numbers](demos/P5.7-doorway-ids.png)
+
+Animation (with the panel): [P5.7-ids.gif](demos/P5.7-ids.gif).
+
+**Tests:** 3 new (345 in all) and the contacts picture check now also looks
+for the label, all passing. Six planted bugs, all caught.

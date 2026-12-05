@@ -707,3 +707,16 @@ records the reasoning in a form you can say out loud.
   and unreadable past a few dozen).
 - **Why:** shows exactly what touches what and the pile structure engines
   care about, cheaply, without touching the simulation.
+
+## D56. Object ids: CPU projection, drawn by ImGui (P5.7)
+
+- **Chose:** project each object's bounds-top point on the CPU
+  (`projectToScreen`, core, unit tested) and draw its id with ImGui's
+  background draw list, on a dark box, in the state colour, far to near.
+- **Alternatives:** a bitmap-font text renderer in OpenGL (depth-tested,
+  but more code for a debug feature); signed-distance-field text (crisp at
+  any size; far more work); ids only in the panel (no link to the picture);
+  labels at the centre (hide the object).
+- **Why:** ImGui already draws text; projection is a few lines and is the
+  interview-relevant part; labels only exist where ImGui runs (live app,
+  `--panel` screenshots), which is where they are needed.

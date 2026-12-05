@@ -7,7 +7,7 @@ interview. Each note ends with "How to say it in an interview".
 | --- | --- |
 | [build-systems.md](build-systems.md) | P0.1, P0.2, every build |
 | [transforms-and-matrices.md](transforms-and-matrices.md) | P1.4, P1.5, every draw call |
-| [camera-and-projection.md](camera-and-projection.md) | P1.5, P1.7, every draw call, P9.3 |
+| [camera-and-projection.md](camera-and-projection.md) | P1.5, P1.7, every draw call, P5.7, P9.3 |
 | [lighting.md](lighting.md) | P1.8, every lit object |
 | [simulation-loop.md](simulation-loop.md) | P2.2, P2.3, P2.4, Phase 6 |
 | [randomness-and-seeds.md](randomness-and-seeds.md) | P2.9, Phase 6, Phase 8 |
@@ -17,5 +17,5 @@ interview. Each note ends with "How to say it in an interview".
 | [collision-response.md](collision-response.md) | P3.5 to P3.10, P3.13 |
 | [rotation-and-mujoco.md](rotation-and-mujoco.md) | P4.1, Phase 4 |
 | [interfaces-and-ownership.md](interfaces-and-ownership.md) | P4.3 |
-| [debug-drawing.md](debug-drawing.md) | P5.1 to P5.6, Phase 5 |
+| [debug-drawing.md](debug-drawing.md) | P5.1 to P5.7, Phase 5 |
 | [islands-and-union-find.md](islands-and-union-find.md) | P5.6 |

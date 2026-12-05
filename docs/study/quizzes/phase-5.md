@@ -314,3 +314,50 @@ You:
 > rows are laid out and drawn.
 
 You:
+
+## P5.7 Object IDs
+
+**Q5.7a** *Interview:* How do you turn a 3D world point into a screen
+pixel?
+
+> clip = projection × view × (p, 1); if clip.w ≤ 0 it's behind the camera;
+> ndc = clip.xyz / clip.w; off screen if |ndc.x| or |ndc.y| > 1 or
+> ndc.z > 1; pixel = ((ndc.x + 1)/2 × width, (1 − ndc.y)/2 × height).
+
+You:
+
+**Q5.7b** What goes wrong without the `w ≤ 0` check?
+
+> Points behind the camera divide by a negative w and land mirrored on
+> screen, so things behind you get labels in front of you.
+
+You:
+
+**Q5.7c** Why is the y coordinate flipped?
+
+> NDC y points up, but screen rows (and ImGui) count down from the top.
+
+You:
+
+**Q5.7d** Why sort labels far to near?
+
+> 2D text has no depth test; whatever is drawn last is on top. Drawing far
+> first lets near labels cover far ones (the painter's algorithm).
+
+You:
+
+**Q5.7e** *Interview:* On a Retina display, what size do you project with,
+and why?
+
+> The size the 2D layer draws in: ImGui's display size in window units,
+> which is half the framebuffer's pixels on a 2× display. Mixing them puts
+> labels in the wrong place.
+
+You:
+
+**Q5.7f** Why are labels pinned to the top of the bounds and not the centre?
+
+> At the centre the label would hide the object it names; above it, both
+> are visible.
+
+You:

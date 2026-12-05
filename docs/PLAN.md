@@ -296,7 +296,7 @@ Goal: see why anything happened. The PDF calls this the most important view.
 - [x] **P5.4 Velocity arrows** — per awake body.
 - [x] **P5.5 Grid cells** — show occupied spatial-hash cells (box engine; MuJoCo has its own broadphase).
 - [x] **P5.6 Collision pairs and graph** — lines between touching objects plus a contact list in ImGui.
-- [ ] **P5.7 Object IDs** — labels projected to screen space.
+- [x] **P5.7 Object IDs** — labels projected to screen space.
 - [ ] **P5.8 Trajectory trails** — recent positions of moving bodies.
 - [ ] **P5.9 Overlay toggles** — each overlay switchable by key and panel.
 - [ ] **P5.10 Timing panel** — scoped CPU timers for simulation, broadphase, contact and render; frame-time graph; candidate and contact counts.
