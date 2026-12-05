@@ -23,3 +23,4 @@ interview. Each note ends with "How to say it in an interview".
 | [state-hashing.md](state-hashing.md) | P6.1, P6.2, P6.5, P6.9 |
 | [replay.md](replay.md) | P6.3 to P6.9 |
 | [occupancy-grids.md](occupancy-grids.md) | P7.1 to P7.7, Phase 9 |
+| [textures-and-uv-mapping.md](textures-and-uv-mapping.md) | P7.2 to P7.9 |

@@ -84,3 +84,79 @@ You:
 > robot's radius. Ours is ground truth from the simulation.
 
 You:
+
+## P7.2 Textures
+
+**Q7.2a** *Interview:* What are texture coordinates, and how do they get
+from vertices to pixels?
+
+> A 2D position in the picture (0 to 1 across and down) stored per vertex.
+> The rasterizer interpolates them across each triangle, so every pixel
+> knows where to sample the texture.
+
+You:
+
+**Q7.2b** Describe the box's texture layout and why every face is "upright
+from outside".
+
+> A 3 × 2 atlas: front, right, back over left, top, bottom. Each face's
+> picture has +Y up (the top: far side up; the bottom: near side up) and
+> right = up × normal, so pictures read normally when you look at the face.
+
+You:
+
+**Q7.2c** What is a seam, and why does the cylinder have two extra
+vertices?
+
+> Where the unwrapped surface is cut, one point needs two texture
+> coordinates (u = 0 and u = 1). A vertex holds one, so the seam's vertices
+> are duplicated with the second coordinate.
+
+You:
+
+**Q7.2d** *Interview:* Nearest or linear filtering for pixel art, and why?
+
+> Nearest: each texel stays a crisp square. Linear blends neighbouring
+> texels and blurs the pixels. (The test checks the crate's face shows
+> exactly two colours.)
+
+You:
+
+**Q7.2e** Why clamp rather than repeat at the texture's edges here?
+
+> Each face uses a cell of an atlas; repeating could pull in pixels from the
+> opposite edge or a neighbouring cell at a face's border.
+
+You:
+
+**Q7.2f** PNG rows start at the top, OpenGL's t = 0 is the first row
+uploaded. How does RubbleSim avoid upside-down textures?
+
+> It counts t from the top everywhere (vertex coordinates and images) and
+> uploads rows as they are. The rule is written down once (MeshData.h).
+
+You:
+
+**Q7.2g** What does `discard` do in the fragment shader, and why use it?
+
+> Produces no pixel and no depth for that fragment. Clear texels become
+> holes, so sprite cut-outs show what's behind.
+
+You:
+
+**Q7.2h** Why is the texture's colour multiplied by `objectColor`?
+
+> A tint: white leaves the texture as it is; another colour recolours it,
+> so one texture serves many variants.
+
+You:
+
+**Q7.2i** *Interview:* How does stb_image get compiled, and who frees its
+memory?
+
+> It's header-only: one .cpp defines STB_IMAGE_IMPLEMENTATION before the
+> include to compile the code. Its malloc'd pixels are held by a
+> `unique_ptr` with `stbi_image_free` as the deleter, then copied into
+> our `Image`.
+
+You:

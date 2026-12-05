@@ -1519,3 +1519,30 @@ default is a small panel inset in the same flat colours as above, with a
 "cleared path" overlay and before/after. If you'd rather it look different
 (a larger side view, a heat map, matching the 3D scene's style), now is the
 moment to say.
+
+## P7.2 Textures
+
+The first step of the new look: RubbleSim can now put **pictures on its
+shapes**. Every box, cylinder and ball has a fixed layout saying which part
+of a picture goes where (a box's six faces in a 3 × 2 grid, a drum's side
+and lids, a ball wrapped like a world map), so the art in the next step can
+be drawn to fit. Pixels stay crisp squares, the pixel-art look. A missing
+picture doesn't stop anything: the object is drawn plain and a warning says
+which file.
+
+With a built-in test pattern:
+
+![A crate and a ball with the test pattern; the drum's picture file is missing](demos/P7.2-textures.png)
+
+Animation: [P7.2-textures.gif](demos/P7.2-textures.gif).
+
+**Tests:** 10 new (438 in all) and a new picture check, all passing. Eight
+planted bugs, all caught; three of them (blurry pixels, a picture never
+attached, coordinates not sent) only show on screen, which is what the
+picture check is for.
+
+**About the art:** you didn't say whether you own the sprites, so I'm
+following my suggestion: the indoor tileset is free to use with credit, and
+I'll redraw everything else myself in the same style (some sheets carry
+stock-photo watermarks). If you do own any of them, tell me and I'll use
+them directly.
