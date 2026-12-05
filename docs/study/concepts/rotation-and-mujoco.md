@@ -182,7 +182,21 @@ A geom's friction is three numbers: **sliding, twisting, rolling**.
 
 **Sleeping.** With `mjENBL_SLEEP`, bodies that stay slow are taken out of the
 solve, like Phase 3's P3.9. In the trial a settled 250-object heap cost
-18 ms per step awake and 0.02 ms asleep.
+18 ms per step awake and 0.02 ms asleep. MuJoCo also stops *checking
+contacts* between sleeping bodies (a settled stack reports none) and puts
+bodies to sleep after a fraction of a second; `data->body_awake[body]` says
+which are asleep.
+
+**Contacts in `mjData` (P4.8).** After `mj_step`, `data->contact[0..ncon)`
+holds every contact point found: `geom[2]` (which two shapes), `pos` (the
+point, midway between them), `dist` (negative = overlap), `frame` (row 1 is
+the normal, from geom[0] to geom[1]; rows 2 and 3 the friction directions)
+and `exclude` (non-zero = found but not solved). A box on a box gives
+**four points**, one per corner. `mj_contactForce` gives a point's force in
+its frame: the push along the normal, then the two friction forces.
+RubbleSim turns them into one `Contact` per pair per tick: force × time =
+impulse, summed over the points and the 4 substeps, at the push-weighted
+average point.
 
 ### Building a model in code (P4.6)
 

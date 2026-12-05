@@ -279,7 +279,7 @@ quaternions, inertia, model and data, mocap bodies.
 - [x] **P4.5 Shapes and materials** — sphere, capsule and cylinder in scenarios; density, friction, rolling friction and bounciness per object.
 - [x] **P4.6 Build the MuJoCo model** — [core] scenario to `mjSpec`: floor, walls, free bodies, the pusher as a mocap body.
 - [x] **P4.7 Step and sync** — [core] commands move the mocap pusher; MuJoCo steps at our timestep; poses and velocities copied back into objects. *(Built: the pusher became a motor-driven body and MuJoCo takes 4 steps per tick; D45, D46.)*
-- [ ] **P4.8 Contacts and sleeping** — MuJoCo contacts into `ContactRecord`; our sleep and settling rules on its velocities.
+- [x] **P4.8 Contacts and sleeping** — MuJoCo contacts into `ContactRecord`; our sleep and settling rules on its velocities. *(Built: one contact per pair per tick; sleeping pairs keep their contact; D47.)*
 - [ ] **P4.9 Draw what rotates** — sphere and capsule meshes; orientation in the model matrix.
 - [ ] **P4.10 Shape behaviour tests** — a ball rolls and slows; a ball on a cube rolls off; a pipe rolls sideways, not lengthwise; cubes stack; the same run twice is identical.
 - [ ] **P4.11 Compare the engines** — one box scene through both; table of settling time, displacement and contact counts; note where and why they differ.

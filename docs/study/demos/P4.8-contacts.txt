@@ -1,0 +1,12 @@
+tick   a    b    point (m)              normal                 strength   closing m/s
+189    9    12   ( 0.70,  0.07, -0.11)   (-0.42, -0.00,  0.91)   3.4510     0.269
+189    10   11   ( 0.80,  1.00, -0.03)   (-0.00,  1.00,  0.01)   0.2530     0.023
+189    10   12   ( 0.53,  0.50,  0.04)   ( 0.00, -1.00, -0.01)   3.5180     0.000
+object 5 asleep
+object 6 awake
+object 7 asleep
+object 8 asleep
+object 9 awake
+object 10 awake
+object 11 awake
+object 12 pusher

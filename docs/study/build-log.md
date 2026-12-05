@@ -963,3 +963,23 @@ ball thrown sliding settles into rolling at 5/7 of its speed.
 results unchanged. Seven planted bugs were all caught.
 
 **Try it:** `./build/rubblesim --scenario configs/shapes_test.json`
+
+## P4.8 Contacts and sleeping
+
+MuJoCo now says where things touch and how hard, and which objects have come
+to rest, in the same form as our own engine. That's what the debug views and
+the "how long until everything settles" number will read.
+
+![Objects still moving over time for the same push through the doorway: our engine settles at 3.8 s, MuJoCo at 4.9 s](demos/P4.8-settling.png)
+
+MuJoCo stirs things up more (things tip and roll now) and settles about a
+second later on this run. Some runs take longer: a pipe knocked rolling can
+roll for up to 21 seconds.
+
+A few of the contact records while the robot pushes the crates
+([full table](demos/P4.8-contacts.txt)): the robot pressing the bottom
+crate's corner at an angle, the ball sitting on the top crate, and the top
+crate slid back onto the robot.
+
+**Tests:** 10 new (297 in all), all passing, no warnings. Six of seven
+planted bugs caught; the seventh changes nothing measurable.

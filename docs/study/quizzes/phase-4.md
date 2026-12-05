@@ -543,3 +543,66 @@ You:
 > needs MuJoCo's state in the snapshot, or replaying from tick 0 (Phase 6).
 
 You:
+
+## P4.8 Contacts and sleeping
+
+**Q4.8a** A crate rests on another. How many contacts does MuJoCo report,
+and how many records does RubbleSim make?
+
+> MuJoCo: four, one per corner of the touching faces (per substep).
+> RubbleSim: one record for the pair, combining all points over the tick's
+> 4 substeps.
+
+You:
+
+**Q4.8b** How is a record's strength computed from MuJoCo?
+
+> Each point's normal force (from `mj_contactForce`) × the substep length =
+> impulse; summed over points and substeps. Resting, it equals weight × tick.
+
+You:
+
+**Q4.8c** Why is the point a *push-weighted* average?
+
+> Points pressing harder matter more: a crate tipping onto one edge presses
+> mostly there. Equal corners average to the middle of the face.
+
+You:
+
+**Q4.8d** What happens to a settled stack's contacts in MuJoCo, and what did
+RubbleSim do about it?
+
+> MuJoCo stops checking contacts between sleeping bodies, so it reports none.
+> RubbleSim keeps the pair's last contact while both stay asleep (or static),
+> as the box engine does, with zero relative velocity. The tick they fall
+> asleep is scaled up to the full tick.
+
+You:
+
+**Q4.8e** *Interview:* Why compute the sleep flag with your own rule instead
+of reading MuJoCo's?
+
+> MuJoCo sleeps bodies within a fraction of a second; the box engine after
+> 0.5 s below 5 cm/s. Using one rule on both engines' velocities makes the
+> settling-time metric comparable. MuJoCo's own sleeping still decides the
+> physics.
+
+You:
+
+**Q4.8f** When the pair comes out of MuJoCo in the wrong order, what must
+change besides the ids?
+
+> The normal and the friction impulse both flip sign: the normal points from
+> first to second, and friction is the impulse on second.
+
+You:
+
+**Q4.8g** *Interview:* The same seed gives different results in Debug and
+Release builds. Why, and does it break determinism?
+
+> The optimiser may fuse a multiply and an add into one instruction (one
+> rounding instead of two), and the physics amplifies that last-bit
+> difference. Each build is still deterministic with itself; replay files
+> must record the build (or the compiler flags must forbid contraction).
+
+You:

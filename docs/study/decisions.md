@@ -578,3 +578,17 @@ records the reasoning in a form you can say out loud.
 - **Why:** measured: 0 failures in 90 drives, about 40 µs a tick; 480 Hz is
   near MuJoCo's own 500 Hz default. Revisit D44 (bounce) with it: at 480 Hz,
   bounce up to restitution 0.7 was close to asked.
+
+## D47. MuJoCo contacts and sleep, reported the box engine's way (P4.8)
+
+- **Chose:** one `Contact` per pair per tick: impulses summed over MuJoCo's
+  points and substeps, push-weighted point and normal, relative velocity from
+  before the step, ground contacts left out. Pairs MuJoCo has put to sleep
+  keep their last contact. `isSleeping` is computed with the box engine's
+  rule on MuJoCo's velocities, as a report only.
+- **Alternatives:** one record per MuJoCo point (4 per resting crate, varies
+  with shape; downstream would double count); copying MuJoCo's sleep state
+  (settles far sooner, metric not comparable); asking MuJoCo to collide
+  sleeping bodies anyway (costs what sleeping saves).
+- **Why:** records and settling time mean the same thing on both engines, so
+  the Phase 8 comparison is fair and the debug views need no engine checks.
