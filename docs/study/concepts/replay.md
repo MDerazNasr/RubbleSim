@@ -94,6 +94,29 @@ function that steps the world, so nothing can step without being recorded.
 A reset (R) is a new run: the recording starts again from tick 0. The file
 is written when the app closes or the headless run ends.
 
+## Playing back (P6.4)
+
+Playing a recording is building the world again and changing only **where
+the commands come from**. The frame loop asks an `InputSource` for each
+tick's command; the keyboard is one source, the demo drive another, and the
+replay a third (`ReplayInput`). Nothing else in the loop knows it is a
+replay. (This is why `InputSource` was an interface from Phase 2.)
+
+- **Looking up a tick:** the runs are stored with where each ends (a
+  running total: 60, 150, 240, 600). The run holding tick t is the first
+  whose end is after t: a binary search (`std::upper_bound`), O(log runs),
+  in any order, ready for jumping around the timeline later.
+- **Before playing:** build the scene from the embedded scenario and seed,
+  then compare it with the recorded start (hash, then object by object). If
+  it differs, warn with the first object: "object 12 starts at ..., recorded
+  at ...". Also warn about a different build kind or program version.
+- **At the end:** pause on the last recorded tick rather than run on with no
+  commands.
+
+**The strongest test:** record a replay. If playback reproduces the run,
+the new recording is byte-identical to the original. That checks every
+command, every idle tick, the seed and the scenario in one comparison.
+
 ## How to say it in an interview
 
 - **Robotics/simulation:** "Because the simulation is deterministic, a

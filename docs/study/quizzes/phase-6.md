@@ -253,3 +253,54 @@ You:
 > rebuilt world.
 
 You:
+
+## P6.4 Player
+
+**Q6.4a** What had to change in the frame loop to play a recording?
+
+> Only where the commands come from: a `ReplayInput` replaces the keyboard
+> as the `InputSource`. The loop, the world and the renderer are unchanged.
+
+You:
+
+**Q6.4b** How does `ReplayInput` find tick t's command, and how fast is it?
+
+> It keeps each run's end tick as a running total and binary-searches for
+> the first end after t (`std::upper_bound`): O(log number of runs), for any
+> tick in any order.
+
+You:
+
+**Q6.4c** What does the player check before playing, and why?
+
+> That the rebuilt world starts as recorded (state hash; if not, the first
+> object that differs), the timestep, the build kind and the program
+> version. Otherwise a replay could silently show a different run.
+
+You:
+
+**Q6.4d** *Interview:* What's the strongest automatic test of a replay
+system you can think of?
+
+> Record a replay: if playback is faithful, the new file is byte-identical
+> to the original. Plus: the replay's final state hash equals the original
+> run's.
+
+You:
+
+**Q6.4e** The test runs were all driven by the demo drive. Why was a
+hand-made recording with standing-still ticks needed?
+
+> A player that ignored the file and used the demo drive would reproduce
+> those runs perfectly and pass. Different commands (and idle ticks) in a
+> hand-made file prove the commands come from the file.
+
+You:
+
+**Q6.4f** What happens when the replay reaches its last tick in the
+window?
+
+> It pauses there instead of running on without commands; the panel shows
+> "replay N / N".
+
+You:

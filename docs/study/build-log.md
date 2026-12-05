@@ -1321,3 +1321,37 @@ drive with W A S D, close the window. (Playing it back is the next task.)
 the files, all passing. Five of six planted bugs caught; the sixth (moments
 when the robot stands still not being recorded) can only happen with a real
 keyboard, and the next task's replay will catch it.
+
+## P6.4 Player
+
+Recorded runs can now be **played back**: `--replay FILE` rebuilds the
+scene from the file and drives the robot exactly as it was driven. The
+playback is not an approximation: it ends in exactly the same state as the
+original run (same fingerprint), and recording a replay gives back the same
+file, byte for byte. If the scene no longer builds the way it did when
+recorded, it warns and names the first object that moved.
+
+![The replay at tick 300 of 600, with the panel](demos/P6.4-replay-panel.png)
+
+Animation: [P6.4-replay.gif](demos/P6.4-replay.gif).
+
+**Try it live:**
+
+```text
+./build/rubblesim --replay docs/study/demos/P6.4-doorway-run.json
+```
+
+Or record your own drive and replay it:
+
+```text
+./build/rubblesim --scenario configs/blocked_doorway.json --record my_run.json
+./build/rubblesim --replay my_run.json
+```
+
+While it plays you can orbit the camera, pause (Space), step (N) and switch
+overlays (1 to 8); it stops on the last recorded step.
+
+**Tests:** 8 new (396 in all) and a new playback check over four scenes
+(including MuJoCo), all passing. Five planted bugs, all caught. This also
+closes the gap from P6.3: moments when the robot stands still are now
+tested.

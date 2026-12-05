@@ -820,3 +820,21 @@ records the reasoning in a form you can say out loud.
 - **Why:** tiny files that a person can read and diff, exact floats, and
   enough setup information for the player to rebuild the run or say why
   it can't.
+
+## D63. Playback: a replay is just another input source (P6.4)
+
+- **Chose:** `ReplayInput` (an `InputSource`) answers each tick's command
+  by binary search over run ends, idle after the end; the app builds the
+  scene from the recording's embedded scenario and seed, warns (does not
+  refuse) when the start, timestep, build kind or version differ, and
+  pauses at the end in the window. `--replay` works with the window,
+  `--headless` (to the end by default), `--screenshot`, `--record` and
+  `--check-determinism`.
+- **Alternatives:** a separate replay mode with its own loop (duplicated
+  code that drifts); expanding the commands into one per tick (simple but
+  memory grows with length; lookups no faster than they need to be);
+  refusing to play a mismatched start (stricter, but the run is still
+  worth watching; the warning names the object); running on after the end
+  (the world would no longer be the recorded run).
+- **Why:** reuses the whole app unchanged, and any tick can be looked up
+  directly, which scrubbing (P6.7) needs.
