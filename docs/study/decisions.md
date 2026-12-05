@@ -900,3 +900,18 @@ records the reasoning in a form you can say out loud.
   pauses automatically (video players don't; kept the current state).
 - **Why:** every control funnels into one tested seek function; the UI
   itself is thin and checked by picture.
+
+## D68. Scrubbing is tested as a property against a straight-play oracle (P6.9)
+
+- **Chose:** a seeded random walk of jumps (300 on the box doorway, 60 each
+  on MuJoCo's doorway and shapes scenes, 60 for each keyframe spacing of 1,
+  7, 120 and 1000), each landing compared with the hash a single straight
+  play kept for every tick; plus a "done when" test (play, scrub back and
+  forth, play on: every checkpoint matches) and a contacts comparison; and
+  20 jumps through the app's `--seek`.
+- **Alternatives:** more hand-picked examples (miss combinations);
+  exhaustive jumps between every pair of ticks (360,000 seeks for 600
+  ticks: too slow); a property-testing library with shrinking (RapidCheck;
+  a dependency for little gain here).
+- **Why:** many paths at a few seconds' cost, an oracle independent of the
+  code under test, and repeatable failures.

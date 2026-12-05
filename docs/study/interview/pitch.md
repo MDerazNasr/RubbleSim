@@ -3,7 +3,7 @@
 Rewritten with the learner at the end of each phase. Practise saying these out
 loud; an interviewer will interrupt, so each version should survive follow-ups.
 
-*Last updated: end of Phase 5. Draft by Claude; make it your own when you study.*
+*Last updated: end of Phase 6. Draft by Claude; make it your own when you study.*
 
 ## 30 seconds
 
@@ -18,7 +18,8 @@ Then I added MuJoCo behind the same interface, so everyday objects behave by
 shape: balls and pipes roll, towers topple, and I measured the difference
 between the two engines on the same scenes. Every contact, velocity and grid
 cell can be drawn on screen and inspected while paused, with a timing panel
-showing what each part of a step costs.
+showing what each part of a step costs. Any run can be recorded as a few KB
+of inputs and replayed bit for bit, with a timeline to scrub back and forth.
 
 ## 2 minutes
 
@@ -53,6 +54,15 @@ a contact table, object ids and trails. A timing panel times the broadphase
 and contact phases inside the step, next to candidate and contact counts.
 None of it touches the simulation: it all reads a snapshot, and timings are
 write-only, so replays stay exact.
+
+Because it's deterministic, a run is recorded as its inputs: the scenario,
+seed and one command per tick, run-length encoded, plus a 64-bit state hash
+every half second. Playback swaps the keyboard for the file and checks
+those hashes as it goes, so a different build or a changed scene is caught
+at the tick it diverges. Full world snapshots every second, engine state
+included, let the timeline jump anywhere: restore the nearest one and
+re-simulate at most 119 ticks. A property test makes hundreds of random
+jumps on both engines and each lands on exactly the straight run's state.
 
 I test performance and correctness separately: the grid finds pairs 47 times
 faster than brute force at 4,000 objects, and it is checked against the brute
@@ -107,5 +117,15 @@ ready.
    screenshot and pixel tests, proven with planted bugs. RAII scoped timers
    and a 240-frame ring buffer for the timing panel; frame time in ms with
    the worst frame, because averages hide hitches.
-9. **Next (30 s).** State hashes and replay (Phase 6), scenarios (Phase 7),
-   benchmarks (Phase 8), sensor-style maps (Phase 9).
+9. **Replay (1.5 min).** FNV-1a over the exact float bits of the changing
+   state, field by field, little-endian, pinned by an independent Python
+   version. Determinism checked side by side every tick and across
+   processes (ASLR). Recordings are inputs, versioned JSON, exact floats via
+   shortest round-trip doubles, checkpoints every 60 ticks; playback is just
+   another `InputSource`. Keyframes are whole-`World` copies, because
+   MuJoCo's `mjData` holds warm-start state a `WorldState` restore loses
+   (measured). Seek: nearest keyframe or carry on, then re-simulate;
+   property-tested against straight play. Strongest single test: re-record
+   a replay and diff the file byte for byte.
+10. **Next (30 s).** Scenarios and occupancy (Phase 7), benchmarks (Phase 8),
+   sensor-style maps (Phase 9).

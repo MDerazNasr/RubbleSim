@@ -185,6 +185,27 @@ are the same deterministic steps. Measured on the doorway (debug build):
 jumping back from tick 600 to 590 takes about 11 ms instead of about 70 ms
 from the start, and the cost never exceeds about 120 ticks' worth.
 
+## Testing it: properties, not examples (P6.9)
+
+Example tests check chosen cases ("500 → 130 restores 120"). A **property
+test** states something that must hold for *every* input and checks it on
+many generated inputs:
+
+> For any sequence of jumps, the state after each jump equals the state a
+> straight play reaches at that tick.
+
+The test plays the run straight once, keeping the hash at every tick (the
+**oracle**: an answer computed a completely different, simpler way), then
+makes hundreds of random jumps from a seeded generator and compares each
+landing against it. Seeded, so a failure is repeatable: the failing jump's
+number and target are printed. Varying the inputs that matter (engine,
+scene, keyframe spacing from 1 to longer than the run) covers paths the
+examples don't, such as "no keyframe but tick 0".
+
+Libraries such as RapidCheck (C++) and Hypothesis (Python) also **shrink** a
+failing input to the smallest one that still fails; ours is simple enough
+not to need it.
+
 ## How to say it in an interview
 
 - **Robotics/simulation:** "Because the simulation is deterministic, a

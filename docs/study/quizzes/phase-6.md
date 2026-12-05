@@ -521,3 +521,57 @@ You:
 > scrub keys accept repeats.
 
 You:
+
+## P6.9 Scrub test
+
+**Q6.9a** *Interview:* What is a property test, and what property does
+the scrub test check?
+
+> A test that states something true for all inputs and checks it on many
+> generated ones. Here: after any sequence of jumps, the state at each
+> landing equals the straight play's state at that tick.
+
+You:
+
+**Q6.9b** What is the test's oracle, and why is it trustworthy?
+
+> The hashes from one straight play from tick 0, kept for every tick. It
+> uses none of the keyframe or seek code, so a bug there can't also be in
+> the expected answers.
+
+You:
+
+**Q6.9c** Why is the random generator seeded?
+
+> So a failure is repeatable: the same jumps every run, and the failing
+> jump's index and target are printed.
+
+You:
+
+**Q6.9d** Why run the property with keyframe spacings of 1, 7, 120 and
+1000?
+
+> Each exercises different paths: every tick a keyframe; spacings that
+> don't divide the run evenly; the normal case; and none but tick 0, where
+> every jump re-simulates from the start.
+
+You:
+
+**Q6.9e** A planted bug cleared the stored contacts when restoring a
+keyframe. Why did the scrub test catch it on the box engine?
+
+> The next step's solver warm-starts from last step's contact impulses;
+> without them the first step after a jump differs, and the hash (which
+> includes the impulses) differs.
+
+You:
+
+**Q6.9f** What does "done when" for Phase 6 require, and which test shows
+it?
+
+> A recorded run replays with matching hashes at every checked tick,
+> including after scrubbing backwards: the test that plays to 450, jumps
+> back and forth six times, plays on to 600 and gets 10 of 10 checkpoints
+> matching.
+
+You:

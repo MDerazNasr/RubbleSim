@@ -1464,3 +1464,25 @@ lands exactly where playing straight would; the slider's handle is in the
 right place in a screenshot), all passing. Five planted bugs, all caught.
 Dragging and the keys themselves need a real window: they're the one part
 to try by hand.
+
+## P6.9 Scrub test
+
+The last check of Phase 6: **jumping around a replay always lands on
+exactly the right moment**. A test makes hundreds of random jumps,
+forwards and backwards, on both physics engines and with different
+snapshot spacings, and compares every landing with the same moment reached
+by playing straight through. Every one matches, bit for bit.
+
+Through the app itself, 30 random jumps on the doorway run: all 30 land
+exactly (green), and no jump had to simulate more than 114 steps.
+
+![30 random jumps: all exact; steps simulated per jump](demos/P6.9-scrub-test.png)
+
+**Phase 6 is complete.** A recorded run replays with matching fingerprints
+at every checkpoint, including after scrubbing backwards and forwards
+mid-replay (tested). The pitch and the study guide's "Architecture after
+Phase 6" are updated.
+
+**Tests:** 5 new (419 in all), all passing. Four planted bugs: three
+caught; the fourth only made jumps slower, not wrong (an earlier task's
+test catches that).

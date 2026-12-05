@@ -54,7 +54,7 @@ dig into), **L2** for the rest.
 | 3 Collision and physics | P3.1–P3.14 | [phase-3.md](quizzes/phase-3.md) | [collision-detection](concepts/collision-detection.md), [integration](concepts/integration.md), [collision-response](concepts/collision-response.md), [spatial-hashing](concepts/spatial-hashing.md) |
 | 4 MuJoCo and shapes | P4.1–P4.11 | [phase-4.md](quizzes/phase-4.md) | [rotation-and-mujoco](concepts/rotation-and-mujoco.md), [interfaces-and-ownership](concepts/interfaces-and-ownership.md) |
 | 5 Debug visualization | P5.1–P5.10 | [phase-5.md](quizzes/phase-5.md) | [debug-drawing](concepts/debug-drawing.md), [islands-and-union-find](concepts/islands-and-union-find.md), [profiling](concepts/profiling.md) |
-| 6 Deterministic replay (in progress) | P6.1– | [phase-6.md](quizzes/phase-6.md) | [state-hashing](concepts/state-hashing.md), [replay](concepts/replay.md) |
+| 6 Deterministic replay | P6.1–P6.9 | [phase-6.md](quizzes/phase-6.md) | [state-hashing](concepts/state-hashing.md), [replay](concepts/replay.md) |
 
 **Note on Phase 0:** P0.1 and P0.2 lessons were written for the old workflow,
 where you typed the code yourself; read them as explanations of what's in
@@ -204,3 +204,32 @@ Application.tick()
   Python (8 picture checks), each proven by planted bugs.
 - **Measured (debug build):** the blocked doorway (30 objects) steps in
   about 0.19 ms: broadphase 0.05 ms, contacts 0.11 ms.
+
+## Architecture after Phase 6
+
+```text
+Record (--record FILE)                   Replay (--replay FILE)
+  timedStep(command)                       loadReplay: scenario + seed from file,
+    recording.addCommand  (RLE runs)         checkReplayStart (hash, objects, build)
+    world.step                             commands = ReplayInput (binary search)
+    recording.addCheckpoint (every 60)     timedStep: step, then
+  on exit: saveRecording (JSON v2)           verifier.check (checkpoints)
+                                             keyframes.capture (every 120: World copy)
+                                           timeline / keys / --seek:
+                                             scrubTarget -> seekReplay -> seekTo
+                                               (keyframe or carry on, re-simulate)
+```
+
+- **New in `rubblesim_core` (`replay/`):** StateHash (FNV-1a), Determinism
+  (compareRuns, firstDifference), Recording (format v2, save/load), Player
+  (ReplayInput, scenarioOf, checkReplayStart, ReplayVerifier), Keyframes,
+  Timeline (seekTo, scrubTarget).
+- **Command line:** `--check-determinism`, `--record`, `--replay`, `--seek`.
+- **Guarantees, tested:** the same scenario, seed and commands give the same
+  hash every tick, in one process and across processes, on both engines; a
+  replay ends on the recorded hash and re-records to the same file; any
+  sequence of jumps lands on the straight run's state; a replay scrubbed
+  backwards still matches every checkpoint.
+- **Limits:** replays are exact only in the same kind of build (debug and
+  optimised round differently); MuJoCo keyframes cost about 340 KB each,
+  so very long MuJoCo replays would need a keyframe cap.
