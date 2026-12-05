@@ -1,5 +1,6 @@
 #include "rubblesim/physics/BoxBackend.h"
 
+#include "rubblesim/profiling/ScopedTimer.h"
 #include "rubblesim/sim/Support.h"
 
 #include <utility>
@@ -68,9 +69,21 @@ void BoxBackend::step(WorldState &state) {
   // pairs the grid finds. They are found before gravity, so a sleeper's
   // neighbours are judged by how they moved last step, not by this step's pull
   // of gravity.
+  //
+  // Each ScopedTimer adds the time to the end of its block (its closing brace)
+  // to this step's timings, for the timing panel (P5.10).
+  timings = StepTimings{};
+  std::vector<ObjectPair> pairs;
+  {
+    const ScopedTimer timer(timings.broadphaseSeconds);
+    pairs = grid.findPairs(objects);
+  }
   ContactSet found;
-  found.contacts = makeContacts(objects, grid.findPairs(objects));
-  wakeObjects(objects, found.contacts, settings.floorHeight, settings.sleep);
+  {
+    const ScopedTimer timer(timings.contactSeconds);
+    found.contacts = makeContacts(objects, pairs);
+    wakeObjects(objects, found.contacts, settings.floorHeight, settings.sleep);
+  }
 
   // Objects are visited in id order, every tick, so the result never depends on
   // anything but the state and the command.
@@ -89,13 +102,16 @@ void BoxBackend::step(WorldState &state) {
   // The pusher has infinite mass, so nothing it touches slows it, except what
   // can't move at all: walls, and crates pinned against them. Stop it going
   // that way (it can still slide along) before the solver uses its velocity.
-  if (state.pusher) {
-    objects[state.pusher->objectId].velocity = unblockedPusherVelocity(
-        objects, found.contacts, state.pusher->objectId);
+  {
+    const ScopedTimer timer(timings.contactSeconds);
+    if (state.pusher) {
+      objects[state.pusher->objectId].velocity = unblockedPusherVelocity(
+          objects, found.contacts, state.pusher->objectId);
+    }
+    solveContacts(objects, found, state.contacts, settings.floorHeight,
+                  settings.solver);
+    state.contacts = std::move(found);
   }
-  solveContacts(objects, found, state.contacts, settings.floorHeight,
-                settings.solver);
-  state.contacts = std::move(found);
 
   for (Object &object : objects) {
     if (object.isStatic || object.isSleeping) {
@@ -115,11 +131,14 @@ void BoxBackend::step(WorldState &state) {
   // Velocities stop objects moving further into each other, but can't undo
   // overlap that already exists: push those apart directly, a little each
   // step. Then the floor, last, so no correction leaves anything in it.
-  correctPositions(objects, state.contacts.contacts, settings.solver);
-  // Objects can't rotate, so one balanced on an edge with its centre beyond the
-  // support is slid off instead of tipping.
-  nudgeUnsupported(objects, state.contacts.contacts, settings.floorHeight,
-                   settings.solver.tipSpeed, timestep);
+  {
+    const ScopedTimer timer(timings.contactSeconds);
+    correctPositions(objects, state.contacts.contacts, settings.solver);
+    // Objects can't rotate, so one balanced on an edge with its centre beyond
+    // the support is slid off instead of tipping.
+    nudgeUnsupported(objects, state.contacts.contacts, settings.floorHeight,
+                     settings.solver.tipSpeed, timestep);
+  }
   for (Object &object : objects) {
     if (isFree(object)) {
       resolveFloor(object, settings.floorHeight,

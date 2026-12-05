@@ -12,6 +12,7 @@
 
 #include "rubblesim/app/DemoScene.h"
 #include "rubblesim/app/Input.h"
+#include "rubblesim/profiling/FrameProfile.h"
 #include "rubblesim/rendering/OrbitCamera.h"
 #include "rubblesim/rendering/Renderer.h"
 #include "rubblesim/sim/FixedStepClock.h"
@@ -83,6 +84,8 @@ private:
   void drawPanel();
   // Shows the tick, simulated time and pause state in the window title.
   void showStatus(const FrameSnapshot &frame);
+  // Runs one world step, adding its time (and its parts') to `sections`.
+  void timedStep(const InputCommand &command, FrameSections &sections);
 
   // stores whether the app should keep looping
   bool isRunning;
@@ -100,6 +103,7 @@ private:
   DebugLines debugLines;
   TrajectoryTrails trails;  // recent positions, for the trails overlay
   OverlaySettings overlays; // which debug overlays are on
+  FrameProfile profile;     // where recent frames' time went (P5.10)
   // The simulation and how to colour it.
   Scene scene;
   // Decides how many simulation steps each frame runs.

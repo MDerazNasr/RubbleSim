@@ -4,6 +4,7 @@
 #include "rubblesim/sim/Object.h"
 #include "rubblesim/sim/SpatialHash.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -30,6 +31,10 @@ struct FrameSnapshot {
   // and a size of 0. Also a view into the world's engine.
   std::span<const SpatialHash::Cell> gridCells;
   float gridCellSize = 0.0F;
+  // How many pair checks the grid handed on in the last step (P5.10): the
+  // broadphase's candidates. A pair sharing several cells is checked in each,
+  // so counted in each. 0 on MuJoCo.
+  std::size_t candidatePairs = 0;
 };
 
 } // namespace rubblesim

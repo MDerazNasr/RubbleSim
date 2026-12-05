@@ -1,5 +1,6 @@
 #pragma once
 
+#include "rubblesim/profiling/FrameProfile.h"
 #include "rubblesim/rendering/Overlays.h"
 #include "rubblesim/rendering/ScreenLabels.h"
 #include "rubblesim/sim/Contact.h"
@@ -28,6 +29,11 @@ struct PanelInfo {
   std::size_t groupCount = 0;
   std::size_t largestGroup = 0;
   OverlaySettings overlays; // which debug overlays are on (P5.9)
+  // Where the time goes (P5.10): the recent frames' timings, and the
+  // broadphase's candidate pairs (only engines with our grid have them).
+  const FrameProfile *profile = nullptr;
+  std::size_t candidatePairs = 0;
+  bool hasBroadphase = false;
 };
 
 // What the user clicked this frame. The panel only reports; the application

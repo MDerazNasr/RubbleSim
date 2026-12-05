@@ -5,6 +5,7 @@
 #include "rubblesim/sim/Object.h"
 
 #include <memory>
+#include <optional>
 
 namespace rubblesim {
 
@@ -19,6 +20,12 @@ struct WorldState;
 //
 // An abstract class: "= 0" marks functions every engine must provide, and the
 // World only ever calls them through a pointer to this base class.
+// How long the parts of an engine's last step took, in seconds (P5.10).
+struct StepTimings {
+  double broadphaseSeconds = 0.0; // finding the pairs that might touch
+  double contactSeconds = 0.0;    // making, solving and correcting the contacts
+};
+
 class PhysicsBackend {
 public:
   // Virtual, so deleting an engine through a PhysicsBackend pointer runs the
@@ -43,6 +50,13 @@ public:
   // view (P5.5), or nullptr if it has none of ours: MuJoCo finds its pairs
   // with its own broadphase. Not pure: only the box engine overrides it.
   virtual const SpatialHash *broadphaseGrid() const { return nullptr; }
+
+  // How long the parts of the last step took, for the timing panel (P5.10),
+  // or nothing if this engine can't split its step: MuJoCo does all of it
+  // inside one call. Not pure: only the box engine overrides it.
+  virtual std::optional<StepTimings> lastStepTimings() const {
+    return std::nullopt;
+  }
 
   // A new engine with the same settings and the same engine-side state, so a
   // copied World behaves exactly like the original from then on.

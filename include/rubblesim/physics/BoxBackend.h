@@ -39,6 +39,9 @@ public:
   std::unique_ptr<PhysicsBackend> clone() const override;
 
   const SpatialHash *broadphaseGrid() const override { return &grid; }
+  std::optional<StepTimings> lastStepTimings() const override {
+    return timings;
+  }
 
 private:
   // Fixed for the engine's lifetime.
@@ -48,6 +51,9 @@ private:
   // copying or restoring a world never needs it, and results don't depend on
   // what it held before.
   SpatialHash grid;
+  // How long the last step's parts took. Measured, never read by the physics,
+  // so it can't change any result.
+  StepTimings timings;
 };
 
 } // namespace rubblesim

@@ -3,6 +3,7 @@
 add_executable(rubblesim_tests
     test_main.cpp
     test_command_line.cpp
+    profiling/test_frame_profile.cpp
     rendering/test_camera.cpp
     rendering/test_orbit_camera.cpp
     rendering/test_overlays.cpp
@@ -135,3 +136,12 @@ add_test(NAME rubblesim_panel_screenshot
         "$<TARGET_FILE:rubblesim>"
         "${CMAKE_CURRENT_BINARY_DIR}/panel.ppm")
 set_tests_properties(rubblesim_panel_screenshot PROPERTIES LABELS gpu)
+
+# The control panel's timing section: graph box, its line and the table.
+add_test(NAME rubblesim_timing_screenshot
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_timing.py"
+        "$<TARGET_FILE:rubblesim>"
+        "${CMAKE_CURRENT_SOURCE_DIR}/data/contact_stack.json"
+        "${CMAKE_CURRENT_BINARY_DIR}/timing.ppm")
+set_tests_properties(rubblesim_timing_screenshot PROPERTIES LABELS gpu)

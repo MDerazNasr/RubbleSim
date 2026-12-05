@@ -199,6 +199,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(rubblesim_core STATIC
     src/CommandLine.cpp
     src/Version.cpp
+    src/profiling/FrameProfile.cpp
     src/rendering/Camera.cpp
     src/rendering/OrbitCamera.cpp
     src/rendering/Overlays.cpp

@@ -3,6 +3,7 @@
 #include "rubblesim/app/ControlPanel.h"
 #include "rubblesim/app/DemoScene.h"
 #include "rubblesim/app/KeyboardInput.h"
+#include "rubblesim/profiling/ScopedTimer.h"
 #include "rubblesim/rendering/Camera.h"
 #include "rubblesim/rendering/ScreenLabels.h"
 #include "rubblesim/rendering/Screenshot.h"
@@ -67,6 +68,7 @@ void Application::resetScene() {
   scene = scenario ? buildScene(*scenario) : makeDemoScene();
   clock = FixedStepClock(scene.world.timestepSeconds());
   trails.clear();
+  profile.clear(); // a new scene may run on another engine: start again
 }
 
 void Application::applyCamera(const CameraSpec &view) {
@@ -76,9 +78,10 @@ void Application::applyCamera(const CameraSpec &view) {
 
 int Application::runHeadless(std::int64_t ticks) {
   ScriptedInput drive = demoDrive();
+  FrameSections total; // every step's time, added up
   const auto start = std::chrono::steady_clock::now();
   for (std::int64_t i = 0; i < ticks; ++i) {
-    scene.world.step(drive.commandFor(scene.world.tick()));
+    timedStep(drive.commandFor(scene.world.tick()), total);
   }
   const std::chrono::duration<double> wall =
       std::chrono::steady_clock::now() - start;
@@ -96,6 +99,13 @@ int Application::runHeadless(std::int64_t ticks) {
   std::printf(
       "wall time  %.2f ms (%.0f ticks per second)\n", wall.count() * 1000.0,
       wall.count() > 0.0 ? static_cast<double>(ticks) / wall.count() : 0.0);
+  std::printf("stepping   %.2f ms", total.simulationSeconds * 1000.0);
+  if (total.phasesMeasured) {
+    std::printf(" (broadphase %.2f ms, contacts %.2f ms)",
+                total.broadphaseSeconds * 1000.0,
+                total.contactSeconds * 1000.0);
+  }
+  std::printf("\n");
   if (frame.pusherId) {
     const glm::vec3 &at = frame.objects[*frame.pusherId].transform.position;
     std::printf("pusher at  (%.3f, %.3f, %.3f)\n", at.x, at.y, at.z);
@@ -124,7 +134,11 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
   // No one is at the keyboard: the demo drive steers the pusher.
   ScriptedInput drive = demoDrive();
   for (int i = 0; i < ticks; ++i) {
-    scene.world.step(drive.commandFor(scene.world.tick()));
+    // No window and no screen to wait for: each tick is timed as a frame of
+    // its own, so a screenshot's timing panel shows the steps' cost.
+    FrameSections sections;
+    timedStep(drive.commandFor(scene.world.tick()), sections);
+    profile.record(sections.simulationSeconds, sections);
     trails.record(scene.world.frame());
   }
   std::function<void()> overlay;
@@ -249,8 +263,9 @@ void Application::tick() {
   // Real time in, whole fixed steps out. At 60 frames a second that is two
   // steps a frame; after a hitch, up to eight. While paused, only single steps.
   const int steps = pause.stepsToRun(clock.advance(deltaTimeSeconds));
+  FrameSections sections; // where this frame's time goes, for the panel
   for (int i = 0; i < steps; ++i) {
-    scene.world.step(commands->commandFor(scene.world.tick()));
+    timedStep(commands->commandFor(scene.world.tick()), sections);
   }
 
   int framebufferWidth = 0;
@@ -260,12 +275,33 @@ void Application::tick() {
   const FrameSnapshot frame = scene.world.frame();
   showStatus(frame);
   updatePanel(frame, false);
-  trails.record(frame);
-  debugLinesFor(frame, trails, overlays, debugLines);
-  renderer->draw(drawList(frame, scene.colors), debugLines, camera.toCamera(),
-                 framebufferWidth, framebufferHeight);
-  drawPanel(); // on top of the scene
+  {
+    // CPU time only: OpenGL queues the drawing and the GPU does it later, so
+    // this is the cost of building and sending the draw calls.
+    const ScopedTimer timer(sections.renderSeconds);
+    trails.record(frame);
+    debugLinesFor(frame, trails, overlays, debugLines);
+    renderer->draw(drawList(frame, scene.colors), debugLines, camera.toCamera(),
+                   framebufferWidth, framebufferHeight);
+    drawPanel(); // on top of the scene
+  }
   glfwSwapBuffers(window);
+  // The frame time is from the previous frame's start to this one's: what
+  // the screen actually showed, waiting for the display included.
+  profile.record(deltaTimeSeconds, sections);
+}
+
+void Application::timedStep(const InputCommand &command,
+                            FrameSections &sections) {
+  {
+    const ScopedTimer timer(sections.simulationSeconds);
+    scene.world.step(command);
+  }
+  if (const std::optional<StepTimings> parts = scene.world.lastStepTimings()) {
+    sections.broadphaseSeconds += parts->broadphaseSeconds;
+    sections.contactSeconds += parts->contactSeconds;
+    sections.phasesMeasured = true;
+  }
 }
 
 void Application::shutdown() {
@@ -340,6 +376,9 @@ void Application::updatePanel(const FrameSnapshot &frame, bool fixedSize) {
   info.cameras = &cameraPresets;
   info.overlays = overlays;
   info.contacts = frame.contacts;
+  info.profile = &profile;
+  info.candidatePairs = frame.candidatePairs;
+  info.hasBroadphase = frame.gridCellSize > 0.0F;
   const ContactGroups groups = findContactGroups(frame.objects, frame.contacts);
   info.groupCount = groups.groupCount;
   info.largestGroup = groups.largestGroup;

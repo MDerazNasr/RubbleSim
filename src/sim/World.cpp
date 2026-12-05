@@ -51,6 +51,7 @@ FrameSnapshot World::frame() const {
   if (const SpatialHash *grid = backend->broadphaseGrid()) {
     snapshot.gridCells = grid->occupiedCells();
     snapshot.gridCellSize = grid->cellSize();
+    snapshot.candidatePairs = grid->stats().candidates;
   }
   if (current.pusher) {
     snapshot.pusherId = current.pusher->objectId;

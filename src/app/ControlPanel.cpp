@@ -3,9 +3,69 @@
 #include <imgui.h>
 
 #include <algorithm>
+#include <cstdio>
 #include <string>
+#include <vector>
 
 namespace rubblesim {
+
+namespace {
+
+// One row of the timing table: average and worst over the history, in ms.
+void timingRow(const char *name, const FrameTimeHistory &history) {
+  ImGui::TableNextRow();
+  ImGui::TableNextColumn();
+  ImGui::TextUnformatted(name);
+  ImGui::TableNextColumn();
+  ImGui::Text("%6.2f", history.average() * 1000.0);
+  ImGui::TableNextColumn();
+  ImGui::Text("%6.2f", history.worst() * 1000.0);
+}
+
+// The timing section (P5.10): a graph of the recent frame times, then where
+// each frame's time went.
+void drawTiming(const PanelInfo &info) {
+  const FrameProfile &profile = *info.profile;
+  // The graph's values, oldest first (240 floats: nothing to reuse for).
+  std::vector<float> graph;
+  profile.frame.copyMilliseconds(graph);
+  // From 0 to at least two frames at 60 Hz, so a steady 16.7 ms sits in the
+  // middle and a hitch shows as a spike.
+  const float top =
+      std::max(33.4F, static_cast<float>(profile.frame.worst() * 1000.0));
+  char caption[48];
+  std::snprintf(caption, sizeof(caption), "frame %.1f ms",
+                profile.frame.latest() * 1000.0);
+  ImGui::PlotLines("##frame", graph.data(), static_cast<int>(graph.size()), 0,
+                   caption, 0.0F, top, {340.0F, 60.0F});
+
+  constexpr ImGuiTableFlags kFlags =
+      ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit;
+  if (ImGui::BeginTable("timing", 3, kFlags)) {
+    ImGui::TableSetupColumn("ms per frame", ImGuiTableColumnFlags_WidthFixed,
+                            120.0F);
+    ImGui::TableSetupColumn("average", ImGuiTableColumnFlags_WidthFixed, 60.0F);
+    ImGui::TableSetupColumn("worst", ImGuiTableColumnFlags_WidthFixed, 60.0F);
+    ImGui::TableHeadersRow();
+    timingRow("Frame", profile.frame);
+    timingRow("Simulation", profile.simulation);
+    // Parts of the simulation, indented under it.
+    if (profile.phasesMeasured) {
+      timingRow("  broadphase", profile.broadphase);
+      timingRow("  contacts", profile.contacts);
+    }
+    timingRow("Render (CPU)", profile.render);
+    ImGui::EndTable();
+  }
+  if (info.hasBroadphase) {
+    ImGui::Text("Candidates %zu   contacts %zu", info.candidatePairs,
+                info.contacts.size());
+  } else {
+    ImGui::Text("Contacts %zu (engine's own broadphase)", info.contacts.size());
+  }
+}
+
+} // namespace
 
 PanelActions drawControlPanel(const PanelInfo &info) {
   PanelActions actions;
@@ -80,6 +140,13 @@ PanelActions drawControlPanel(const PanelInfo &info) {
         }
       }
       ImGui::EndTable();
+    }
+  }
+
+  if (info.profile != nullptr) {
+    ImGui::Separator();
+    if (ImGui::CollapsingHeader("Timing", ImGuiTreeNodeFlags_DefaultOpen)) {
+      drawTiming(info);
     }
   }
 

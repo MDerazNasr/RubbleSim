@@ -66,6 +66,11 @@ public:
   float timestepSeconds() const { return timestep; }
   const PhysicsSettings &physics() const { return settings; }
   PhysicsEngine engine() const { return backend->engine(); }
+  // How long the parts of the last step took (P5.10); nothing on engines that
+  // can't split their step (MuJoCo).
+  std::optional<StepTimings> lastStepTimings() const {
+    return backend->lastStepTimings();
+  }
 
   // A read-only view for drawing this frame; valid until the world next
   // changes.
