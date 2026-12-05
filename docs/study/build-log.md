@@ -1573,3 +1573,28 @@ takes any colour (the blue one above; the red one hides behind the barrel).
 holes, credits present, the script makes exactly the committed files, the
 gallery draws with no warnings), all 14 automatic checks passing. Five
 planted mistakes, all caught.
+
+## P7.4 Object catalogue
+
+Each of the 14 objects now has its **real physics**: size, weight, grip,
+how far it rolls and how it bounces, all in one file
+(`configs/objects.json`) with notes on where the numbers come from. A
+soccer ball is 22 cm and 430 g; the ice cube is 25 kg (ice's density) and
+nearly frictionless; the beach ball is big and weighs 100 g. Scenarios now
+just name what they want: `{ "kind": "barrel", "position": [x, z] }`.
+
+A new scenario has one of everything for the robot to push into:
+
+![One of every kind, on MuJoCo](demos/P7.4-everyday.png)
+
+Animation: [P7.4-everyday.gif](demos/P7.4-everyday.gif).
+
+**Try it live:** `./build/rubblesim --scenario configs/everyday_objects.json`
+and drive into them with W A S D.
+
+The numbers are tested against physics: given the same push, the ice slides
+0.32 m and the crate 9 cm, exactly what the friction formula predicts; every
+kind dropped onto the floor settles calmly.
+
+**Tests:** 8 new (446 in all), all 14 automatic checks passing. Six planted
+mistakes, all caught (two of them typos in the data file itself).

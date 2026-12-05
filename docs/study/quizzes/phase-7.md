@@ -211,3 +211,53 @@ You:
 > not the other), and hidden randomness (an unseeded generator).
 
 You:
+
+## P7.4 Object catalogue
+
+**Q7.4a** Why keep object properties in a catalogue instead of in each
+scenario?
+
+> One place for each kind's real numbers: every scenario uses the same
+> barrel, a mistake is fixed once, and the values can be checked against
+> reality.
+
+You:
+
+**Q7.4b** Why is giving `"mass"` alongside `"kind"` an error rather than an
+override?
+
+> The kind decides the physics; two sources for one value invite confusion
+> about which wins. Scenarios may only change presentation (pose, tint,
+> static).
+
+You:
+
+**Q7.4c** *Interview:* A test expected the ice to slide 1.02 m and it slid
+0.32 m. What was wrong?
+
+> The test: friction combines both surfaces as sqrt(μ_ice × μ_floor) =
+> sqrt(0.05 × 0.5) = 0.158, so v²/(2μg) = 0.32 m. Check the formula before
+> changing the number.
+
+You:
+
+**Q7.4d** How is the ice cube's mass worked out?
+
+> Density × volume: 917 kg/m³ × 0.3³ m³ ≈ 25 kg.
+
+You:
+
+**Q7.4e** What does `defaultCatalogue()` do the first time and after?
+
+> Loads configs/objects.json into a function-local static on the first
+> call (thread-safe initialisation since C++11) and returns it every time
+> after.
+
+You:
+
+**Q7.4f** What does `"position": [x, z]` mean for a kind?
+
+> Stand it on the floor: y is half its height. Three numbers are used as
+> given (for turned or stacked objects).
+
+You:

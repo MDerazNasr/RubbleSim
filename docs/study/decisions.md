@@ -966,3 +966,17 @@ records the reasoning in a form you can say out loud.
 - **Why:** the learner's look without licence risk; art versioned and
   tested like code. Any sprite the learner confirms owning can replace its
   redrawn texture.
+
+## D72. Object catalogue: real values in configs/objects.json, kinds by name (P7.4)
+
+- **Chose:** 14 kinds with label, shape, size, mass, friction, rolling
+  friction, restitution, texture and optional tint colours, from real
+  objects (sports rules, densities); scenario objects by `"kind"` with only
+  position, rotation, tint and static allowed; `[x, z]` stands it on the
+  floor; the project's catalogue loaded once, a test can pass its own.
+- **Alternatives:** properties per scenario (duplicated, drift); kinds
+  compiled into C++ (no editing without rebuilding); allowing physics
+  overrides per object (ambiguous); densities instead of masses (natural
+  for ice, unnatural for hollow balls).
+- **Why:** data-driven, checkable against reality, one definition of each
+  object for every scenario and for the random sets in P7.5.

@@ -332,7 +332,7 @@ unlicensed).
 - [x] **P7.1 Occupancy grid** — [core] rasterize bounds top-down into free, occupied, robot and cleared cells in the core.
 - [x] **P7.2 Textures** — [core] UV-mapped box, cylinder and sphere meshes; images loaded from PNG; textured shading with nearest filtering for crisp pixels; a `texture` per scenario object.
 - [x] **P7.3 Asset pack** — the tileset (credited) and pixel textures for every object, the robot and the room, drawn in the sprites' style; `assets/CREDITS.md`.
-- [ ] **P7.4 Object catalogue** — the 14 kinds from the sprite review with real sizes, masses, friction, bounciness and textures.
+- [x] **P7.4 Object catalogue** — the 14 kinds from the sprite review with real sizes, masses, friction, bounciness and textures.
 - [ ] **P7.5 Random object sets** — [core] each run draws a different combination (kinds, counts, colours, places) from the catalogue with a fresh, printed seed; `--seed` repeats a run; recordings keep it.
 - [ ] **P7.6 Room** — plank floor, walls with window and door, rug, furniture against the walls.
 - [ ] **P7.7 Robot model** — a low-poly robot in the sprite's design, holding the blade.
