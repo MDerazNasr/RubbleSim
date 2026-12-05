@@ -143,6 +143,14 @@
         "include/rubblesim/ui/**",
         "**/ControlPanel.*"
       ]
+    },
+    {
+      "id": "occupancy",
+      "label": "Occupancy + metrics",
+      "paths": [
+        "**/Occupancy.*",
+        "tests/sim/test_occupancy.cpp"
+      ]
     }
   ],
   "edges": [
@@ -185,6 +193,14 @@
     [
       "world",
       "mujoco"
+    ],
+    [
+      "world",
+      "occupancy"
+    ],
+    [
+      "occupancy",
+      "ui"
     ]
   ]
 }
