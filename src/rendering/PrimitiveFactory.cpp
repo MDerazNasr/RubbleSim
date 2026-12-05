@@ -115,6 +115,47 @@ MeshData makeCylinder(int segments) {
   return mesh;
 }
 
+MeshData makeSphere(int segments, int rings) {
+  constexpr float radius = 0.5F;
+  const auto slices = static_cast<std::uint32_t>(std::max(segments, 3));
+  const auto bands = static_cast<std::uint32_t>(std::max(rings, 2));
+
+  // A grid of (bands + 1) x (slices + 1) vertices, like lines of latitude
+  // and longitude. The last slice repeats the first (same place, same
+  // normal) so the grid needs no wrap-around; the poles repeat too, one per
+  // slice, which keeps the indexing a plain grid.
+  MeshData mesh;
+  for (std::uint32_t band = 0; band <= bands; ++band) {
+    // From the north pole (0) to the south pole (pi).
+    const float polar =
+        glm::pi<float>() * static_cast<float>(band) / static_cast<float>(bands);
+    for (std::uint32_t slice = 0; slice <= slices; ++slice) {
+      const float around = glm::two_pi<float>() * static_cast<float>(slice) /
+                           static_cast<float>(slices);
+      const glm::vec3 direction{std::sin(polar) * std::cos(around),
+                                std::cos(polar),
+                                std::sin(polar) * std::sin(around)};
+      mesh.vertices.push_back({direction * radius, direction});
+    }
+  }
+  const std::uint32_t row = slices + 1;
+  for (std::uint32_t band = 0; band < bands; ++band) {
+    for (std::uint32_t slice = 0; slice < slices; ++slice) {
+      const std::uint32_t upper = band * row + slice;
+      const std::uint32_t lower = upper + row;
+      // Two triangles per patch; at the poles one of them has no area
+      // (two corners are the same point) and is skipped.
+      if (band != 0) {
+        mesh.indices.insert(mesh.indices.end(), {upper, upper + 1, lower});
+      }
+      if (band != bands - 1) {
+        mesh.indices.insert(mesh.indices.end(), {upper + 1, lower + 1, lower});
+      }
+    }
+  }
+  return mesh;
+}
+
 MeshData makeFloorGrid(int halfExtentMetres) {
   MeshData mesh;
   const auto addLine = [&mesh](const glm::vec3 &from, const glm::vec3 &to) {

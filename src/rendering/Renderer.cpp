@@ -1,5 +1,6 @@
 #include "rubblesim/rendering/Renderer.h"
 
+#include "rubblesim/rendering/DrawParts.h"
 #include "rubblesim/rendering/PrimitiveFactory.h"
 
 #include <glad/gl.h>
@@ -24,7 +25,8 @@ Renderer::create(const std::filesystem::path &shaderDir) {
 
 Renderer::Renderer(Shader newLitShader, Shader newLineShader)
     : litShader(std::move(newLitShader)), lineShader(std::move(newLineShader)),
-      box(makeBox()), cylinder(makeCylinder(32)), floorGrid(makeFloorGrid(5)) {}
+      box(makeBox()), cylinder(makeCylinder(32)), sphere(makeSphere(32, 16)),
+      floorGrid(makeFloorGrid(5)) {}
 
 void Renderer::draw(const std::vector<DrawItem> &items, const Camera &camera,
                     int framebufferWidth, int framebufferHeight) const {
@@ -45,11 +47,15 @@ void Renderer::draw(const std::vector<DrawItem> &items, const Camera &camera,
   litShader.setVec3("directionToLight",
                     glm::normalize(glm::vec3(0.4F, 1.0F, 0.6F)));
   for (const DrawItem &item : items) {
-    const glm::mat4 model = modelMatrix(item.transform);
-    litShader.setMat4("model", model);
-    litShader.setMat3("normalMatrix", normalMatrix(model));
     litShader.setVec3("objectColor", item.color);
-    meshFor(item.shape).draw();
+    // The model matrix carries the rotation (P4.4), so turned and rolling
+    // objects are drawn turned. A capsule is several pieces.
+    for (const DrawPart &part : drawParts(item.shape, item.transform)) {
+      const glm::mat4 model = modelMatrix(part.transform);
+      litShader.setMat4("model", model);
+      litShader.setMat3("normalMatrix", normalMatrix(model));
+      meshFor(part.mesh).draw();
+    }
   }
 
   lineShader.use();
@@ -65,11 +71,10 @@ const Mesh &Renderer::meshFor(Shape shape) const {
     return box;
   case Shape::Cylinder:
     return cylinder;
-  // Until P4.9 adds their meshes, balls and capsules are drawn as cylinders
-  // of the same size: round from above, the nearest shape we have.
   case Shape::Sphere:
-  case Shape::Capsule:
-    return cylinder;
+    return sphere;
+  case Shape::Capsule: // drawParts splits capsules; never asked for
+    return sphere;
   }
   return box; // unreachable; -Wall warns if a Shape is missing above
 }

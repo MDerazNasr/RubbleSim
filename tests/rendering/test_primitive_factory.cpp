@@ -109,3 +109,48 @@ TEST_CASE("Cylinder is closed and winds counter-clockwise") {
 TEST_CASE("Cylinder never has fewer than three segments") {
   CHECK(makeCylinder(0).indices.size() == makeCylinder(3).indices.size());
 }
+
+TEST_CASE("Sphere vertices sit on a ball of diameter 1, normals pointing out") {
+  const MeshData sphere = rubblesim::makeSphere(16, 8);
+  // A (rings + 1) x (segments + 1) grid.
+  CHECK(sphere.vertices.size() == 9 * 17);
+  // Two triangles per patch, minus one per patch at each pole.
+  CHECK(sphere.indices.size() == 3 * (2 * 16 * 8 - 2 * 16));
+  for (const auto &vertex : sphere.vertices) {
+    CHECK(glm::length(vertex.position) == doctest::Approx(0.5F));
+    CHECK(glm::length(vertex.normal) == doctest::Approx(1.0F));
+    // The normal is the direction from the centre.
+    CHECK(glm::dot(vertex.position, vertex.normal) == doctest::Approx(0.5F));
+  }
+  for (const std::uint32_t index : sphere.indices) {
+    CHECK(index < sphere.vertices.size());
+  }
+}
+
+// The same signed-volume test as the cylinder: closed, every triangle facing
+// out, and close to a true ball's volume, pi/6, getting closer with detail.
+TEST_CASE("Sphere is closed and winds counter-clockwise") {
+  const auto volumeOf = [](const MeshData &mesh) {
+    float volume = 0.0F;
+    for (std::size_t i = 0; i < mesh.indices.size(); i += 3) {
+      const glm::vec3 a = mesh.vertices[mesh.indices[i]].position;
+      const glm::vec3 b = mesh.vertices[mesh.indices[i + 1]].position;
+      const glm::vec3 c = mesh.vertices[mesh.indices[i + 2]].position;
+      const float part = glm::dot(a, glm::cross(b, c)) / 6.0F;
+      CHECK(part > 0.0F);
+      volume += part;
+    }
+    return volume;
+  };
+  const float ball = 3.14159265F / 6.0F;
+  const float coarse = volumeOf(rubblesim::makeSphere(8, 4));
+  const float fine = volumeOf(rubblesim::makeSphere(32, 16));
+  CHECK(coarse < fine);
+  CHECK(fine < ball); // flat triangles cut inside the round surface
+  CHECK(fine == doctest::Approx(ball).epsilon(0.03));
+}
+
+TEST_CASE("Sphere never has fewer than three segments or two rings") {
+  CHECK(rubblesim::makeSphere(0, 0).indices.size() ==
+        rubblesim::makeSphere(3, 2).indices.size());
+}

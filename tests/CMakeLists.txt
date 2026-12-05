@@ -11,6 +11,7 @@ add_executable(rubblesim_tests
     physics/test_mujoco_model.cpp
     physics/test_physics_backend.cpp
     physics/test_rotation_state.cpp
+    rendering/test_draw_parts.cpp
     rendering/test_primitive_factory.cpp
     sim/test_aabb.cpp
     sim/test_broadphase.cpp
@@ -70,6 +71,15 @@ add_test(NAME rubblesim_screenshot
         "$<TARGET_FILE:rubblesim>"
         "${CMAKE_CURRENT_BINARY_DIR}/screenshot.ppm")
 set_tests_properties(rubblesim_screenshot PROPERTIES LABELS gpu)
+
+# Balls and capsules are drawn round (P4.9).
+add_test(NAME rubblesim_shapes_screenshot
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_shapes.py"
+        "$<TARGET_FILE:rubblesim>"
+        "${CMAKE_CURRENT_SOURCE_DIR}/data/round_shapes.json"
+        "${CMAKE_CURRENT_BINARY_DIR}/shapes.ppm")
+set_tests_properties(rubblesim_shapes_screenshot PROPERTIES LABELS gpu)
 
 # The same, with the control panel drawn on top.
 add_test(NAME rubblesim_panel_screenshot

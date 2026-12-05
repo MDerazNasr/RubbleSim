@@ -201,6 +201,7 @@ add_library(rubblesim_core STATIC
     src/Version.cpp
     src/rendering/Camera.cpp
     src/rendering/OrbitCamera.cpp
+    src/rendering/DrawParts.cpp
     src/rendering/PrimitiveFactory.cpp
     src/sim/Aabb.cpp
     src/sim/Broadphase.cpp

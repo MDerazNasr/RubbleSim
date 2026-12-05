@@ -19,6 +19,12 @@ MeshData makeBox();
 // end caps are flat. Triangles wind counter-clockwise when seen from outside.
 MeshData makeCylinder(int segments);
 
+// A ball of diameter 1 centred on the origin (a "UV sphere", like a globe):
+// `rings` bands from pole to pole (at least 2) and `segments` slices around
+// (at least 3). Every vertex's normal is its own direction from the centre,
+// so it shades smoothly. Triangles wind counter-clockwise seen from outside.
+MeshData makeSphere(int segments, int rings);
+
 // A square grid of lines on the floor (y = 0), centred on the origin and one
 // metre apart, reaching halfExtentMetres each way. Already in world space. The
 // indices are pairs of line ends, so draw it with Mesh::drawLines().

@@ -34,6 +34,7 @@ private:
   Shader lineShader;
   Mesh box;
   Mesh cylinder;
+  Mesh sphere;
   Mesh floorGrid;
 };
 
