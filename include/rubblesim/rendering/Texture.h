@@ -10,7 +10,9 @@ namespace rubblesim {
 // it owns an OpenGL name. Needs a current context.
 class Texture {
 public:
-  explicit Texture(const Image &image);
+  // `repeat`: past its edges the picture tiles (floors, walls); otherwise
+  // the edge pixels stretch on (an atlas cell never borrows from the next).
+  explicit Texture(const Image &image, bool repeat = false);
   ~Texture();
   Texture(const Texture &) = delete;
   Texture &operator=(const Texture &) = delete;

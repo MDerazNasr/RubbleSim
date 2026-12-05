@@ -18,6 +18,12 @@ struct DrawItem {
   // The picture on its surface (P7.2): empty for none, "checker" for the
   // built-in test pattern, else a PNG path relative to assets/.
   std::string texture;
+  // Above 0: the texture repeats across the surface every this many metres,
+  // whatever the object's size (floors and walls, P7.6).
+  float tileMetres = 0.0F;
+  // A flat picture (P7.6): drawn as a 1 x 1 square facing its local +z,
+  // scaled by the transform, instead of the shape.
+  bool flat = false;
 };
 
 } // namespace rubblesim

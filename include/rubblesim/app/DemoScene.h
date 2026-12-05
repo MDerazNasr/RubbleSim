@@ -30,9 +30,7 @@ CameraSpec topCamera();
 ScriptedInput demoDrive();
 
 // What to draw for one frame of the world.
-std::vector<DrawItem> drawList(const FrameSnapshot &frame,
-                               const std::vector<glm::vec3> &colors,
-                               const std::vector<std::string> &textures = {});
+std::vector<DrawItem> drawList(const FrameSnapshot &frame, const Scene &scene);
 
 // The debug lines for one frame, replacing what `lines` held: each overlay
 // that is on, of the occupied broadphase cells (box engine), every object's

@@ -32,11 +32,14 @@ Renderer::Renderer(Shader newLitShader, Shader newLineShader,
     : litShader(std::move(newLitShader)), lineShader(std::move(newLineShader)),
       debugShader(std::move(newDebugShader)), box(makeBox()),
       cylinder(makeCylinder(32)), sphere(makeSphere(32, 16)),
-      floorGrid(makeFloorGrid(5)), assets(std::move(assetDir)),
+      floorGrid(makeFloorGrid(5)), quad(makeQuad()),
+      assets(std::move(assetDir)),
       plainWhite(Image(1, 1, {255, 255, 255, 255})) {}
 
-const Texture *Renderer::textureFor(const std::string &name) {
-  auto found = textures.find(name);
+const Texture *Renderer::textureFor(const std::string &name, bool repeat) {
+  // A repeating and a clamped copy are different GPU textures.
+  const std::string key = repeat ? name + "#repeat" : name;
+  auto found = textures.find(key);
   if (found == textures.end()) {
     std::optional<Texture> loaded;
     try {
@@ -45,11 +48,12 @@ const Texture *Renderer::textureFor(const std::string &name) {
       loaded.emplace(
           name == "checker"
               ? makeChecker(64, 8, {235, 235, 235, 255}, {170, 60, 40, 255})
-              : loadImage(assets / name));
+              : loadImage(assets / name),
+          repeat);
     } catch (const ImageError &error) {
       std::cerr << "warning: " << error.what() << "; drawn without it\n";
     }
-    found = textures.emplace(name, std::move(loaded)).first;
+    found = textures.emplace(key, std::move(loaded)).first;
   }
   return found->second ? &*found->second : nullptr;
 }
@@ -77,9 +81,18 @@ void Renderer::draw(const std::vector<DrawItem> &items, const DebugLines &lines,
   for (const DrawItem &item : items) {
     litShader.setVec3("objectColor", item.color);
     const Texture *texture =
-        item.texture.empty() ? nullptr : textureFor(item.texture);
+        item.texture.empty() ? nullptr
+                             : textureFor(item.texture, item.tileMetres > 0.0F);
     litShader.setInt("useTexture", texture != nullptr ? 1 : 0);
+    litShader.setFloat("tileMetres", item.tileMetres);
     (texture != nullptr ? *texture : plainWhite).bind();
+    if (item.flat) {
+      const glm::mat4 model = modelMatrix(item.transform);
+      litShader.setMat4("model", model);
+      litShader.setMat3("normalMatrix", normalMatrix(model));
+      quad.draw();
+      continue;
+    }
     // The model matrix carries the rotation (P4.4), so turned and rolling
     // objects are drawn turned. A capsule is several pieces.
     for (const DrawPart &part : drawParts(item.shape, item.transform)) {

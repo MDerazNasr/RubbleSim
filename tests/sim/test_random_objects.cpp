@@ -190,7 +190,7 @@ TEST_CASE("The random room builds a different mix for each seed") {
     scenario.seed = seed;
     const rubblesim::Scene scene = rubblesim::buildScene(scenario);
     const std::size_t objects =
-        scene.world.objects().size() - 6; // arena, robot
+        scene.world.objects().size() - 9; // arena 5, furniture 3, robot
     CHECK(objects >= 8);
     CHECK(objects <= 14);
     sizes.insert(objects);

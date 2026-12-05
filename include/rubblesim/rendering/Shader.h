@@ -39,6 +39,7 @@ public:
   void setMat3(const char *name, const glm::mat3 &value) const;
   void setVec3(const char *name, const glm::vec3 &value) const;
   void setInt(const char *name, int value) const; // also bools and samplers
+  void setFloat(const char *name, float value) const;
 
 private:
   explicit Shader(unsigned int program);

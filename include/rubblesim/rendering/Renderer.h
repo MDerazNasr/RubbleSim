@@ -40,7 +40,7 @@ private:
   const Mesh &meshFor(Shape shape) const;
   // The GPU texture for a DrawItem's name, loading it the first time; null
   // if it can't be loaded (said once on stderr, then drawn untextured).
-  const Texture *textureFor(const std::string &name);
+  const Texture *textureFor(const std::string &name, bool repeat);
 
   Shader litShader;
   Shader lineShader;
@@ -49,6 +49,7 @@ private:
   Mesh cylinder;
   Mesh sphere;
   Mesh floorGrid;
+  Mesh quad;                     // flat pictures (P7.6)
   DebugLineBuffer debugLines;    // DebugLayer::Scene
   DebugLineBuffer debugLinesTop; // DebugLayer::OnTop
   std::filesystem::path assets;

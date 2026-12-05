@@ -10,10 +10,13 @@ uniform mat4 view;         // world space -> view space (relative to the camera)
 uniform mat4 projection;   // view space  -> clip space
 
 out vec3 worldNormal;
+out vec3 worldPosition; // for textures that repeat in metres (P7.6)
 out vec2 textureCoord;
 
 void main() {
-  gl_Position = projection * view * model * vec4(position, 1.0);
+  vec4 world = model * vec4(position, 1.0);
+  gl_Position = projection * view * world;
   worldNormal = normalMatrix * normal;
+  worldPosition = world.xyz;
   textureCoord = uv;
 }

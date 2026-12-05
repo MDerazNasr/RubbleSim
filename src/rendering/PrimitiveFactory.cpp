@@ -221,6 +221,17 @@ MeshData makeSphere(int segments, int rings) {
   return mesh;
 }
 
+MeshData makeQuad() {
+  MeshData mesh;
+  const glm::vec3 normal{0.0F, 0.0F, 1.0F};
+  mesh.vertices = {{{-0.5F, -0.5F, 0.0F}, normal, {0.0F, 1.0F}},
+                   {{0.5F, -0.5F, 0.0F}, normal, {1.0F, 1.0F}},
+                   {{0.5F, 0.5F, 0.0F}, normal, {1.0F, 0.0F}},
+                   {{-0.5F, 0.5F, 0.0F}, normal, {0.0F, 0.0F}}};
+  mesh.indices = {0, 1, 2, 0, 2, 3}; // counter-clockwise from the front
+  return mesh;
+}
+
 MeshData makeFloorGrid(int halfExtentMetres) {
   MeshData mesh;
   const auto addLine = [&mesh](const glm::vec3 &from, const glm::vec3 &to) {

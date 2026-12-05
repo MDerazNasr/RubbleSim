@@ -50,6 +50,7 @@ add_executable(rubblesim_tests
     sim/test_phase2_integration.cpp
     sim/test_pusher.cpp
     sim/test_random_objects.cpp
+    sim/test_room.cpp
     sim/test_pusher_contacts.cpp
     sim/test_sleep.cpp
     sim/test_spatial_hash.cpp
@@ -202,3 +203,12 @@ add_test(NAME rubblesim_assets
         "${CMAKE_SOURCE_DIR}"
         "${CMAKE_CURRENT_BINARY_DIR}")
 set_tests_properties(rubblesim_assets PROPERTIES LABELS gpu)
+
+# The cabin room: tiled planks and boards, the rug, the pictures (P7.6).
+add_test(NAME rubblesim_room_screenshot
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_room.py"
+        "$<TARGET_FILE:rubblesim>"
+        "${CMAKE_CURRENT_SOURCE_DIR}/data/room.json"
+        "${CMAKE_CURRENT_BINARY_DIR}/room.ppm")
+set_tests_properties(rubblesim_room_screenshot PROPERTIES LABELS gpu)

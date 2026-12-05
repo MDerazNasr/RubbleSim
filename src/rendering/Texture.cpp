@@ -6,7 +6,7 @@
 
 namespace rubblesim {
 
-Texture::Texture(const Image &image) {
+Texture::Texture(const Image &image, bool repeat) {
   glGenTextures(1, &name);
   glBindTexture(GL_TEXTURE_2D, name);
   // Rows are 4 bytes a pixel, so any width lines up; say so anyway (the
@@ -22,8 +22,9 @@ Texture::Texture(const Image &image) {
   // Clamp: a face's cell must not pick up the neighbouring cell's pixels at
   // its edge... except the sphere's seam, which still lands on the same
   // column either side.
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+  const GLint wrap = repeat ? GL_REPEAT : GL_CLAMP_TO_EDGE;
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap);
   glBindTexture(GL_TEXTURE_2D, 0);
 }
 

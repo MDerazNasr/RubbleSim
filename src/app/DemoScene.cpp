@@ -130,15 +130,27 @@ void debugLinesFor(const FrameSnapshot &frame, const TrajectoryTrails &trails,
   }
 }
 
-std::vector<DrawItem> drawList(const FrameSnapshot &frame,
-                               const std::vector<glm::vec3> &colors,
-                               const std::vector<std::string> &textures) {
+std::vector<DrawItem> drawList(const FrameSnapshot &frame, const Scene &scene) {
   std::vector<DrawItem> items;
-  items.reserve(frame.objects.size());
+  items.reserve(frame.objects.size() + scene.decals.size());
   for (const Object &object : frame.objects) {
-    items.push_back(
-        {object.shape, object.transform, colors.at(object.id),
-         object.id < textures.size() ? textures[object.id] : std::string()});
+    DrawItem item;
+    item.shape = object.shape;
+    item.transform = object.transform;
+    item.color = scene.colors.at(object.id);
+    if (object.id < scene.textures.size()) {
+      item.texture = scene.textures[object.id];
+    }
+    if (object.id < scene.tileMetres.size()) {
+      item.tileMetres = scene.tileMetres[object.id];
+    }
+    items.push_back(std::move(item));
+  }
+  // Pictures and the rug (P7.6): drawn only, never simulated.
+  for (const Scene::Decal &decal : scene.decals) {
+    DrawItem item{Shape::Box, decal.transform, glm::vec3(1.0F), decal.texture};
+    item.flat = true;
+    items.push_back(std::move(item));
   }
   return items;
 }

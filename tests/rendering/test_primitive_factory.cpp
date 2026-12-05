@@ -248,3 +248,22 @@ TEST_CASE("A sphere wraps its picture like a world map") {
   CHECK(sphere.vertices.front().uv == glm::vec2(0.0F, 0.0F));
   CHECK(sphere.vertices.back().uv == glm::vec2(1.0F, 1.0F));
 }
+
+TEST_CASE("A quad is a unit square facing +Z with its whole picture") {
+  const MeshData quad = rubblesim::makeQuad();
+  REQUIRE(quad.vertices.size() == 4);
+  REQUIRE(quad.indices.size() == 6);
+  for (const rubblesim::Vertex &v : quad.vertices) {
+    CHECK(v.normal == glm::vec3(0.0F, 0.0F, 1.0F));
+    CHECK(v.position.z == 0.0F);
+    CHECK(std::abs(v.position.x) == 0.5F);
+    // Top-left of the square (x -0.5, y +0.5) is the picture's top-left.
+    CHECK(v.uv.x == doctest::Approx(v.position.x + 0.5F));
+    CHECK(v.uv.y == doctest::Approx(0.5F - v.position.y));
+  }
+  // Counter-clockwise seen from the front (+Z).
+  const glm::vec3 a = quad.vertices[quad.indices[0]].position;
+  const glm::vec3 b = quad.vertices[quad.indices[1]].position;
+  const glm::vec3 c = quad.vertices[quad.indices[2]].position;
+  CHECK(glm::cross(b - a, c - a).z > 0.0F);
+}

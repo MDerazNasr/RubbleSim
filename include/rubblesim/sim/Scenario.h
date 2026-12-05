@@ -20,6 +20,46 @@ namespace rubblesim {
 // Units are metres, kilograms, seconds and, in the file, degrees.
 // See configs/blocked_doorway.json for an example of every setting.
 
+// The arena's four walls, by the way they face from the middle: north is
+// towards -z (away from the default camera), south +z, west -x, east +x.
+enum class Wall { North, South, West, East };
+
+// A picture hung on a wall's inside (P7.6): a window, a door, a painting.
+// Drawing only: it doesn't touch the physics.
+struct WallPicture {
+  std::string texture;
+  Wall wall = Wall::North;
+  float along = 0.0F;  // its centre along the wall from the wall's middle
+  float height = 1.0F; // its centre above the floor
+  glm::vec2 size{1.0F, 1.0F}; // width and height, metres
+};
+
+// A piece of furniture standing against a wall's inside, facing into the
+// room (P7.6): a static box with its texture's front cell towards the room.
+struct FurnitureSpec {
+  std::string texture;
+  Wall wall = Wall::North;
+  float along = 0.0F;
+  glm::vec3 size{1.0F, 1.0F, 0.5F}; // width, height, depth (out from the wall)
+};
+
+// How the arena looks (P7.6): textured floor and walls, pictures, a rug,
+// furniture; and one wall cut down so the camera sees in ("cutaway").
+struct RoomSpec {
+  std::string floorTexture; // repeats every tileMetres
+  std::string wallTexture;
+  float tileMetres = 1.0F;
+  std::optional<Wall> cutaway;
+  float cutawayHeight = 0.3F;
+  std::vector<WallPicture> pictures;
+  std::vector<FurnitureSpec> furniture;
+  // A rug lying on the floor (drawing only): its texture, centre (x, z) and
+  // size (x, z).
+  std::string rugTexture;
+  glm::vec2 rugCentre{0.0F, 0.0F};
+  glm::vec2 rugSize{2.0F, 1.5F};
+};
+
 struct ArenaSpec {
   float width = 10.0F; // inside the walls, along x
   float depth = 10.0F; // inside the walls, along z
@@ -126,6 +166,7 @@ struct Scenario {
   float angularDamping = 0.05F; // per second; unused: no engine reads it
   float cellSize = 1.0F;        // spatial hash cell, metres
   ArenaSpec arena;
+  std::optional<RoomSpec> room; // P7.6
   std::optional<PusherSpec> pusher;
   std::vector<ObjectSpec> objects;
   std::vector<GenerationRule> generate;

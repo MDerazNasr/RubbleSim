@@ -52,6 +52,11 @@ MeshData makeCylinder(int segments);
 // so it shades smoothly. Triangles wind counter-clockwise seen from outside.
 MeshData makeSphere(int segments, int rings);
 
+// A flat 1 x 1 square in the x-y plane, facing +Z (P7.6): pictures on
+// walls and rugs on the floor. Its texture covers it whole, the picture's
+// top-left at the square's top-left seen from the front.
+MeshData makeQuad();
+
 // A square grid of lines on the floor (y = 0), centred on the origin and one
 // metre apart, reaching halfExtentMetres each way. Already in world space. The
 // indices are pairs of line ends, so draw it with Mesh::drawLines().

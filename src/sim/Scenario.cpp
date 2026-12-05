@@ -300,6 +300,88 @@ RandomObjectsRule readRandomObjects(const json &node, const std::string &where,
   return rule;
 }
 
+Wall readWall(const json &node, const std::string &where) {
+  std::string name;
+  read(node, "wall", where, name);
+  if (name == "north") {
+    return Wall::North;
+  }
+  if (name == "south") {
+    return Wall::South;
+  }
+  if (name == "west") {
+    return Wall::West;
+  }
+  if (name == "east") {
+    return Wall::East;
+  }
+  fail(where + "/wall", "expected \"north\", \"south\", \"west\" or "
+                        "\"east\", got \"" +
+                            name + "\"");
+}
+
+void needs(const json &node, const std::string &where,
+           std::initializer_list<const char *> keys) {
+  for (const char *key : keys) {
+    if (!node.contains(key)) {
+      fail(where, std::string("needs \"") + key + "\"");
+    }
+  }
+}
+
+RoomSpec readRoom(const json &node, const std::string &where) {
+  checkObject(node, where,
+              {"floor", "wall", "tile_metres", "cutaway", "cutaway_height",
+               "pictures", "furniture", "rug"});
+  RoomSpec room;
+  read(node, "floor", where, room.floorTexture);
+  read(node, "wall", where, room.wallTexture);
+  read(node, "tile_metres", where, room.tileMetres, 0.05F, 100.0F);
+  if (node.contains("cutaway")) {
+    room.cutaway = readWall(json{{"wall", node.at("cutaway")}}, where);
+  }
+  read(node, "cutaway_height", where, room.cutawayHeight, 0.02F, 100.0F);
+  if (node.contains("pictures")) {
+    const json &list = arrayAt(node, "pictures", where);
+    for (std::size_t i = 0; i < list.size(); ++i) {
+      const std::string at = where + "/pictures/" + std::to_string(i);
+      checkObject(list[i], at, {"texture", "wall", "along", "height", "size"});
+      needs(list[i], at, {"texture", "wall", "size"});
+      WallPicture picture;
+      read(list[i], "texture", at, picture.texture);
+      picture.wall = readWall(list[i], at);
+      read(list[i], "along", at, picture.along);
+      read(list[i], "height", at, picture.height, 0.0F, 100.0F);
+      read(list[i], "size", at, picture.size, kMinSize, 100.0F);
+      room.pictures.push_back(picture);
+    }
+  }
+  if (node.contains("furniture")) {
+    const json &list = arrayAt(node, "furniture", where);
+    for (std::size_t i = 0; i < list.size(); ++i) {
+      const std::string at = where + "/furniture/" + std::to_string(i);
+      checkObject(list[i], at, {"texture", "wall", "along", "size"});
+      needs(list[i], at, {"texture", "wall", "size"});
+      FurnitureSpec piece;
+      read(list[i], "texture", at, piece.texture);
+      piece.wall = readWall(list[i], at);
+      read(list[i], "along", at, piece.along);
+      read(list[i], "size", at, piece.size, kMinSize, 100.0F);
+      room.furniture.push_back(piece);
+    }
+  }
+  if (node.contains("rug")) {
+    const json &rug = node.at("rug");
+    const std::string at = where + "/rug";
+    checkObject(rug, at, {"texture", "centre", "size"});
+    needs(rug, at, {"texture"});
+    read(rug, "texture", at, room.rugTexture);
+    read(rug, "centre", at, room.rugCentre);
+    read(rug, "size", at, room.rugSize, kMinSize, 100.0F);
+  }
+  return room;
+}
+
 // An object given by catalogue kind (P7.4): the kind fills in everything
 // physical; the scenario says where, and may turn it, colour it or fix it in
 // place. A position of two numbers [x, z] stands it on the floor.
@@ -436,7 +518,7 @@ Scenario readScenario(const json &root, const ObjectCatalogue *catalogue) {
   checkObject(root, "",
               {"name", "seed", "steps_per_second", "physics", "gravity",
                "damping", "cell_size", "arena", "pusher", "objects", "generate",
-               "random_objects", "cameras", "outputs"});
+               "random_objects", "room", "cameras", "outputs"});
   Scenario scenario;
   if (!root.contains("name")) {
     fail("/", "a scenario needs a \"name\"");
@@ -472,6 +554,9 @@ Scenario readScenario(const json &root, const ObjectCatalogue *catalogue) {
 
   if (root.contains("arena")) {
     scenario.arena = readArena(root.at("arena"), "/arena");
+  }
+  if (root.contains("room")) {
+    scenario.room = readRoom(root.at("room"), "/room");
   }
   if (root.contains("pusher")) {
     scenario.pusher = readPusher(root.at("pusher"), "/pusher");

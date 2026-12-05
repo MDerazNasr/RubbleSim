@@ -383,9 +383,8 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
     };
   }
   debugLinesFor(scene.world.frame(), trails, overlays, debugLines);
-  const bool saved = saveFrame(
-      *renderer, drawList(scene.world.frame(), scene.colors, scene.textures),
-      debugLines, camera.toCamera(), path, overlay);
+  const bool saved = saveFrame(*renderer, drawList(scene.world.frame(), scene),
+                               debugLines, camera.toCamera(), path, overlay);
 
   shutdown();
   return saved ? 0 : 1;
@@ -529,8 +528,8 @@ void Application::tick() {
     const ScopedTimer timer(sections.renderSeconds);
     trails.record(frame);
     debugLinesFor(frame, trails, overlays, debugLines);
-    renderer->draw(drawList(frame, scene.colors, scene.textures), debugLines,
-                   camera.toCamera(), framebufferWidth, framebufferHeight);
+    renderer->draw(drawList(frame, scene), debugLines, camera.toCamera(),
+                   framebufferWidth, framebufferHeight);
     drawPanel(); // on top of the scene
   }
   glfwSwapBuffers(window);
