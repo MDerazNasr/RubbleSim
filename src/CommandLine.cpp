@@ -53,6 +53,8 @@ std::string usageText() {
          "                       several times, in order\n"
          "  --view YAW PITCH D   screenshot camera: degrees, degrees, metres\n"
          "  --panel              draw the control panel in the screenshot\n"
+         "  --pixel ROWS         the pixel look: draw ROWS rows tall, scaled\n"
+         "                       up (0 turns it off)\n"
          "  --show NAME          turn a debug overlay on (bounds, contacts,\n"
          "                       graph, velocity, trails, grid, labels, axes)\n"
          "  --hide NAME          turn one off\n"
@@ -106,6 +108,14 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
         return failWith("--seed needs a whole number of 0 or more");
       }
       options.seed = *seed;
+      ++i;
+    } else if (arg == "--pixel") {
+      const auto text = value(1);
+      const auto rows = text ? toInteger<int>(*text) : std::nullopt;
+      if (!rows || *rows < 0) {
+        return failWith("--pixel needs a number of rows, 0 or more");
+      }
+      options.pixelHeight = *rows;
       ++i;
     } else if (arg == "--seek") {
       const auto text = value(1);

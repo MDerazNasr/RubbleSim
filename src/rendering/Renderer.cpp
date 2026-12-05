@@ -1,6 +1,7 @@
 #include "rubblesim/rendering/Renderer.h"
 
 #include "rubblesim/rendering/DrawParts.h"
+#include "rubblesim/rendering/PixelLook.h"
 #include "rubblesim/rendering/PrimitiveFactory.h"
 
 #include <glad/gl.h>
@@ -58,9 +59,83 @@ const Texture *Renderer::textureFor(const std::string &name, bool repeat) {
   return found->second ? &*found->second : nullptr;
 }
 
+Renderer::~Renderer() {
+  if (lowFramebuffer != 0) {
+    glDeleteFramebuffers(1, &lowFramebuffer);
+    glDeleteTextures(1, &lowColour);
+    glDeleteRenderbuffers(1, &lowDepth);
+  }
+}
+
+Renderer::Renderer(Renderer &&other) noexcept
+    : litShader(std::move(other.litShader)),
+      lineShader(std::move(other.lineShader)),
+      debugShader(std::move(other.debugShader)), box(std::move(other.box)),
+      cylinder(std::move(other.cylinder)), sphere(std::move(other.sphere)),
+      floorGrid(std::move(other.floorGrid)), quad(std::move(other.quad)),
+      debugLines(std::move(other.debugLines)),
+      debugLinesTop(std::move(other.debugLinesTop)),
+      assets(std::move(other.assets)), plainWhite(std::move(other.plainWhite)),
+      pixelHeight(other.pixelHeight),
+      lowFramebuffer(std::exchange(other.lowFramebuffer, 0)),
+      lowColour(std::exchange(other.lowColour, 0)),
+      lowDepth(std::exchange(other.lowDepth, 0)), lowSize(other.lowSize),
+      textures(std::move(other.textures)) {}
+
+void Renderer::ensureLowResolution(glm::ivec2 size) {
+  if (lowFramebuffer != 0 && size == lowSize) {
+    return;
+  }
+  if (lowFramebuffer == 0) {
+    glGenFramebuffers(1, &lowFramebuffer);
+    glGenTextures(1, &lowColour);
+    glGenRenderbuffers(1, &lowDepth);
+  }
+  lowSize = size;
+  glBindFramebuffer(GL_FRAMEBUFFER, lowFramebuffer);
+  glBindTexture(GL_TEXTURE_2D, lowColour);
+  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, size.x, size.y, 0, GL_RGBA,
+               GL_UNSIGNED_BYTE, nullptr);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
+                         lowColour, 0);
+  glBindRenderbuffer(GL_RENDERBUFFER, lowDepth);
+  glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, size.x, size.y);
+  glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
+                            GL_RENDERBUFFER, lowDepth);
+  glBindTexture(GL_TEXTURE_2D, 0);
+}
+
 void Renderer::draw(const std::vector<DrawItem> &items, const DebugLines &lines,
                     const Camera &camera, int framebufferWidth,
                     int framebufferHeight) {
+  const glm::ivec2 low =
+      pixelResolution(framebufferWidth, framebufferHeight, pixelHeight);
+  if (low == glm::ivec2(framebufferWidth, framebufferHeight)) {
+    drawScene(items, lines, camera, framebufferWidth, framebufferHeight);
+    return;
+  }
+  // The pixel look: draw small into our own framebuffer, then copy it to
+  // whatever was bound (the window, or a screenshot's) scaled up with
+  // nearest filtering, so each small pixel becomes a crisp block.
+  GLint target = 0;
+  glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &target);
+  ensureLowResolution(low);
+  glBindFramebuffer(GL_FRAMEBUFFER, lowFramebuffer);
+  drawScene(items, lines, camera, low.x, low.y);
+  glBindFramebuffer(GL_READ_FRAMEBUFFER, lowFramebuffer);
+  glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(target));
+  glBlitFramebuffer(0, 0, low.x, low.y, 0, 0, framebufferWidth,
+                    framebufferHeight, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+  glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(target));
+  // What's drawn next (the panel) is drawn at full size.
+  glViewport(0, 0, framebufferWidth, framebufferHeight);
+}
+
+void Renderer::drawScene(const std::vector<DrawItem> &items,
+                         const DebugLines &lines, const Camera &camera,
+                         int framebufferWidth, int framebufferHeight) {
   glViewport(0, 0, framebufferWidth, framebufferHeight);
   // Keep the nearest surface at each pixel, whatever order things are drawn in.
   glEnable(GL_DEPTH_TEST);

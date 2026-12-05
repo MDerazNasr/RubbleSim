@@ -67,7 +67,7 @@ TEST_CASE("A misspelt setting is an error, not ignored") {
       errorFor(R"({"name": "x", "gravty": [0, -9.81, 0]})") ==
       "test.json: /gravty: unknown setting (allowed: name, seed, "
       "steps_per_second, physics, gravity, damping, cell_size, arena, pusher, "
-      "objects, generate, random_objects, room, cameras, outputs)");
+      "objects, generate, random_objects, room, look, cameras, outputs)");
 }
 
 TEST_CASE("Errors point at the exact place in the file") {
@@ -182,4 +182,19 @@ TEST_CASE("A texture must be a name") {
         "texture": 5 }]})",
                                 "test.json"),
                   ScenarioError);
+}
+
+TEST_CASE("The look: a pixel height, or full resolution by default") {
+  const std::string base = R"({"name": "L", "seed": 1,
+    "arena": {"width": 4, "depth": 4}, "objects": [])";
+  CHECK(rubblesim::parseScenario(base + "}", "l.json").pixelHeight == 0);
+  CHECK(rubblesim::parseScenario(base + R"(, "look": {"pixel_height": 240}})",
+                                 "l.json")
+            .pixelHeight == 240);
+  CHECK_THROWS_WITH(rubblesim::parseScenario(
+                        base + R"(, "look": {"pixel_height": -1}})", "l.json"),
+                    doctest::Contains("/look/pixel_height"));
+  CHECK_THROWS_WITH(rubblesim::parseScenario(
+                        base + R"(, "look": {"pixels": 240}})", "l.json"),
+                    doctest::Contains("pixels"));
 }

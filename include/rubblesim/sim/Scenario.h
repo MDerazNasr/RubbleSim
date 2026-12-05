@@ -170,6 +170,9 @@ struct Scenario {
   float cellSize = 1.0F;        // spatial hash cell, metres
   ArenaSpec arena;
   std::optional<RoomSpec> room; // P7.6
+  // The pixel look (P7.9): draw the scene this many rows tall, scaled up
+  // with crisp pixels; 0 for full resolution.
+  int pixelHeight = 0;
   std::optional<PusherSpec> pusher;
   std::vector<ObjectSpec> objects;
   std::vector<GenerationRule> generate;

@@ -229,6 +229,7 @@ add_library(rubblesim_core STATIC
     src/rendering/TrajectoryTrails.cpp
     src/rendering/DrawParts.cpp
     src/rendering/Image.cpp
+    src/rendering/PixelLook.cpp
     src/rendering/PrimitiveFactory.cpp
     src/rendering/RobotAnimator.cpp
     src/rendering/RobotModel.cpp

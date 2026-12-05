@@ -520,7 +520,7 @@ Scenario readScenario(const json &root, const ObjectCatalogue *catalogue) {
   checkObject(root, "",
               {"name", "seed", "steps_per_second", "physics", "gravity",
                "damping", "cell_size", "arena", "pusher", "objects", "generate",
-               "random_objects", "room", "cameras", "outputs"});
+               "random_objects", "room", "look", "cameras", "outputs"});
   Scenario scenario;
   if (!root.contains("name")) {
     fail("/", "a scenario needs a \"name\"");
@@ -556,6 +556,13 @@ Scenario readScenario(const json &root, const ObjectCatalogue *catalogue) {
 
   if (root.contains("arena")) {
     scenario.arena = readArena(root.at("arena"), "/arena");
+  }
+  if (root.contains("look")) {
+    const json &look = root.at("look");
+    checkObject(look, "/look", {"pixel_height"});
+    std::int64_t rows = 0;
+    readWhole(look, "pixel_height", "/look", rows, 0, 4320);
+    scenario.pixelHeight = static_cast<int>(rows);
   }
   if (root.contains("room")) {
     scenario.room = readRoom(root.at("room"), "/room");

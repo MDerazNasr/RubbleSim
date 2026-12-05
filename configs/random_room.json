@@ -7,6 +7,9 @@
   "name": "Random room",
   "seed": "fresh",
   "physics": "mujoco",
+  // The pixel look (P7.9): drawn 240 rows tall and scaled up, so the 3D
+  // shapes match the pixel-art textures. P switches it off and on.
+  "look": { "pixel_height": 240 },
   "arena": { "width": 8, "depth": 8, "wall_height": 1.9, "wall_thickness": 0.2 },
   // The cabin room (P7.6): plank floor and boarded walls repeating every
   // metre, the near (south) wall cut down so the camera sees in, pictures on

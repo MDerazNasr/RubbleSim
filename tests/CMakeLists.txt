@@ -24,6 +24,7 @@ add_executable(rubblesim_tests
     physics/test_rotation_state.cpp
     rendering/test_debug_lines.cpp
     rendering/test_debug_overlays.cpp
+    rendering/test_pixel_look.cpp
     rendering/test_robot_animator.cpp
     rendering/test_robot_model.cpp
     rendering/test_screen_labels.cpp
@@ -223,3 +224,12 @@ add_test(NAME rubblesim_robot_screenshot
         "${CMAKE_CURRENT_SOURCE_DIR}/data/robot.json"
         "${CMAKE_CURRENT_BINARY_DIR}/robot.ppm")
 set_tests_properties(rubblesim_robot_screenshot PROPERTIES LABELS gpu)
+
+# The pixel look: drawn small and scaled up in crisp blocks (P7.9).
+add_test(NAME rubblesim_pixel_screenshot
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_pixel.py"
+        "$<TARGET_FILE:rubblesim>"
+        "${CMAKE_CURRENT_SOURCE_DIR}/data/room.json"
+        "${CMAKE_CURRENT_BINARY_DIR}/pixel.ppm")
+set_tests_properties(rubblesim_pixel_screenshot PROPERTIES LABELS gpu)

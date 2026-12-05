@@ -78,6 +78,10 @@ public:
   // Draws the control panel into screenshots too (for demo pictures).
   void showPanelInScreenshots() { panelInScreenshots = true; }
 
+  // The pixel look (P7.9): rows to draw the scene at, 0 for full
+  // resolution (from --pixel; a scenario's "look" sets it too).
+  void setPixelHeight(int rows) { pixelHeight = rows; }
+
   // Turns a debug overlay on or off (from --show / --hide).
   void setOverlay(Overlay overlay, bool on) { overlays.set(overlay, on); }
 
@@ -181,6 +185,8 @@ private:
   std::vector<CameraSpec> cameraPresets;
   bool panelStarted = false;
   bool panelInScreenshots = false;
+  int pixelHeight = 0;   // the pixel look's rows; 0 for off
+  int pixelOnRows = 240; // what P switches it to when it's off
 };
 
 } // namespace rubblesim

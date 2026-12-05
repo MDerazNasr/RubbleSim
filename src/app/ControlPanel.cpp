@@ -231,6 +231,7 @@ PanelActions drawControlPanel(const PanelInfo &info) {
   ImGui::Separator();
   ImGui::TextDisabled("W A S D drive   Space pause");
   ImGui::TextDisabled("N step   R reset   1-8 overlays");
+  ImGui::TextDisabled("P pixel look");
   if (info.replay) {
     ImGui::TextDisabled("Left/Right tick, +Shift second,");
     ImGui::TextDisabled("Home/End start/end");

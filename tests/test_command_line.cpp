@@ -173,3 +173,16 @@ TEST_CASE("Overlays are switched on and off by name, in order") {
         "grid, labels, axes");
   CHECK(parse({"--hide"}).error.starts_with("--hide needs an overlay"));
 }
+
+TEST_CASE("--pixel sets the pixel look's rows; 0 turns it off") {
+  REQUIRE(parse({"--pixel", "180"}).error.empty());
+  CHECK(parse({"--pixel", "180"}).options.pixelHeight == 180);
+  CHECK(parse({"--pixel", "0"}).options.pixelHeight == 0);
+  CHECK_FALSE(parse({}).options.pixelHeight);
+  CHECK(parse({"--pixel", "-3"}).error ==
+        "--pixel needs a number of rows, 0 or more");
+  CHECK(parse({"--pixel", "lots"}).error ==
+        "--pixel needs a number of rows, 0 or more");
+  CHECK(parse({"--pixel"}).error ==
+        "--pixel needs a number of rows, 0 or more");
+}

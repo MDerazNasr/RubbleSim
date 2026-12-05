@@ -30,6 +30,9 @@ int main(int argc, char **argv) {
   if (options.replay && !app.loadReplay(*options.replay)) {
     return 1;
   }
+  if (options.pixelHeight) {
+    app.setPixelHeight(*options.pixelHeight);
+  }
   for (const std::uint64_t tick : options.seeks) {
     app.seekAfterRun(tick);
   }

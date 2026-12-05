@@ -8,6 +8,8 @@
 #include "rubblesim/rendering/Shader.h"
 #include "rubblesim/rendering/Texture.h"
 
+#include <glm/vec2.hpp>
+
 #include <filesystem>
 #include <map>
 #include <optional>
@@ -30,6 +32,11 @@ public:
   // Clears the current framebuffer, whose size is in pixels, and draws the
   // objects, the floor grid and the debug lines. Not const: the debug lines
   // are uploaded into a GPU buffer the renderer owns.
+  // The pixel look (P7.9): draw the scene `height` rows tall and scale it
+  // up to the window with each pixel a crisp square; 0 turns it off.
+  void setPixelHeight(int height) { pixelHeight = height; }
+  int pixelLook() const { return pixelHeight; }
+
   void draw(const std::vector<DrawItem> &items, const DebugLines &lines,
             const Camera &camera, int framebufferWidth, int framebufferHeight);
 
@@ -38,6 +45,13 @@ private:
            std::filesystem::path assetDir);
 
   const Mesh &meshFor(Shape shape) const;
+  // Everything draw() draws, into whatever framebuffer is bound, at this
+  // size.
+  void drawScene(const std::vector<DrawItem> &items, const DebugLines &lines,
+                 const Camera &camera, int width, int height);
+  // The small offscreen picture for the pixel look, made (again) when its
+  // size changes.
+  void ensureLowResolution(glm::ivec2 size);
   // The GPU texture for a DrawItem's name, loading it the first time; null
   // if it can't be loaded (said once on stderr, then drawn untextured).
   const Texture *textureFor(const std::string &name, bool repeat);
@@ -56,8 +70,25 @@ private:
   // Bound when an object has no texture: the shader ignores it then, but
   // some drivers warn when a sampler has nothing usable bound.
   Texture plainWhite;
+  int pixelHeight = 0;
+  // The pixel look's offscreen framebuffer: a colour texture and a depth
+  // buffer, at lowSize.
+  unsigned int lowFramebuffer = 0;
+  unsigned int lowColour = 0;
+  unsigned int lowDepth = 0;
+  glm::ivec2 lowSize{0, 0};
+
   // Loaded textures by name; an empty optional remembers a failed load.
   std::map<std::string, std::optional<Texture>> textures;
+
+public:
+  // It owns OpenGL objects: moved, never copied; freed while the context
+  // still exists.
+  ~Renderer();
+  Renderer(Renderer &&other) noexcept;
+  Renderer &operator=(Renderer &&) = delete;
+  Renderer(const Renderer &) = delete;
+  Renderer &operator=(const Renderer &) = delete;
 };
 
 } // namespace rubblesim

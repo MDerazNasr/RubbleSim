@@ -26,8 +26,9 @@ struct Options {
   std::optional<std::filesystem::path> replay;     // --replay FILE
   std::vector<std::uint64_t> seeks;                // each --seek TICK, in order
   std::optional<std::filesystem::path> screenshot; // --screenshot FILE
-  std::optional<glm::vec3> view; // --view YAW PITCH DISTANCE (degrees, metres)
-  bool panel = false;            // --panel
+  std::optional<glm::vec3> view;  // --view YAW PITCH DISTANCE (degrees, metres)
+  bool panel = false;             // --panel
+  std::optional<int> pixelHeight; // --pixel ROWS (0: off)
   // --show NAME / --hide NAME, in order: each overlay switched on or off.
   std::vector<std::pair<Overlay, bool>> overlayChanges;
   bool help = false; // --help or -h

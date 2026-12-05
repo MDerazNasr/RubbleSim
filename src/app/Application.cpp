@@ -79,6 +79,10 @@ bool Application::loadScenario(const std::filesystem::path &path,
 
 void Application::useScenario(Scenario loaded, std::string text,
                               const std::string &source) {
+  if (loaded.pixelHeight > 0) {
+    pixelHeight = loaded.pixelHeight;
+    pixelOnRows = loaded.pixelHeight;
+  }
   scenario = std::move(loaded);
   scenarioText = std::move(text);
   resetScene();
@@ -388,6 +392,7 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
     };
   }
   debugLinesFor(scene.world.frame(), trails, overlays, debugLines);
+  renderer->setPixelHeight(pixelHeight);
   const bool saved =
       saveFrame(*renderer, drawList(scene.world.frame(), scene, robot.pose()),
                 debugLines, camera.toCamera(), path, overlay);
@@ -439,7 +444,12 @@ bool Application::startup(bool showWindow) {
 
   // RUBBLESIM_SHADER_DIR is the absolute path of the shaders/ folder, set in
   // CMakeLists.txt, so the app finds its shaders from any working directory.
-  renderer = Renderer::create(RUBBLESIM_SHADER_DIR, RUBBLESIM_ASSET_DIR);
+  // emplace: a Renderer can be moved but not assigned (it owns OpenGL
+  // objects).
+  if (std::optional<Renderer> made =
+          Renderer::create(RUBBLESIM_SHADER_DIR, RUBBLESIM_ASSET_DIR)) {
+    renderer.emplace(std::move(*made));
+  }
   if (!renderer) {
     glfwDestroyWindow(window);
     window = nullptr;
@@ -492,6 +502,12 @@ void Application::tick() {
   if (input.wasPressed(GLFW_KEY_R)) {
     resetScene();
   }
+  if (input.wasPressed(GLFW_KEY_P)) { // the pixel look on and off (P7.9)
+    if (pixelHeight > 0) {
+      pixelOnRows = pixelHeight;
+    }
+    pixelHeight = pixelHeight > 0 ? 0 : pixelOnRows;
+  }
   if (replay) {
     scrubWithKeys();
   }
@@ -539,6 +555,8 @@ void Application::tick() {
     const ScopedTimer timer(sections.renderSeconds);
     trails.record(frame);
     debugLinesFor(frame, trails, overlays, debugLines);
+    // The look can change at any time (P, a reset, a new scenario).
+    renderer->setPixelHeight(pixelHeight);
     renderer->draw(drawList(frame, scene, robot.pose()), debugLines,
                    camera.toCamera(), framebufferWidth, framebufferHeight);
     drawPanel(); // on top of the scene
