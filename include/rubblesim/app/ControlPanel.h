@@ -1,8 +1,10 @@
 #pragma once
 
+#include "rubblesim/sim/Contact.h"
 #include "rubblesim/sim/Scenario.h"
 
 #include <cstdint>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -17,6 +19,11 @@ struct PanelInfo {
   float framesPerSecond = 0.0F;
   bool paused = false;
   const std::vector<CameraSpec> *cameras = nullptr;
+  // The last step's contacts, listed in the panel (P5.6), and the touching
+  // groups they make (findContactGroups).
+  std::span<const Contact> contacts;
+  std::size_t groupCount = 0;
+  std::size_t largestGroup = 0;
 };
 
 // What the user clicked this frame. The panel only reports; the application

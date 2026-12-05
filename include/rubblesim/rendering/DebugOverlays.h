@@ -24,6 +24,7 @@ inline constexpr glm::vec3 kAsleep{0.40F, 0.55F, 1.00F};  // blue: at rest
 inline constexpr glm::vec3 kVelocity{0.20F, 0.95F, 1.00F};   // cyan arrows
 inline constexpr glm::vec3 kCellAlone{0.40F, 0.36F, 0.20F};  // dim: 1 object
 inline constexpr glm::vec3 kCellShared{1.00F, 0.85F, 0.20F}; // yellow: 2+
+inline constexpr glm::vec3 kPair{0.85F, 0.70F, 1.00F};       // lavender links
 } // namespace debugColor
 
 // Which colour an object's state gets: static, pusher, asleep or awake.
@@ -64,6 +65,14 @@ inline constexpr float kSlowestDrawnSpeed = 0.01F;
 // objects don't move, so they get none; the pusher does. Drawn on top: the
 // arrow starts inside the object.
 void addVelocities(DebugLines &lines, std::span<const Object> objects);
+
+// The contact graph (P5.6): for each contact, a lavender line from the
+// first object's centre through the contact point to the second's, so you
+// can follow what touches what. Scenery (walls, floor) is big, so its end
+// stops at the contact point instead of running to a centre metres away.
+// Drawn on top: centres are inside objects.
+void addContactGraph(DebugLines &lines, std::span<const Object> objects,
+                     std::span<const Contact> contacts);
 
 // Each occupied broadphase grid cell as a wireframe cube (P5.5): dim where
 // one object was listed, yellow where two or more were (the only cells where

@@ -76,6 +76,22 @@ void addVelocities(DebugLines &lines, std::span<const Object> objects) {
   }
 }
 
+void addContactGraph(DebugLines &lines, std::span<const Object> objects,
+                     std::span<const Contact> contacts) {
+  for (const Contact &contact : contacts) {
+    if (contact.first >= objects.size() || contact.second >= objects.size()) {
+      continue;
+    }
+    for (const std::uint32_t id : {contact.first, contact.second}) {
+      const Object &object = objects[id];
+      if (!object.isStatic) {
+        lines.line(object.transform.position, contact.point, debugColor::kPair,
+                   DebugLayer::OnTop);
+      }
+    }
+  }
+}
+
 void addGridCells(DebugLines &lines, std::span<const SpatialHash::Cell> cells,
                   float cellSize) {
   if (!(cellSize > 0.0F)) {

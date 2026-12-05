@@ -102,6 +102,7 @@ void debugLinesFor(const FrameSnapshot &frame, DebugLines &lines) {
   lines.clear();
   addGridCells(lines, frame.gridCells, frame.gridCellSize);
   addBounds(lines, frame.objects);
+  addContactGraph(lines, frame.objects, frame.contacts);
   addContacts(lines, frame.contacts);
   addVelocities(lines, frame.objects);
   // 1 cm above the floor: a line exactly on the floor fights it for the same

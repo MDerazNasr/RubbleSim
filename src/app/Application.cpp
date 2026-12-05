@@ -4,6 +4,7 @@
 #include "rubblesim/app/DemoScene.h"
 #include "rubblesim/app/KeyboardInput.h"
 #include "rubblesim/rendering/Screenshot.h"
+#include "rubblesim/sim/ContactGraph.h"
 
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
@@ -326,6 +327,10 @@ void Application::updatePanel(const FrameSnapshot &frame, bool fixedSize) {
   info.framesPerSecond = ImGui::GetIO().Framerate;
   info.paused = pause.isPaused();
   info.cameras = &cameraPresets;
+  info.contacts = frame.contacts;
+  const ContactGroups groups = findContactGroups(frame.objects, frame.contacts);
+  info.groupCount = groups.groupCount;
+  info.largestGroup = groups.largestGroup;
   const PanelActions actions = drawControlPanel(info);
 
   if (actions.togglePause) {

@@ -181,7 +181,8 @@ TEST_CASE("Moving objects get a velocity arrow; still ones get none") {
 TEST_CASE("Velocity arrows have their own colour") {
   for (const glm::vec3 &other :
        {debugColor::kStatic, debugColor::kPusher, debugColor::kAwake,
-        debugColor::kAsleep, debugColor::kContact, debugColor::kNormal}) {
+        debugColor::kPair, debugColor::kAsleep, debugColor::kContact,
+        debugColor::kNormal}) {
     CHECK(debugColor::kVelocity != other);
   }
 }
@@ -214,4 +215,45 @@ TEST_CASE("Grid cells are cubes, yellow where objects share them") {
   DebugLines none;
   rubblesim::addGridCells(none, cells, 0.0F);
   CHECK(none.lineCount() == 0);
+}
+
+TEST_CASE("The contact graph joins centres through the contact point") {
+  Object wall;
+  wall.isStatic = true;
+  wall.transform.position = {5.0F, 0.5F, 0.0F};
+  Object crate;
+  crate.id = 1;
+  crate.transform.position = {4.0F, 0.5F, 0.0F};
+  Object barrel;
+  barrel.id = 2;
+  barrel.transform.position = {3.0F, 0.5F, 0.0F};
+  const std::vector<Object> objects{wall, crate, barrel};
+  rubblesim::Contact onWall;
+  onWall.first = 0;
+  onWall.second = 1;
+  onWall.point = {4.5F, 0.5F, 0.0F};
+  rubblesim::Contact crates = onWall;
+  crates.first = 1;
+  crates.second = 2;
+  crates.point = {3.5F, 0.5F, 0.0F};
+  rubblesim::Contact unknown = crates;
+  unknown.second = 9; // no such object: skipped
+  const std::vector<rubblesim::Contact> contacts{onWall, crates, unknown};
+
+  DebugLines lines;
+  rubblesim::addContactGraph(lines, objects, contacts);
+  CHECK(lines.data(rubblesim::DebugLayer::Scene).empty());
+  const auto &v = lines.data(rubblesim::DebugLayer::OnTop);
+  // The wall's half is left out: crate to point, crate to point, barrel to
+  // point.
+  REQUIRE(v.size() == 3 * 2);
+  for (const auto &vertex : v) {
+    CHECK(vertex.color == debugColor::kPair);
+  }
+  CHECK(v[0].position == crate.transform.position);
+  CHECK(v[1].position == onWall.point);
+  CHECK(v[2].position == crate.transform.position);
+  CHECK(v[3].position == crates.point);
+  CHECK(v[4].position == barrel.transform.position);
+  CHECK(v[5].position == crates.point);
 }

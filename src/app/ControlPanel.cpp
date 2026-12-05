@@ -2,6 +2,8 @@
 
 #include <imgui.h>
 
+#include <algorithm>
+
 namespace rubblesim {
 
 PanelActions drawControlPanel(const PanelInfo &info) {
@@ -35,6 +37,49 @@ PanelActions drawControlPanel(const PanelInfo &info) {
   ImGui::SameLine();
   if (ImGui::Button("Reset", {70.0F, 0.0F})) {
     actions.reset = true;
+  }
+
+  // The contact list (P5.6): one row per touching pair, scrolling, with only
+  // the visible rows laid out (the clipper), so thousands cost nothing.
+  ImGui::Separator();
+  ImGui::Text("Contacts %zu   groups %zu (largest %zu)", info.contacts.size(),
+              info.groupCount, info.largestGroup);
+  if (!info.contacts.empty() &&
+      ImGui::CollapsingHeader("Contact list", ImGuiTreeNodeFlags_DefaultOpen)) {
+    constexpr ImGuiTableFlags kFlags =
+        ImGuiTableFlags_ScrollY | ImGuiTableFlags_RowBg |
+        ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingFixedFit;
+    const float rows =
+        static_cast<float>(std::min<std::size_t>(info.contacts.size(), 8));
+    const float height = (rows + 1.5F) * ImGui::GetTextLineHeightWithSpacing();
+    if (ImGui::BeginTable("contacts", 4, kFlags, {340.0F, height})) {
+      ImGui::TableSetupScrollFreeze(0, 1); // header row stays put
+      ImGui::TableSetupColumn("Pair", ImGuiTableColumnFlags_WidthFixed, 48.0F);
+      ImGui::TableSetupColumn("Normal", ImGuiTableColumnFlags_WidthFixed,
+                              130.0F);
+      ImGui::TableSetupColumn("Depth mm", ImGuiTableColumnFlags_WidthFixed,
+                              60.0F);
+      ImGui::TableSetupColumn("Push N s", ImGuiTableColumnFlags_WidthFixed,
+                              60.0F);
+      ImGui::TableHeadersRow();
+      ImGuiListClipper clipper;
+      clipper.Begin(static_cast<int>(info.contacts.size()));
+      while (clipper.Step()) {
+        for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row) {
+          const Contact &c = info.contacts[static_cast<std::size_t>(row)];
+          ImGui::TableNextRow();
+          ImGui::TableNextColumn();
+          ImGui::Text("%u-%u", c.first, c.second);
+          ImGui::TableNextColumn();
+          ImGui::Text("%+.2f %+.2f %+.2f", c.normal.x, c.normal.y, c.normal.z);
+          ImGui::TableNextColumn();
+          ImGui::Text("%.1f", c.penetration * 1000.0F);
+          ImGui::TableNextColumn();
+          ImGui::Text("%.2f", c.normalImpulse);
+        }
+      }
+      ImGui::EndTable();
+    }
   }
 
   if (info.cameras != nullptr && !info.cameras->empty()) {

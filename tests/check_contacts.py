@@ -1,5 +1,6 @@
 """Draw two stacked crates offscreen after a few steps and check that the
-contact between them is drawn (P5.3).
+contact between them is drawn (P5.3), with its contact-graph line (P5.6),
+and listed in the control panel (P5.6).
 
 Usage: check_contacts.py <rubblesim executable> <scenario> <output.ppm>
 
@@ -9,6 +10,8 @@ share, is at the middle of the picture. It is inside the crates: it only shows
 if contacts are drawn on top. The top crate weighs 20 kg, so the bottom one
 pushes up on it with 20 * 9.81 / 120 = 1.64 N s each step; the arrow is
 0.05 + 0.1 * sqrt(1.64) = 0.18 m long and points up (along the normal).
+The contact-graph line runs from the bottom crate's centre (y = 0.3) through
+the contact to the top crate's (y = 0.9).
 """
 
 import math
@@ -30,6 +33,7 @@ DISTANCE = 4.0
 FOV = math.radians(60.0)
 ORANGE = (255, 140, 26)  # the normal arrow
 WHITE = (255, 255, 255)  # the contact point's cross
+LAVENDER = (217, 179, 255)  # contact-graph lines
 
 
 def project(point):
@@ -58,4 +62,35 @@ assert not colour_near((x, top_of_bottom_crate - 0.10, z), ORANGE), \
     "the arrow points down: the normal is flipped"
 assert not colour_near((x, top_of_bottom_crate + 0.30, z), ORANGE), \
     "the arrow is too long for the contact's strength"
+assert colour_near((x, top_of_bottom_crate - 0.15, z), LAVENDER), \
+    "no contact-graph line from the bottom crate's centre"
+assert colour_near((x, top_of_bottom_crate + 0.25, z), LAVENDER), \
+    "no contact-graph line to the top crate's centre"
+assert not colour_near((x, top_of_bottom_crate + 0.45, z), LAVENDER), \
+    "the contact-graph line runs past the top crate's centre"
+
+# The same frame with the control panel: with a contact, the panel shows the
+# open "Contact list" header (ImGui's blue, under the contact count) and the
+# table's header row below it. Without contacts neither is there.
+subprocess.run([app, "--scenario", scenario, "--panel", "--screenshot", image,
+                "--ticks", "30"], check=True)
+with open(image, "rb") as file:
+    for _ in range(3):
+        file.readline()
+    data = file.read()
+
+
+def pixel(px, py):
+    start = (py * width + px) * 3
+    return tuple(data[start : start + 3])
+
+
+def near(actual, expected, tolerance=6):
+    return all(abs(a - e) <= tolerance for a, e in zip(actual, expected))
+
+
+assert near(pixel(200, 185), (31, 58, 89)), \
+    f"no contact list header in the panel: {pixel(200, 185)}"
+assert near(pixel(200, 202), (48, 48, 51)), \
+    f"no contact table header row: {pixel(200, 202)}"
 print("Contacts look right")
