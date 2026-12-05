@@ -339,7 +339,7 @@ unlicensed).
 - [x] **P7.8 Robot animation** — walk cycle from its speed; leans into a push when the blade is in contact; leans back when reversing.
 - [x] **P7.9 Pixel look** — render at low resolution and scale up with nearest filtering, so every art style matches.
 - [x] **P7.10 Occupancy view** — top-down panel with a cleared-path overlay and before/after comparison.
-- [ ] **P7.11 Blocked doorway** — finish `blocked_doorway.json`; blade clears a passage; report path cleared %.
+- [x] **P7.11 Blocked doorway** — finish `blocked_doorway.json`; blade clears a passage; report path cleared %.
 - [ ] **P7.12 Stack collapse** — `stack_collapse.json`; one hit starts a chain reaction; report settling time.
 - [ ] **P7.13 Narrow path** — `narrow_path.json`; clutter shifts or jams in a corridor; occupancy over time.
 - [ ] **P7.14 Scripted runs** — one command script per scenario so the demo repeats exactly.

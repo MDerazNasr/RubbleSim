@@ -553,3 +553,48 @@ in the room?
 > before and after the robot pushes.
 
 You:
+
+## P7.11 Blocked doorway
+
+**Q7.11a** What does "cleared" measure, and why report "free" as well?
+
+> Cleared: of the path's cells blocked at the start, the share free now.
+> Free: of all its cells, the share with nothing on them now. Rubble pushed
+> into the path from the side lowers free but not cleared, so both are
+> needed.
+
+You:
+
+**Q7.11b** Why doesn't the robot count as blocking the path?
+
+> It's the thing clearing it and can drive away; counting it would make the
+> score depend on where it happens to stop.
+
+You:
+
+**Q7.11c** Why did the doorway drive need angled pushes?
+
+> Straight in, the long pieces (plank, pipe) wedge across the 1.6 m gap
+> against the walls and the 1.4 m blade stalls: about 60% free. Backing off
+> and pushing in at an angle from each side turns them so they slide
+> through, then the straight push clears it (100%).
+
+You:
+
+**Q7.11d** How is a drive in seconds turned into ticks?
+
+> tick = round(seconds × steps per second): 1.2 s at 120 Hz is tick 144.
+> Rounding (not truncating) keeps 1.2 × 120 = 143.99... from landing a tick
+> early.
+
+You:
+
+**Q7.11e** *Interview:* How would you score a robot's clearing task in
+simulation?
+
+> Define the goal region; rasterize the world into an occupancy grid before
+> and after; report free and cleared percentages, deterministic for a given
+> seed and drive, so changes to the controller or physics show up as a
+> number.
+
+You:

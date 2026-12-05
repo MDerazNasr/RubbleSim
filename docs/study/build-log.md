@@ -1726,3 +1726,28 @@ press 9, push some objects.
 
 **Tests:** 4 new unit tests and a new picture check; all 18 automatic checks
 pass. Six planted bugs, all caught.
+
+## P7.11 Blocked doorway
+
+The first scenario is finished. Rubble blocks a doorway, and the robot now
+**drives itself** to clear a passage: straight in (the pile jams), back
+off, push in at an angle from each side, then straight through. The
+program **reports how clear the passage is**: before it was 52.8% free,
+after **100% free**, with all 251 blocked cells cleared. The passage is
+outlined in white on the floor (press 9), and the panel shows the same
+numbers.
+
+![Before and after](demos/P7.11-doorway.png)
+
+![The panel's report](demos/P7.11-doorway-panel.png)
+
+Animation: [P7.11-doorway.gif](demos/P7.11-doorway.gif).
+
+**Try it:** `./build/rubblesim --scenario configs/blocked_doorway.json
+--headless --ticks 900` prints the report. In the window, you drive it
+yourself with the arrow keys and press 9 to see the map.
+
+**Tests:** 4 new unit tests and a new check of the printed report; all 19
+automatic checks pass. Six planted bugs, all caught. One of them showed the
+drive is fragile: moving one step by a hundredth of a second can leave a
+pipe wedged in the doorway.

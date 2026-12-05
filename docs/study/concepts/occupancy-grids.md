@@ -115,6 +115,29 @@ pixels, trivial) and uploaded as textures; the panel draws them with
 `ImGui::Image`. Robotics tools such as RViz show occupancy grids the same
 way: a coloured image laid on the ground plane.
 
+## Measuring a cleared path (P7.11)
+
+A scenario names a **path**: a rectangle of floor the robot must clear (for
+the doorway, the blade's width plus a margin, from in front of the rubble
+through the gap). Over the cells whose centres lie in it, three counts:
+
+| Count | Meaning |
+| --- | --- |
+| blocked at start | cells something stood on at the baseline |
+| blocked now | cells something stands on now |
+| cleared | cells blocked by rubble at the start and free now |
+
+From them, three percentages: **free now** (cells − blocked now, over
+cells), **free at the start**, and **cleared** (cleared over blocked at
+start). The robot itself never counts as blocking: it can drive off.
+
+Why both "free" and "cleared"? Rubble can be pushed **into** the path from
+the side: then cleared stays high while free drops. A path can also start
+partly free. Reporting both tells the honest story.
+
+Edge case: a path with nothing blocked at the start is 100% cleared (all of
+nothing), not 0% or a division by zero.
+
 ## How to say it in an interview
 
 - **Robotics:** "An occupancy grid of the arena at 10 cm: each object's

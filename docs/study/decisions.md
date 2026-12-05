@@ -1076,3 +1076,18 @@ records the reasoning in a form you can say out loud.
 - **Why:** before/after side by side makes the robot's effect obvious; the
   floor overlay ties each cell to the scene; everything except the upload
   is plain code tested without a GPU.
+
+## D79. Paths and drives in the scenario file (P7.11)
+
+- **Chose:** `"path": {name, min, max}` (a rectangle), scored by
+  `OccupancyGrid::clearance` as free now, free at start and cleared
+  percentages; `"drive": [{at, move}]` (seconds) turned into ticks by
+  `driveKeys` and used for headless runs and screenshots instead of the
+  demo drive. The blocked doorway gets both; its drive backs off and pushes
+  in at angles because a straight push jams.
+- **Alternatives:** a path as a polyline with a width (more general, more
+  to explain); scoring by object displacement (doesn't say if the way is
+  open); per-scenario drives in C++ (not data; P7.14 will extend these
+  scripts to every scenario).
+- **Why:** the score is the occupancy map the learner can see; data-driven
+  drives repeat exactly and can be edited without rebuilding.
