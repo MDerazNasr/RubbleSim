@@ -53,6 +53,7 @@ dig into), **L2** for the rest.
 | 2 World and pusher | P2.1–P2.12 | [phase-2.md](quizzes/phase-2.md) | [simulation-loop](concepts/simulation-loop.md), [randomness-and-seeds](concepts/randomness-and-seeds.md) |
 | 3 Collision and physics | P3.1–P3.14 | [phase-3.md](quizzes/phase-3.md) | [collision-detection](concepts/collision-detection.md), [integration](concepts/integration.md), [collision-response](concepts/collision-response.md), [spatial-hashing](concepts/spatial-hashing.md) |
 | 4 MuJoCo and shapes | P4.1–P4.11 | [phase-4.md](quizzes/phase-4.md) | [rotation-and-mujoco](concepts/rotation-and-mujoco.md), [interfaces-and-ownership](concepts/interfaces-and-ownership.md) |
+| 5 Debug visualization (in progress) | P5.1– | [phase-5.md](quizzes/phase-5.md) | [debug-drawing](concepts/debug-drawing.md) |
 
 **Note on Phase 0:** P0.1 and P0.2 lessons were written for the old workflow,
 where you typed the code yourself; read them as explanations of what's in

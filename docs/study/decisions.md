@@ -618,3 +618,16 @@ records the reasoning in a form you can say out loud.
   metrics, P7.7, will do this properly).
 - **Why:** like-for-like definitions and several seeds; the experiment
   program is kept with the demos to rerun.
+
+## D50. Debug lines: one batched buffer, drawn in the scene (P5.1)
+
+- **Chose:** a GL-free `DebugLines` collector (immediate mode, refilled each
+  frame) and a grow-only dynamic GPU buffer drawn with one `GL_LINES` call,
+  after the scene, with the depth test on; 1-pixel lines.
+- **Alternatives:** a draw call per line (slow past a few hundred); no
+  depth test, always on top (front and back hard to tell; may be added as
+  an option for contacts inside objects); thick lines as camera-facing
+  quads (readable, but more code; macOS allows only 1-pixel `GL_LINES`);
+  Dear ImGui's draw lists (2D only).
+- **Why:** simple, one draw call, unit-testable collector; the scene's
+  depth makes overlays easy to read.

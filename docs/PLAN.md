@@ -290,7 +290,7 @@ quaternions, inertia, model and data, mocap bodies.
 
 Goal: see why anything happened. The PDF calls this the most important view.
 
-- [ ] **P5.1 Debug draw** — batched colored lines uploaded once per frame (core profile on macOS limits line width to 1).
+- [x] **P5.1 Debug draw** — batched colored lines uploaded once per frame (core profile on macOS limits line width to 1).
 - [ ] **P5.2 Bounds and sleep state** — wireframe boxes colored by static, awake or asleep.
 - [ ] **P5.3 Contacts and normals** — points and normal arrows scaled by strength.
 - [ ] **P5.4 Velocity arrows** — per awake body.

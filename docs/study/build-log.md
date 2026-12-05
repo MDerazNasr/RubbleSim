@@ -1044,3 +1044,20 @@ within 3.3 s, but a rolling pipe or a drum wobbling on its rim like a
 spinning coin can keep things moving much longer.
 
 **Tests:** 2 new (312 in all), all passing. Phase 4 is complete.
+
+## P5.1 Debug draw
+
+Phase 5 is about seeing *why* things happen. The first piece is a way to draw
+coloured lines over the scene, which later tasks use for boxes, contact
+arrows and trails. To show it working: the world's axes at the centre, red
+for x, green for y (up) and blue for z, partly hidden by the crate in
+front.
+
+![The demo scene with red, green and blue axes at the centre](demos/P5.1-axes.png)
+
+All the lines of a frame are sent to the graphics card at once and drawn
+with one call, so thousands cost about the same as a few.
+
+**Tests:** 3 new (315 in all) and a new pixel check in the picture test,
+all passing. Four planted bugs, all caught (one only after tightening the
+pixel check).
