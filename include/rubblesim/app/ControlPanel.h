@@ -1,5 +1,6 @@
 #pragma once
 
+#include "rubblesim/rendering/ScreenLabels.h"
 #include "rubblesim/sim/Contact.h"
 #include "rubblesim/sim/Scenario.h"
 
@@ -38,5 +39,10 @@ struct PanelActions {
 // Draws the panel with Dear ImGui. Call between ImGui::NewFrame() and
 // ImGui::Render().
 PanelActions drawControlPanel(const PanelInfo &info);
+
+// Draws text labels over the scene (P5.7), behind the panel's windows: each
+// on a small dark box so it reads over any background, with its bottom
+// centre just above its pixel. Same timing as drawControlPanel.
+void drawScreenLabels(std::span<const ScreenLabel> labels);
 
 } // namespace rubblesim

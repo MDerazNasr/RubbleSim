@@ -1,6 +1,7 @@
 """Draw two stacked crates offscreen after a few steps and check that the
 contact between them is drawn (P5.3), with its contact-graph line (P5.6),
-and listed in the control panel (P5.6).
+listed in the control panel (P5.6), and that the crates' ids are labelled
+(P5.7).
 
 Usage: check_contacts.py <rubblesim executable> <scenario> <output.ppm>
 
@@ -93,4 +94,16 @@ assert near(pixel(200, 185), (31, 58, 89)), \
     f"no contact list header in the panel: {pixel(200, 185)}"
 assert near(pixel(200, 202), (48, 48, 51)), \
     f"no contact table header row: {pixel(200, 202)}"
+
+# Object ids (P5.7): the top crate's label sits just above the top of its
+# bounds at the centre, (1, 1.2, 0): its id in the awake green on a dark box,
+# in the rows 9 to 16 above that point. (Nearer rows would also catch the
+# green top edge of the crate's front face.) With no label, there is only sky.
+label_x, label_y = project((x, 1.2, z))
+region = [pixel(px, py) for py in range(label_y - 16, label_y - 8)
+          for px in range(label_x - 8, label_x + 9)]
+green = sum(near(p, (76, 255, 102), 2) for p in region)
+dark = sum(near(p, (12, 15, 19), 4) for p in region)
+assert green >= 5, f"no id label above the top crate ({green} green pixels)"
+assert dark >= 20, f"no dark box behind the id label ({dark} dark pixels)"
 print("Contacts look right")

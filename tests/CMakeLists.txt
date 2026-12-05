@@ -15,6 +15,7 @@ add_executable(rubblesim_tests
     physics/test_rotation_state.cpp
     rendering/test_debug_lines.cpp
     rendering/test_debug_overlays.cpp
+    rendering/test_screen_labels.cpp
     rendering/test_draw_parts.cpp
     rendering/test_primitive_factory.cpp
     sim/test_shape_bounds.cpp

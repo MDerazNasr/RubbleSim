@@ -3,6 +3,8 @@
 #include "rubblesim/app/ControlPanel.h"
 #include "rubblesim/app/DemoScene.h"
 #include "rubblesim/app/KeyboardInput.h"
+#include "rubblesim/rendering/Camera.h"
+#include "rubblesim/rendering/ScreenLabels.h"
 #include "rubblesim/rendering/Screenshot.h"
 #include "rubblesim/sim/ContactGraph.h"
 
@@ -332,6 +334,17 @@ void Application::updatePanel(const FrameSnapshot &frame, bool fixedSize) {
   info.groupCount = groups.groupCount;
   info.largestGroup = groups.largestGroup;
   const PanelActions actions = drawControlPanel(info);
+
+  // Object ids over the scene, projected with the same camera, at the size
+  // ImGui draws at (window units, not framebuffer pixels).
+  const ImVec2 display = ImGui::GetIO().DisplaySize;
+  const Camera view = camera.toCamera();
+  const glm::mat4 viewProjection =
+      projectionMatrix(view, static_cast<int>(display.x),
+                       static_cast<int>(display.y)) *
+      viewMatrix(view);
+  drawScreenLabels(objectLabels(frame.objects, viewProjection, view.position,
+                                display.x, display.y));
 
   if (actions.togglePause) {
     pause.togglePause();

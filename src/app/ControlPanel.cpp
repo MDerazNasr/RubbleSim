@@ -107,4 +107,23 @@ PanelActions drawControlPanel(const PanelInfo &info) {
   return actions;
 }
 
+void drawScreenLabels(std::span<const ScreenLabel> labels) {
+  // The background draw list: over the 3D scene, under every ImGui window.
+  ImDrawList *draw = ImGui::GetBackgroundDrawList();
+  constexpr float kPad = 2.0F;  // around the text, pixels
+  constexpr float kLift = 4.0F; // gap between the label and its point
+  for (const ScreenLabel &label : labels) {
+    const ImVec2 size = ImGui::CalcTextSize(label.text.c_str());
+    const ImVec2 corner{label.position.x - 0.5F * size.x,
+                        label.position.y - size.y - kLift};
+    draw->AddRectFilled({corner.x - kPad, corner.y - kPad},
+                        {corner.x + size.x + kPad, corner.y + size.y + kPad},
+                        IM_COL32(10, 12, 16, 200), 3.0F);
+    draw->AddText(corner,
+                  ImGui::GetColorU32(ImVec4(label.color.r, label.color.g,
+                                            label.color.b, 1.0F)),
+                  label.text.c_str());
+  }
+}
+
 } // namespace rubblesim
