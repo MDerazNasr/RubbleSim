@@ -312,7 +312,7 @@ Goal: record once, reproduce exactly, scrub anywhere.
 - [x] **P6.3 Recorder** — save seed, initial states, timestep, full config and the command per tick (`--record`).
 - [x] **P6.4 Player** — rebuild the world from the file and feed recorded commands (`--replay`).
 - [x] **P6.5 Replay verification** — store periodic hashes in the file and warn on mismatch.
-- [ ] **P6.6 Keyframes** — [core] snapshot the full state every 120 ticks in memory.
+- [x] **P6.6 Keyframes** — [core] snapshot the full state every 120 ticks in memory.
 - [ ] **P6.7 Timeline scrubbing** — [core] restore the nearest keyframe and re-simulate to the chosen tick.
 - [ ] **P6.8 Replay controls** — play, pause, step, scrub, camera switching and overlays during playback.
 - [ ] **P6.9 Scrub test** — state reached by scrubbing equals state reached by playing straight through.

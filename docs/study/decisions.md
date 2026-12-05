@@ -852,3 +852,19 @@ records the reasoning in a form you can say out loud.
   to play once it mismatches (the run is still worth seeing).
 - **Why:** a mismatch is caught within half a second of play for a few
   hundred bytes per minute of recording, and CI can fail on it.
+
+## D65. Keyframes: whole-World copies every 120 ticks, in a map (P6.6)
+
+- **Chose:** `KeyframeStore` keeps a copy of the `World` (state plus cloned
+  engine) at every multiple of 120 ticks, tick 0 included, in a
+  `std::map` by tick; `latestAtOrBefore` by `upper_bound` and a step back.
+  Captured during replays only, kept across resets (the same run).
+- **Alternatives:** `WorldState` only (not bit-exact on MuJoCo, measured);
+  saving MuJoCo's `mjData` separately through a new backend interface (more
+  code for what `World`'s copy already does); a sorted vector (faster
+  search, awkward out-of-order inserts); keyframes on disk (unbounded
+  replays; not needed yet); a memory cap with thinning (needed for very long
+  MuJoCo replays: ~340 KB per keyframe).
+- **Why:** exact on both engines with no new interfaces; at most 119 ticks to
+  re-simulate for any jump; settles the Phase 4 question of restoring
+  MuJoCo snapshots.

@@ -138,6 +138,33 @@ hashes its own state on those ticks and compares.
 Lockstep multiplayer games do exactly this: every few ticks each player
 sends a hash, and a mismatch is reported as a desync with its tick.
 
+## Keyframes: jumping without starting over (P6.6)
+
+An input recording can only be played **forwards from the start**: to see
+tick 5,000 you would simulate 5,000 ticks. Video players have the same
+problem with compressed video, and solve it the same way: **keyframes**.
+
+- Every N ticks (120 here, once a second), keep a complete snapshot.
+- To reach tick t: take the latest keyframe at or before t, restore it, and
+  simulate forwards. At most N − 1 ticks to simulate.
+- **Trade-off:** smaller N, faster jumps, more memory. Measured: a box-engine
+  doorway keyframe is about 6 KB; a MuJoCo one about 340 KB (MuJoCo's own
+  data: its arena reserves 20 MB per copy but only the used part costs real
+  memory). A 10-minute MuJoCo replay at one keyframe a second is about
+  200 MB; long replays would need a cap (keep fewer, older ones).
+
+**What "complete" means.** A keyframe must hold *everything* the next step
+depends on. Our `WorldState` is all the box engine needs (its grid is
+scratch space). MuJoCo keeps state of its own (`mjData`: warm-start
+accelerations, solver state); restoring only our state into a MuJoCo world
+continues close to, but not exactly like, the original. So a keyframe is a
+copy of the whole `World`, which clones the engine too. This closed the
+question left open in Phase 4.
+
+This is the same idea as **checkpoint/restore** in long computations and
+**rollback** in fighting-game netcode (keep recent states, rewind, re-simulate
+with corrected inputs).
+
 ## How to say it in an interview
 
 - **Robotics/simulation:** "Because the simulation is deterministic, a

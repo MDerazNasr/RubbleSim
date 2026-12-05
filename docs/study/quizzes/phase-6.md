@@ -353,3 +353,71 @@ You:
 > desyncs; replay systems verify playback; CI compares golden hashes.
 
 You:
+
+## P6.6 Keyframes
+
+**Q6.6a** *Interview:* Why can't an input recording jump straight to tick
+5,000, and how do keyframes fix that?
+
+> It only holds commands, so the state at tick 5,000 needs 5,000 steps from
+> the start. Keyframes are full snapshots every N ticks: restore the latest
+> one at or before the target and simulate at most N − 1 ticks.
+
+You:
+
+**Q6.6b** What is the trade-off in choosing the keyframe interval?
+
+> Shorter interval: faster jumps (fewer ticks to re-simulate), more memory.
+> Longer: less memory, slower jumps. 120 ticks: at most 119 ticks to
+> re-simulate, one snapshot a second.
+
+You:
+
+**Q6.6c** Why is a keyframe a copy of the whole `World` and not just the
+`WorldState`?
+
+> The physics engine can keep state of its own. MuJoCo's `mjData` holds warm
+> start and solver state; restoring only our state into a MuJoCo world that
+> has moved on gives a slightly different continuation. Copying the World
+> clones the engine too. (For the box engine the WorldState alone is enough:
+> its grid is scratch space.)
+
+You:
+
+**Q6.6d** How does `latestAtOrBefore` find the right keyframe, and why
+`upper_bound` and a step back?
+
+> `upper_bound(t)` gives the first keyframe after t; the one before it is
+> the latest at or before t. If `upper_bound` is the first element, there is
+> none. `lower_bound` would return the keyframe *at or after* t: wrong
+> between keyframes.
+
+You:
+
+**Q6.6e** Why a `std::map` keyed by tick?
+
+> Ordered, so "at or before" is a logarithmic search; keyframes can be added
+> in any order (after a jump back, re-simulation passes old ticks); and
+> `contains` stops duplicates. A sorted vector would be faster to search but
+> needs care when inserting out of order.
+
+You:
+
+**Q6.6f** *Interview:* How much memory, and what would you do for a
+2-hour replay?
+
+> About 6 KB per keyframe on the box engine for 30 objects, about 340 KB on
+> MuJoCo. For long replays: cap the count and thin old keyframes (keep every
+> 2nd, 4th... further back), or spill to disk, or store differences from the
+> previous keyframe.
+
+You:
+
+**Q6.6g** One planted "bug" wasn't caught. Why was that correct?
+
+> It didn't change behaviour: building the keyframe by restoring the state
+> into a fresh copy of the same world, at the same tick, gives the same
+> World (the engine's state matches at that moment). A change that behaves
+> identically (an "equivalent mutant") can't be detected and needn't be.
+
+You:

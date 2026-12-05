@@ -1388,3 +1388,31 @@ and watch the panel's first line when the run passes 2.5 seconds.
 **Tests:** 4 new (400 in all) and the recording and playback checks
 extended, all passing. Six planted bugs, all caught (one only after I
 fixed a test whose run length happened to hide it).
+
+## P6.6 Keyframes
+
+During a replay, RubbleSim now keeps a **full snapshot of the world every
+second** (every 120 steps), in memory. They're what will make jumping
+around a recording fast in the next task: to reach any moment, it restores
+the snapshot just before it and simulates at most 119 steps, instead of
+replaying everything from the start.
+
+![Steps to simulate to reach each moment: with and without keyframes](demos/P6.6-keyframes.png)
+
+The panel's first line now counts them as the replay plays ("…, 3
+keyframes)").
+
+Animation: [P6.6-keyframes.gif](demos/P6.6-keyframes.gif).
+
+One finding along the way: a snapshot must include the physics engine's
+own memory. For MuJoCo, saving only our objects and carrying on from them
+gives a slightly different run; copying the whole world (engine included)
+is exact. Tested on both engines. It costs about 6 KB per snapshot on our
+engine and about 340 KB on MuJoCo.
+
+**Try it live:** `./build/rubblesim --replay docs/study/demos/P6.4-doorway-run.json`
+and watch the keyframe count on the panel's first line.
+
+**Tests:** 5 new (405 in all), all passing. Five planted bugs: four
+caught; the fifth changed nothing about what the program does, so there
+was nothing to catch (the lesson explains).
