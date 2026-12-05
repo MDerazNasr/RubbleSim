@@ -63,6 +63,28 @@ If all changing state is in one value, a snapshot is a copy and a restore is an
 assignment. Rewinding, keyframes for replay scrubbing (P6.6) and "reset the
 scenario" all reduce to this.
 
+## Animation on top of the simulation (P7.8)
+
+The robot's walking and leaning are **animation**, not simulation: they're
+worked out from the simulation's results (the blade's velocity, whether it
+touches something) every frame, and nothing in the simulation reads them
+back. That keeps replays and hashes untouched.
+
+Two rules make animation behave:
+
+- **Advance by elapsed time, not by frames.** The legs' phase moves on by
+  `π × speed / step length × seconds`: at 30 or 144 frames a second the
+  robot takes the same number of steps per metre.
+- **Ease towards targets frame-rate independently.** Moving a value a fixed
+  fraction of the way each frame (`v += (target − v) × 0.1`) is faster at
+  higher frame rates. Instead use `v += (target − v) × (1 − e^(−rate × dt))`:
+  after t seconds the remaining gap is `e^(−rate × t)` however t was split
+  into frames, because e^(−a) × e^(−b) = e^(−(a+b)). This is exponential
+  smoothing, the same maths as a first-order low-pass filter.
+
+In screenshots and clips the animation advances a tick at a time with the
+simulation's timestep, so a picture of tick 300 always shows the same pose.
+
 ## How to say it in an interview
 
 > "The world only changes in `step(command)`, which advances exactly one fixed

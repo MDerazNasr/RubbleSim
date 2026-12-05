@@ -422,3 +422,43 @@ You:
 > making it opt-in changes nothing for them.
 
 You:
+
+## P7.8 Robot animation
+
+**Q7.8a** *Interview:* Why is `v += (target - v) * 0.1` per frame a bug,
+and what replaces it?
+
+> It depends on the frame rate: more frames, faster approach. Use
+> `v += (target - v) * (1 - exp(-rate * dt))`: the gap after t seconds is
+> `exp(-rate * t)` whatever the frames (exponentials multiply).
+
+You:
+
+**Q7.8b** How does the walk cycle stay in step with the ground?
+
+> The phase advances by π × speed ÷ step length × seconds (half a turn per
+> 0.35 m step), so faster driving means faster steps; the stride grows with
+> speed up to 1 m/s.
+
+You:
+
+**Q7.8c** How does the robot know it's pushing?
+
+> A contact this frame between the blade and an object that isn't static.
+> Walls don't count; a stuck push (no motion) still leans in.
+
+You:
+
+**Q7.8d** How does it tell forwards from reversing?
+
+> The velocity's component along the blade's facing (its local −z turned
+> by its rotation): negative means moving backwards, so it leans back.
+
+You:
+
+**Q7.8e** Why doesn't the animation affect replays or the hash?
+
+> It's computed from the simulation's results and never read by the
+> simulation; it lives in the app, like the trails.
+
+You:

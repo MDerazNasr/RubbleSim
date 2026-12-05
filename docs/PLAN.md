@@ -336,7 +336,7 @@ unlicensed).
 - [x] **P7.5 Random object sets** — [core] each run draws a different combination (kinds, counts, colours, places) from the catalogue with a fresh, printed seed; `--seed` repeats a run; recordings keep it.
 - [x] **P7.6 Room** — plank floor, walls with window and door, rug, furniture against the walls.
 - [x] **P7.7 Robot model** — a low-poly robot in the sprite's design, holding the blade.
-- [ ] **P7.8 Robot animation** — walk cycle from its speed; leans into a push when the blade is in contact; leans back when reversing.
+- [x] **P7.8 Robot animation** — walk cycle from its speed; leans into a push when the blade is in contact; leans back when reversing.
 - [ ] **P7.9 Pixel look** — render at low resolution and scale up with nearest filtering, so every art style matches.
 - [ ] **P7.10 Occupancy view** — top-down panel with a cleared-path overlay and before/after comparison.
 - [ ] **P7.11 Blocked doorway** — finish `blocked_doorway.json`; blade clears a passage; report path cleared %.

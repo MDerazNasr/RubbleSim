@@ -1669,3 +1669,21 @@ and drive with W A S D.
 
 **Tests:** 5 new (467 in all) and a new picture check of the robot, all 16
 automatic checks passing. Six planted bugs, all caught.
+
+## P7.8 Robot animation
+
+The robot now **walks**: its legs step in time with how fast it moves (one
+step every 35 cm, a longer stride the faster it goes), it **leans into a
+push** when the blade is shoving something, and **leans back when
+reversing**. Movements ease in and out instead of snapping, and look the
+same however fast the computer draws.
+
+![Walking, and mid-stride while turning](demos/P7.8-walking.png)
+
+Animation: [P7.8-walking.gif](demos/P7.8-walking.gif).
+
+**Try it live:** `./build/rubblesim --scenario configs/random_room.json`,
+drive into a crate and watch it lean in; back away and it leans back.
+
+**Tests:** 6 new (473 in all), all 16 automatic checks passing. Six planted
+bugs, all caught.

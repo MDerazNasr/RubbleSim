@@ -1032,3 +1032,17 @@ records the reasoning in a form you can say out loud.
   scene, and the sprite's licence is unknown).
 - **Why:** the sprite's design in 3D with code a reviewer can read, unit
   tests on its geometry, and no effect on the simulation.
+
+## D76. Robot animation: derived from the blade, time-based, eased exponentially (P7.8)
+
+- **Chose:** `RobotAnimator` (core, app-owned) updated each frame (each
+  tick for screenshots) from the blade's velocity, rotation and whether it
+  touches a non-static object: walk phase advances with ground speed
+  (0.35 m steps), stride eases to speed (full at 1 m/s), lean eases to
+  +0.25 rad when pushing, −0.15 when reversing, 0 otherwise, all with
+  frame-rate-independent exponential smoothing.
+- **Alternatives:** keyframed animation clips from a tool (needs a skinned
+  model and an animation system); physically simulated legs (a robotics
+  project of its own); per-frame lerp factors (frame-rate dependent).
+- **Why:** reads naturally (steps match speed, leans match effort), cheap,
+  testable without a GPU, and invisible to the simulation.
