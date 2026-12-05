@@ -122,6 +122,19 @@ each, bright cells are where objects get compared. It makes the cell-size
 trade-off visible: small cells, each object spans many; large cells, many
 objects crowd into each and get compared for nothing.
 
+## 9. The contact graph and the contact list
+
+Each contact can also be drawn as a link between the two objects: a line
+from one object's centre through the contact point to the other's. Following
+the links shows what touches what, and chains of links are the touching
+groups ("islands", see [islands-and-union-find.md](islands-and-union-find.md)).
+Walls and the floor are big, so their end of the link stops at the contact
+point instead of running to a centre metres away.
+
+The control panel lists the same contacts as a table (pair, normal, depth,
+push). It only lays out the rows on screen (Dear ImGui's list clipper), so a
+list of thousands costs no more than a dozen.
+
 ## How to say it in an interview
 
 - **Game engines/graphics:** "An immediate-mode debug-draw API: lines

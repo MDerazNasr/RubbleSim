@@ -254,3 +254,63 @@ it matter?
 > wasted checks a step: harmless here, but the view makes it visible.
 
 You:
+
+## P5.6 Collision pairs and graph
+
+**Q5.6a** *Interview:* What is an island in a physics engine, and what is it
+used for?
+
+> A connected component of the contact graph: loose objects joined by chains
+> of contacts. Used to sleep and wake a pile together, to solve independent
+> piles separately (or in parallel), and for debugging.
+
+You:
+
+**Q5.6b** Why don't static objects and the pusher join islands?
+
+> They can't be moved by the objects touching them, so no push travels
+> through them. Counting them would merge every crate on the floor into one
+> island.
+
+You:
+
+**Q5.6c** *Interview:* Explain union-find and its two speed-ups.
+
+> Each element has a parent; following parents leads to the set's root.
+> Union joins two roots. Path compression (or halving) shortens paths as you
+> walk them; union by size or rank keeps trees shallow. Together: nearly
+> constant time per operation (inverse Ackermann).
+
+You:
+
+**Q5.6d** How does RubbleSim make the group numbers independent of the
+order of the contacts?
+
+> It walks object ids in order and gives a group the next number when it
+> meets the group's first member, looked up by root. Which object became the
+> root never matters.
+
+You:
+
+**Q5.6e** Why does a wall get no half of a link line?
+
+> Its centre can be metres from the contact; the line would cross the arena.
+> The crate's half, from its centre to the contact point, already shows the
+> link.
+
+You:
+
+**Q5.6f** Some doorway pairs show 5.0 mm depth and 0 push. Bug?
+
+> No: they overlapped from the start; position correction only removes
+> overlap beyond the 5 mm slop, and nothing presses them together, so they
+> rest at the slop with no push.
+
+You:
+
+**Q5.6g** How does the panel stay fast with thousands of contacts?
+
+> ImGui's list clipper: the table has a fixed height and only the visible
+> rows are laid out and drawn.
+
+You:

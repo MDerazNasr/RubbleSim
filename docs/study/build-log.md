@@ -1129,3 +1129,22 @@ planted bugs, all caught.
 
 The view is busy with everything on at once; P5.9 adds switches for each
 overlay.
+
+## P5.6 Collision pairs and graph
+
+You can now see **who is touching whom**. A thin lavender line links the two
+objects of each contact, through the point where they touch. The control
+panel lists every contact in a table (which two objects, which way, how deep,
+how hard) and counts the **touching groups**: separate piles of objects
+joined by contacts, and how big the biggest is.
+
+![The stack with the contact list: 5 contacts, 1 group of 5 crates](demos/P5.6-stack-graph.png)
+
+![The blocked doorway: 12 contacts in 3 groups](demos/P5.6-doorway-graph.png)
+
+Animation: [P5.6-graph.gif](demos/P5.6-graph.gif).
+
+**Tests:** 6 new (342 in all) and the contacts picture check extended to the
+links and the panel's table, all passing. Eight planted bugs; one crashed the
+tests instead of failing them, so the code was rewritten so that mistake
+can't happen at all.

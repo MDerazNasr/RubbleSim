@@ -691,3 +691,19 @@ records the reasoning in a form you can say out loud.
   view needs); draw on top (an unreadable tangle).
 - **Why:** shows exactly what the engine did, at the cost of one vector
   push per occupied cell into reused memory.
+
+## D55. Contact graph: links through the contact point, islands by union-find (P5.6)
+
+- **Chose:** a lavender link per contact from each loose object's centre to
+  the contact point (none from static objects), on top; touching groups
+  computed each frame by union-find over contacts between loose objects
+  (not static, not the pusher), numbered by lowest id; the panel shows the
+  count, the largest group, and a clipped scrolling table of contacts.
+- **Alternatives:** a straight centre-to-centre line (crosses the arena for
+  walls, misses where they touch); colouring objects by island (clashes with
+  the state colours); a breadth-first graph walk for islands (same result,
+  needs adjacency lists); islands inside the engine (not needed yet; the
+  box engine sleeps per object, MuJoCo has its own); a plain text list (slow
+  and unreadable past a few dozen).
+- **Why:** shows exactly what touches what and the pile structure engines
+  care about, cheaply, without touching the simulation.

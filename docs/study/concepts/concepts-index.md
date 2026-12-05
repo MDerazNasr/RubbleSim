@@ -17,4 +17,5 @@ interview. Each note ends with "How to say it in an interview".
 | [collision-response.md](collision-response.md) | P3.5 to P3.10, P3.13 |
 | [rotation-and-mujoco.md](rotation-and-mujoco.md) | P4.1, Phase 4 |
 | [interfaces-and-ownership.md](interfaces-and-ownership.md) | P4.3 |
-| [debug-drawing.md](debug-drawing.md) | P5.1 to P5.5, Phase 5 |
+| [debug-drawing.md](debug-drawing.md) | P5.1 to P5.6, Phase 5 |
+| [islands-and-union-find.md](islands-and-union-find.md) | P5.6 |
