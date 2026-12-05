@@ -28,7 +28,7 @@ InputCommand ReplayInput::commandFor(std::uint64_t tick) {
 }
 
 ReplayVerifier::ReplayVerifier(std::vector<Checkpoint> points)
-    : checkpoints(std::move(points)) {}
+    : checkpoints(std::move(points)), reached(checkpoints.size(), false) {}
 
 std::optional<ReplayMismatch> ReplayVerifier::check(const World &world) {
   const std::uint64_t tick = world.tick();
@@ -39,7 +39,11 @@ std::optional<ReplayMismatch> ReplayVerifier::check(const World &world) {
   if (it == checkpoints.end() || it->tick != tick) {
     return std::nullopt;
   }
-  ++checked;
+  const auto index = static_cast<std::size_t>(it - checkpoints.begin());
+  if (!reached[index]) {
+    reached[index] = true;
+    ++checked;
+  }
   const std::uint64_t actual = hashState(world.state());
   if (actual == it->hash || mismatch) {
     return std::nullopt;

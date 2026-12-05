@@ -52,7 +52,9 @@ public:
   // later mismatches aren't reported again.
   std::optional<ReplayMismatch> check(const World &world);
 
-  std::size_t checkedCount() const { return checked; } // checkpoints reached
+  // How many different checkpoints have been reached (passing one again
+  // after jumping back doesn't count twice).
+  std::size_t checkedCount() const { return checked; }
   std::size_t total() const { return checkpoints.size(); }
   const std::optional<ReplayMismatch> &firstMismatch() const {
     return mismatch;
@@ -60,6 +62,7 @@ public:
 
 private:
   std::vector<Checkpoint> checkpoints; // in tick order
+  std::vector<bool> reached;           // one per checkpoint
   std::size_t checked = 0;
   std::optional<ReplayMismatch> mismatch;
 };

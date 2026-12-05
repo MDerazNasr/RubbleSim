@@ -205,6 +205,7 @@ add_library(rubblesim_core STATIC
     src/replay/Player.cpp
     src/replay/Recording.cpp
     src/replay/StateHash.cpp
+    src/replay/Timeline.cpp
     src/rendering/Camera.cpp
     src/rendering/OrbitCamera.cpp
     src/rendering/Overlays.cpp
