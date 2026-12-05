@@ -1178,3 +1178,25 @@ Animation: [P5.8-trails.gif](demos/P5.8-trails.gif).
 
 **Tests:** 4 new (349 in all) and a new picture check of a falling crate's
 trail, all passing. Seven planted bugs, all caught.
+
+## P5.9 Overlay toggles
+
+Each debug layer can now be switched **on and off**: number keys **1 to 8**,
+a checkbox each in the panel's new "Overlays" section, or `--show` /
+`--hide` when starting the app. The grid cubes now start **off**, since they
+filled the picture.
+
+| Key | Layer | Key | Layer |
+| --- | --- | --- | --- |
+| 1 | Boxes and state | 5 | Trails |
+| 2 | Contacts | 6 | Grid cells (off at start) |
+| 3 | Contact links | 7 | Object numbers |
+| 4 | Velocity arrows | 8 | Axes |
+
+![The doorway with the usual layers](demos/P5.9-doorway-default.png)
+
+![The same moment with only contacts, links and numbers](demos/P5.9-doorway-contacts-only.png)
+
+**Tests:** 4 new (353 in all) and three picture checks extended to the
+switches, all passing. Five planted bugs, all caught. The number keys need a
+real keyboard, so try them live: `./build/rubblesim`, then press 1 to 8.

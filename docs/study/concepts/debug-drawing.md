@@ -152,6 +152,16 @@ holding a sample every few ticks for the last two seconds.
 - **Fade:** each segment's colour is mixed from bright to dim by its age,
   which shows the direction of travel in a still picture.
 
+## 11. Switching overlays
+
+With everything on, a busy scene is unreadable, so each overlay can be
+switched on and off: number keys 1 to 8, a checkbox each in the panel, and
+`--show NAME` / `--hide NAME` on the command line (so scripted screenshots
+and tests can choose). One table lists every overlay with its name, title,
+key and starting state, and the keys, panel and command line all read it,
+so adding an overlay means adding one row. Off means not built at all: no
+lines collected, nothing uploaded.
+
 ## How to say it in an interview
 
 - **Game engines/graphics:** "An immediate-mode debug-draw API: lines

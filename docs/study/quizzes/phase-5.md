@@ -400,3 +400,45 @@ You:
 > for the oldest: the bright end is where it is now.
 
 You:
+
+## P5.9 Overlay toggles
+
+**Q5.9a** How do the keys, the panel and the command line stay in
+agreement about the overlays?
+
+> They all read one table (`overlayList`) giving each overlay's name, title,
+> key and starting state. Adding an overlay is one enum value and one row.
+
+You:
+
+**Q5.9b** Why do the grid cells start off?
+
+> They fill the picture with cubes; they are only needed when tuning the
+> broadphase. The other overlays are small and readable.
+
+You:
+
+**Q5.9c** *Interview:* Does switching an overlay off save any work?
+
+> Yes: an overlay that is off adds no lines, so nothing is collected,
+> uploaded or drawn for it.
+
+You:
+
+**Q5.9d** Why does the panel return an action instead of changing the
+settings itself?
+
+> The application owns the state; the panel only describes what was
+> clicked. The same change can then come from a key, a checkbox or the
+> command line, and the panel never touches the simulation.
+
+You:
+
+**Q5.9e** What can't the automated tests check here, and how would you
+check it?
+
+> The number keys: they need a real window and keyboard. Run the app and
+> press 1 to 8. (A test could inject key events through GLFW, but the
+> mapping is two lines.)
+
+You:

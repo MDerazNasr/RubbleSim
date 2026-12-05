@@ -734,3 +734,16 @@ records the reasoning in a form you can say out loud.
   behind objects confuse depth).
 - **Why:** keeps the simulation state minimal and the view consistent at any
   frame rate, with bounded memory.
+
+## D58. Overlay switches: one table, three ways in (P5.9)
+
+- **Chose:** an `Overlay` enum and a table (name, title, number key,
+  starting state) in core; `OverlaySettings` owned by the app; switched by
+  keys 1 to 8, panel checkboxes (reported as actions) and `--show` /
+  `--hide`; off overlays aren't built. Grid cells start off.
+- **Alternatives:** a bool per overlay scattered through the app (keys,
+  panel and flags drift apart); a bitmask (compact but harder to read);
+  saving the choice between runs (not needed yet); all on at start (the
+  grid hides everything).
+- **Why:** one place to add an overlay; tests can pick exactly the layers
+  they check.
