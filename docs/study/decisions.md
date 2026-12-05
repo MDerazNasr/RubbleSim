@@ -766,3 +766,21 @@ records the reasoning in a form you can say out loud.
 - **Why:** the numbers that matter for this simulation, always on, at a
   cost of a few clock reads per step; timings are write-only so determinism
   is untouched.
+
+## D60. State hash: FNV-1a over the exact bits of the changing state (P6.1)
+
+- **Chose:** 64-bit FNV-1a; numbers fed least significant byte first by
+  shifts; floats as their IEEE 754 bits (`std::bit_cast`); field by field:
+  tick, last command, object count, each object's id, position, rotation,
+  velocity, spin, sleep flag and rest timer, the pusher's id and heading,
+  and each contact's pair and impulses (warm-start state), counts first.
+  Pinned by a known-state value checked against an independent Python
+  version.
+- **Alternatives:** `std::hash` (unspecified, differs between libraries);
+  xxHash/wyhash (faster on large data; a dependency or more code, not
+  needed at our sizes); CRC-32 (too few bits); SHA-256 (protects against
+  attackers we don't have, slower); hashing raw struct bytes (padding,
+  layout, constants); rounding floats first (hides the differences that
+  grow); including constants and bounds (cost, no new information).
+- **Why:** exact, portable across machines, short enough to explain line by
+  line, and fast enough to run every tick.

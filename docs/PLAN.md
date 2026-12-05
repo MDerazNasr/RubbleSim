@@ -307,7 +307,7 @@ Goal: see why anything happened. The PDF calls this the most important view.
 
 Goal: record once, reproduce exactly, scrub anywhere.
 
-- [ ] **P6.1 State hash** — [core] hash the bits of transforms, velocities, sleep flags and contact pairs each tick.
+- [x] **P6.1 State hash** — [core] hash the bits of transforms, velocities, sleep flags and contact pairs each tick.
 - [ ] **P6.2 Determinism test** — run one seed and command stream twice; report the first differing tick and object.
 - [ ] **P6.3 Recorder** — save seed, initial states, timestep, full config and the command per tick (`--record`).
 - [ ] **P6.4 Player** — rebuild the world from the file and feed recorded commands (`--replay`).

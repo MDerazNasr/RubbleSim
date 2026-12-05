@@ -1232,3 +1232,30 @@ the app waits for it, while the actual work is well under 1 ms. Try it:
 
 **Phase 5 is complete:** every contact can be inspected on screen while
 paused and single-stepping.
+
+## P6.1 State hash
+
+Phase 6 is about **replay**: record a run and play it back exactly. The
+first tool for that is a **fingerprint** of the whole world: one 16-digit
+number worked out from every object's position, speed, spin and sleep
+state, plus the contacts. Two worlds in exactly the same state give the
+same number; the tiniest difference (the last digit of one crate's speed)
+gives a completely different one. Comparing two runs then means comparing
+one number per tick.
+
+The panel shows it live (the "Hash" line), and runs without a window print
+it at the end:
+
+```text
+$ ./build/rubblesim --headless --ticks 600 --scenario configs/blocked_doorway.json
+state hash 95fa7566d87e2c18      <- run it again: the same
+  with --seed 7:   95b5475b1b49881e
+  with --ticks 601: dabca9bacda3a0f7
+```
+
+![The hash in the panel, under the object count](demos/P6.1-hash-panel.png)
+
+**Tests:** 11 new (373 in all), all passing. The expected value in one test
+was checked with a separate Python version of the same calculation
+([P6.1-hash-reference.py](demos/P6.1-hash-reference.py)). Eight planted bugs,
+all caught. The panel got one line shorter elsewhere to make room.

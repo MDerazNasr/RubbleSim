@@ -20,3 +20,4 @@ interview. Each note ends with "How to say it in an interview".
 | [debug-drawing.md](debug-drawing.md) | P5.1 to P5.9, Phase 5 |
 | [islands-and-union-find.md](islands-and-union-find.md) | P5.6 |
 | [profiling.md](profiling.md) | P5.10, Phase 7 benchmarks, Phase 8 |
+| [state-hashing.md](state-hashing.md) | P6.1, P6.2, P6.5, P6.9 |
