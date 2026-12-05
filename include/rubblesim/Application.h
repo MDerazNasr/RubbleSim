@@ -46,8 +46,16 @@ public:
   bool loadScenario(const std::filesystem::path &path,
                     std::optional<std::uint64_t> seed = std::nullopt);
 
+  // Plays a recording (P6.4): builds its scene and steers the robot with its
+  // commands, in the window, headless or in screenshots, stopping at its end.
+  // Warns if the scene doesn't start as recorded. False if it can't be read.
+  bool loadReplay(const std::filesystem::path &path);
+  // How many ticks the replay holds; 0 if not replaying.
+  std::uint64_t replayLength() const;
+
   // Runs the simulation for `ticks` ticks with no window at all, steered by
-  // the demo drive, and prints a summary. Returns the exit code.
+  // the demo drive (or the replay), and prints a summary. Returns the exit
+  // code.
   int runHeadless(std::int64_t ticks);
 
   // Builds the scene twice and runs both for `ticks` ticks with the demo
@@ -137,6 +145,14 @@ private:
   std::filesystem::path recordPath;
   // Saves the recording, if there is one, and says where. False on failure.
   bool finishRecording();
+  // The recording being played (P6.4); empty when not replaying.
+  std::optional<Recording> replay;
+  // Makes `loaded` the scene's source, with the text it came from; `source`
+  // names it in warnings.
+  void useScenario(Scenario loaded, std::string text,
+                   const std::string &source);
+  // What steers the robot with no keyboard: the replay, or the demo drive.
+  std::unique_ptr<InputSource> scriptedCommands() const;
   std::vector<CameraSpec> cameraPresets;
   bool panelStarted = false;
   bool panelInScreenshots = false;

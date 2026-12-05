@@ -201,6 +201,7 @@ add_library(rubblesim_core STATIC
     src/Version.cpp
     src/profiling/FrameProfile.cpp
     src/replay/Determinism.cpp
+    src/replay/Player.cpp
     src/replay/Recording.cpp
     src/replay/StateHash.cpp
     src/rendering/Camera.cpp

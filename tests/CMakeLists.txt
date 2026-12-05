@@ -5,6 +5,7 @@ add_executable(rubblesim_tests
     test_command_line.cpp
     profiling/test_frame_profile.cpp
     replay/test_determinism.cpp
+    replay/test_player.cpp
     replay/test_recording.cpp
     replay/test_state_hash.cpp
     rendering/test_camera.cpp
@@ -164,3 +165,13 @@ add_test(NAME rubblesim_record
         "$<TARGET_FILE:rubblesim>"
         "${CMAKE_SOURCE_DIR}/configs"
         "${CMAKE_CURRENT_BINARY_DIR}/recordings")
+
+# Recorded runs played back: the same final hash, the same file when
+# re-recorded, warnings when the scene changed (P6.4).
+add_test(NAME rubblesim_replay
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_replay.py"
+        "$<TARGET_FILE:rubblesim>"
+        "${CMAKE_SOURCE_DIR}/configs"
+        "${CMAKE_CURRENT_BINARY_DIR}/replays")
+set_tests_properties(rubblesim_replay PROPERTIES LABELS gpu)

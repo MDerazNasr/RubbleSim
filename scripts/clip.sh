@@ -6,7 +6,8 @@
 #   scripts/clip.sh --sim <name> [yaw pitch distance]  run the simulation for 3 s
 #                                                      from a fixed camera
 # Set SCENARIO=configs/<file>.json to film a scenario instead of the demo scene,
-# and PANEL=1 to include the control panel and the object labels.
+# PANEL=1 to include the control panel and the object labels, and
+# REPLAY=<recording>.json to film a recorded run (with --sim).
 # Writes docs/study/demos/<name>.gif. Build first with scripts/build.sh.
 # Needs ffmpeg (brew install ffmpeg).
 set -euo pipefail
@@ -31,7 +32,7 @@ for i in $(seq 0 35); do
       --screenshot "$frame" --view "$((i * 10))" "${2:-27}" "${3:-3.8}" >/dev/null
   else
     # 10 ticks (1/12 s) apart, so the clip plays at real speed.
-    ./build/rubblesim ${SCENARIO:+--scenario "$SCENARIO"} ${PANEL:+--panel} \
+    ./build/rubblesim ${SCENARIO:+--scenario "$SCENARIO"} ${REPLAY:+--replay "$REPLAY"} ${PANEL:+--panel} \
       --screenshot "$frame" --view "${2:-37}" "${3:-27}" "${4:-6}" --ticks "$((i * 10))" >/dev/null
   fi
 done

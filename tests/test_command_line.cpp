@@ -79,6 +79,25 @@ TEST_CASE("A run can be recorded, with a window or headless") {
             .error == "--record works with a window or --headless only");
 }
 
+TEST_CASE("A recording can be replayed; it brings its own scenario") {
+  const ParsedCommandLine parsed = parse({"--replay", "run.json"});
+  REQUIRE(parsed.error.empty());
+  CHECK(parsed.options.replay == std::filesystem::path("run.json"));
+  // Headless needs no --ticks: it plays to the end of the recording.
+  CHECK(parse({"--replay", "run.json", "--headless"}).error.empty());
+  CHECK(parse({"--replay", "r.json", "--screenshot", "a.ppm", "--ticks", "9"})
+            .error.empty());
+  CHECK(parse({"--replay", "r.json", "--headless", "--record", "b.json"})
+            .error.empty());
+
+  const std::string own = "--replay brings its own scenario and seed: leave "
+                          "out --scenario and --seed";
+  CHECK(parse({"--replay", "r.json", "--scenario", "a.json"}).error == own);
+  CHECK(parse({"--replay"}).error == "--replay needs a file name");
+  CHECK(parse({"--headless"}).error ==
+        "--headless needs --ticks N: how long to run");
+}
+
 TEST_CASE("Help can be asked for either way") {
   CHECK(parse({"-h"}).options.help);
   CHECK(parse({"--help"}).options.help);

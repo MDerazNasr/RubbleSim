@@ -27,6 +27,9 @@ int main(int argc, char **argv) {
   if (options.scenario && !app.loadScenario(*options.scenario, options.seed)) {
     return 1;
   }
+  if (options.replay && !app.loadReplay(*options.replay)) {
+    return 1;
+  }
 
   if (options.record) {
     app.recordTo(*options.record);
@@ -38,7 +41,10 @@ int main(int argc, char **argv) {
     return app.checkDeterminism(*options.ticks);
   }
   if (options.headless) {
-    return app.runHeadless(*options.ticks);
+    // A replay runs to its end unless --ticks says otherwise.
+    return app.runHeadless(options.ticks
+                               ? *options.ticks
+                               : static_cast<std::int64_t>(app.replayLength()));
   }
   if (options.screenshot) {
     if (options.view) {

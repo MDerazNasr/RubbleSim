@@ -8,6 +8,7 @@
 #include "rubblesim/rendering/ScreenLabels.h"
 #include "rubblesim/rendering/Screenshot.h"
 #include "rubblesim/replay/Determinism.h"
+#include "rubblesim/replay/Player.h"
 #include "rubblesim/replay/StateHash.h"
 #include "rubblesim/sim/ContactGraph.h"
 
@@ -19,6 +20,7 @@
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <fstream>
@@ -45,21 +47,31 @@ void Application::setView(float yawRadians, float pitchRadians,
 
 bool Application::loadScenario(const std::filesystem::path &path,
                                std::optional<std::uint64_t> seed) {
+  Scenario loaded;
   try {
-    scenario = rubblesim::loadScenario(path);
+    loaded = rubblesim::loadScenario(path);
   } catch (const ScenarioError &error) {
     std::cerr << error.what() << "\n";
     return false;
   }
+  if (seed) {
+    loaded.seed = *seed;
+  }
   // The file's text too, so a recording can carry the scenario with it.
   std::ifstream file(path, std::ios::binary);
-  scenarioText.assign(std::istreambuf_iterator<char>(file), {});
-  if (seed) {
-    scenario->seed = *seed;
-  }
+  useScenario(std::move(loaded),
+              std::string(std::istreambuf_iterator<char>(file), {}),
+              path.string());
+  return true;
+}
+
+void Application::useScenario(Scenario loaded, std::string text,
+                              const std::string &source) {
+  scenario = std::move(loaded);
+  scenarioText = std::move(text);
   resetScene();
   for (const std::string &warning : scene.warnings) {
-    std::cerr << path.string() << ": warning: " << warning << "\n";
+    std::cerr << source << ": warning: " << warning << "\n";
   }
   cameraPresets = scenario->cameras;
   cameraPresets.push_back(topCamera());
@@ -68,7 +80,41 @@ bool Application::loadScenario(const std::filesystem::path &path,
   }
   std::cout << "Loaded scenario \"" << scenario->name << "\" ("
             << scene.world.objects().size() << " objects)\n";
+}
+
+bool Application::loadReplay(const std::filesystem::path &path) {
+  std::optional<Scenario> recorded;
+  try {
+    replay = loadRecording(path);
+    recorded = scenarioOf(*replay);
+  } catch (const RecordingError &error) {
+    std::cerr << error.what() << "\n";
+    replay.reset();
+    return false;
+  }
+  if (recorded) {
+    useScenario(std::move(*recorded), *replay->scenarioJson, path.string());
+  } else {
+    resetScene(); // the demo scene
+  }
+  // Built from the file: does it start where the recording did?
+  for (const std::string &problem : checkReplayStart(*replay, scene.world)) {
+    std::cerr << path.string() << ": warning: " << problem << "\n";
+  }
+  std::cout << "Replaying " << replay->tickCount() << " ticks from "
+            << path.string() << "\n";
   return true;
+}
+
+std::uint64_t Application::replayLength() const {
+  return replay ? replay->tickCount() : 0;
+}
+
+std::unique_ptr<InputSource> Application::scriptedCommands() const {
+  if (replay) {
+    return std::make_unique<ReplayInput>(replay->commands);
+  }
+  return std::make_unique<ScriptedInput>(demoDrive());
 }
 
 void Application::resetScene() {
@@ -110,11 +156,15 @@ void Application::applyCamera(const CameraSpec &view) {
 }
 
 int Application::runHeadless(std::int64_t ticks) {
-  ScriptedInput drive = demoDrive();
+  const std::unique_ptr<InputSource> drive = scriptedCommands();
+  if (replay && static_cast<std::uint64_t>(ticks) > replay->tickCount()) {
+    std::cerr << "note: the recording ends at tick " << replay->tickCount()
+              << "; the robot stands still after that\n";
+  }
   FrameSections total; // every step's time, added up
   const auto start = std::chrono::steady_clock::now();
   for (std::int64_t i = 0; i < ticks; ++i) {
-    timedStep(drive.commandFor(scene.world.tick()), total);
+    timedStep(drive->commandFor(scene.world.tick()), total);
   }
   const std::chrono::duration<double> wall =
       std::chrono::steady_clock::now() - start;
@@ -151,10 +201,10 @@ int Application::runHeadless(std::int64_t ticks) {
 
 int Application::checkDeterminism(std::int64_t ticks) {
   // The command stream, worked out once, so both runs get exactly the same.
-  ScriptedInput drive = demoDrive();
+  const std::unique_ptr<InputSource> drive = scriptedCommands();
   std::vector<InputCommand> commands(static_cast<std::size_t>(ticks));
   for (std::size_t i = 0; i < commands.size(); ++i) {
-    commands[i] = drive.commandFor(i);
+    commands[i] = drive->commandFor(i);
   }
   // Two worlds built separately from the scenario, not one copied: building
   // must be deterministic too.
@@ -203,13 +253,13 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
     return 1;
   }
 
-  // No one is at the keyboard: the demo drive steers the pusher.
-  ScriptedInput drive = demoDrive();
+  // No one is at the keyboard: the demo drive (or the replay) steers.
+  const std::unique_ptr<InputSource> drive = scriptedCommands();
   for (int i = 0; i < ticks; ++i) {
     // No window and no screen to wait for: each tick is timed as a frame of
     // its own, so a screenshot's timing panel shows the steps' cost.
     FrameSections sections;
-    timedStep(drive.commandFor(scene.world.tick()), sections);
+    timedStep(drive->commandFor(scene.world.tick()), sections);
     profile.record(sections.simulationSeconds, sections);
     trails.record(scene.world.frame());
   }
@@ -289,7 +339,12 @@ bool Application::startup(bool showWindow) {
             << GLAD_VERSION_MINOR(gladVersion) << "\n";
 
   glfwSwapInterval(1);
-  commands = std::make_unique<KeyboardInput>(window);
+  // A replay drives the robot from the file; otherwise the keyboard does.
+  if (replay) {
+    commands = std::make_unique<ReplayInput>(replay->commands);
+  } else {
+    commands = std::make_unique<KeyboardInput>(window);
+  }
   if (showWindow) {
     startPanel();
   }
@@ -334,7 +389,18 @@ void Application::tick() {
 
   // Real time in, whole fixed steps out. At 60 frames a second that is two
   // steps a frame; after a hitch, up to eight. While paused, only single steps.
-  const int steps = pause.stepsToRun(clock.advance(deltaTimeSeconds));
+  int steps = pause.stepsToRun(clock.advance(deltaTimeSeconds));
+  if (replay) {
+    // Stop at the end of the recording rather than run on without it.
+    const std::uint64_t left =
+        replay->tickCount() - std::min(replay->tickCount(), scene.world.tick());
+    steps = static_cast<int>(
+        std::min<std::uint64_t>(static_cast<std::uint64_t>(steps), left));
+    if (left == 0 && !pause.isPaused()) {
+      pause.togglePause();
+      std::cout << "Replay finished at tick " << scene.world.tick() << "\n";
+    }
+  }
   FrameSections sections; // where this frame's time goes, for the panel
   for (int i = 0; i < steps; ++i) {
     timedStep(commands->commandFor(scene.world.tick()), sections);
@@ -443,6 +509,10 @@ void Application::updatePanel(const FrameSnapshot &frame, bool fixedSize) {
 
   PanelInfo info;
   info.scenarioName = scenario ? scenario->name : "Demo scene";
+  if (replay) {
+    info.scenarioName += "   (replay " + std::to_string(frame.tick) + " / " +
+                         std::to_string(replay->tickCount()) + ")";
+  }
   info.tick = frame.tick;
   info.timeSeconds = frame.timeSeconds;
   info.objectCount = frame.objects.size();

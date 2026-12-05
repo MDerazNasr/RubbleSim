@@ -46,6 +46,8 @@ std::string usageText() {
          "  --screenshot FILE    draw one frame offscreen to FILE (.ppm)\n"
          "  --record FILE        save the run (setup and every tick's\n"
          "                       command) to FILE when it ends (.json)\n"
+         "  --replay FILE        play a recording (with the window,\n"
+         "                       --headless or --screenshot)\n"
          "  --view YAW PITCH D   screenshot camera: degrees, degrees, metres\n"
          "  --panel              draw the control panel in the screenshot\n"
          "  --show NAME          turn a debug overlay on (bounds, contacts,\n"
@@ -84,14 +86,15 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
     } else if (arg == "--panel") {
       options.panel = true;
     } else if (arg == "--scenario" || arg == "--screenshot" ||
-               arg == "--record") {
+               arg == "--record" || arg == "--replay") {
       const auto file = value(1);
       if (!file || file->starts_with("--")) {
         return failWith(std::string(arg) + " needs a file name");
       }
       (arg == "--scenario"     ? options.scenario
        : arg == "--screenshot" ? options.screenshot
-                               : options.record) = std::filesystem::path(*file);
+       : arg == "--record"     ? options.record
+                               : options.replay) = std::filesystem::path(*file);
       ++i;
     } else if (arg == "--seed") {
       const auto text = value(1);
@@ -149,7 +152,11 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
     return failWith(
         "--check-determinism can't be used with --headless or --screenshot");
   }
-  if (options.headless && !options.ticks) {
+  if (options.replay && (options.scenario || options.seed)) {
+    return failWith("--replay brings its own scenario and seed: leave out "
+                    "--scenario and --seed");
+  }
+  if (options.headless && !options.ticks && !options.replay) {
     return failWith("--headless needs --ticks N: how long to run");
   }
   if (options.headless && options.screenshot) {
