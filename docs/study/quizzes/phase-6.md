@@ -113,3 +113,76 @@ for the same run. Bug?
 > results within one build *would* be a bug.)
 
 You:
+
+## P6.2 Determinism test
+
+**Q6.2a** How does `compareRuns` find the first tick where two runs differ?
+
+> It steps both worlds with the same command each tick and compares their
+> state hashes before the first step and after every step; at the first
+> mismatch it stops and asks `firstDifference` which field differs.
+
+You:
+
+**Q6.2b** Why compare before the first step too?
+
+> Building the world must be deterministic as well (seeded generation,
+> placement). A difference there would otherwise be reported one tick late,
+> as if the first step caused it.
+
+You:
+
+**Q6.2c** Why does the check build the scene twice from the scenario
+instead of copying one world?
+
+> A copy is identical by construction; it can't catch nondeterminism in
+> building the scene. Two separate builds test the whole path from file to
+> world.
+
+You:
+
+**Q6.2d** *Interview:* Two runs in one process agree. Why also compare two
+separate processes?
+
+> Separate processes get different memory addresses (ASLR) and a fresh
+> allocator. Bugs that depend on addresses (sorting by pointer, iterating a
+> hash set of pointers) or on uninitialised memory can agree inside one
+> process and differ between two.
+
+You:
+
+**Q6.2e** A crate is heavier in one of two worlds. On which tick do they
+first differ, and why not tick 0?
+
+> When it first touches something (lands). Mass isn't part of the state
+> hash, and in free fall every mass accelerates the same, so the states are
+> bit-identical until a contact shares impulse by mass.
+
+You:
+
+**Q6.2f** Why print floats with 9 significant digits in the report?
+
+> 9 digits are enough to tell any two different floats apart; with 6, a
+> one-ulp difference would print as two identical numbers.
+
+You:
+
+**Q6.2g** *Interview:* Name three ways a simulation stops being
+deterministic, and how this check would show each.
+
+> Hidden global state (a static counter shared by both worlds: in-process
+> check, diverges mid-run); memory addresses influencing results (cross-
+> process check, or in-process when the two worlds sit at different
+> addresses); uninitialised memory; unordered iteration; threads; time or
+> unseeded randomness. Each shows as a first differing tick and field.
+
+You:
+
+**Q6.2h** Why report the lowest-numbered object that differs?
+
+> The difference spreads through contacts each tick; at the first
+> differing tick usually one object (or a touching pair) differs. Reporting
+> in a fixed order (hash order) makes the report repeatable and points at
+> where it started.
+
+You:

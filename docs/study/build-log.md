@@ -1259,3 +1259,31 @@ state hash 95fa7566d87e2c18      <- run it again: the same
 was checked with a separate Python version of the same calculation
 ([P6.1-hash-reference.py](demos/P6.1-hash-reference.py)). Eight planted bugs,
 all caught. The panel got one line shorter elsewhere to make room.
+
+## P6.2 Determinism test
+
+RubbleSim can now **check itself for repeatability**: it builds the same
+scenario twice, runs both side by side with exactly the same driving, and
+compares their fingerprints after every step. If they ever differ, it says
+on which step, which object, and what differed, with both values.
+
+```text
+$ ./build/rubblesim --scenario configs/blocked_doorway.json --check-determinism --ticks 600
+compared   601 states (start + 600 ticks)
+result     identical; final hash 95fa7566d87e2c18
+```
+
+A new automatic check runs this for **all 8 example scenarios** (including
+the MuJoCo one), and also runs each one in two separate programs and
+compares the results. All identical.
+
+To prove it catches real problems, I planted a hidden shared counter that
+nudged the robot every 997th step. The check reported exactly:
+
+```text
+result     DIVERGED at tick 499
+first      object 29 velocity: (-1.41411352, 0, 1.41421354) vs (-1.41421354, 0, 1.41421354)
+```
+
+**Tests:** 7 new (380 in all) and the new scenario check, all passing. Five
+planted bugs, all caught.

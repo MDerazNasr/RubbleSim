@@ -139,6 +139,24 @@ generator, plain data). The fifth is real: our debug and optimised builds
 already diverge (P4.8). So a replay is checked against the **same build** it
 was recorded with, and the file will say which build that was.
 
+## Finding where two runs part (P6.2)
+
+A final hash says *whether* two runs differ; debugging needs *where*. Step
+both runs side by side and compare hashes every tick (including before the
+first step: building the scene must agree too). At the first mismatch,
+compare field by field in the hash's order and report the first field with
+both values. Differences spread through contacts tick by tick, so the first
+differing tick usually points at one object or one touching pair.
+
+Two places to run the comparison:
+
+- **In one process** (two worlds at once): catches hidden global state
+  (a `static` counter both worlds share) and anything reading the clock.
+- **In two processes** (compare final hashes): each process gets different
+  memory addresses (**ASLR**, address space layout randomisation) and a
+  fresh allocator, so it also catches results that depend on where things
+  sit in memory, which can happen to agree within one process.
+
 ## Where hashes are used in industry
 
 - **Lockstep multiplayer games** (real-time strategy): every player

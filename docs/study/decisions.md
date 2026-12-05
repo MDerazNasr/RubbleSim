@@ -784,3 +784,19 @@ records the reasoning in a form you can say out loud.
   grow); including constants and bounds (cost, no new information).
 - **Why:** exact, portable across machines, short enough to explain line by
   line, and fast enough to run every tick.
+
+## D61. Determinism check: two builds side by side, plus two processes (P6.2)
+
+- **Chose:** `compareRuns` steps two separately built worlds with one
+  precomputed command list, comparing state hashes at tick 0 and after
+  every step, and on the first mismatch reports the tick and the first
+  differing field (hash order, both values at 9 digits). `--check-determinism`
+  runs it from the command line; `check_determinism.py` runs it on every
+  example scenario and also compares two separate `--headless` processes.
+- **Alternatives:** comparing only the final hash (says *that*, not
+  *where*); storing every state and diffing afterwards (memory); binary
+  search over ticks with snapshots (needs keyframes, P6.6; not needed while
+  side-by-side stepping is cheap); in-process only (misses address- and
+  allocator-dependent bugs).
+- **Why:** the first differing tick and field is what you need to start
+  debugging, and the cross-process run covers what one process can hide.
