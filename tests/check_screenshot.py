@@ -80,6 +80,27 @@ assert near_line((2.0, 0.0, 0.5)), "grid line x = 2 is missing"
 assert near_line((2.0, 0.0, -1.5)), "grid line x = 2 is missing further away"
 assert not near_line((1.5, 0.0, -0.5)), "grid line in the middle of a square"
 
+# The debug axes (P5.1): the red x axis, 1 cm above the floor, shows where it
+# reaches out past the crate. A line is one pixel wide, so look within one
+# pixel of where it should be for the axis colour, (1.0, 0.2, 0.2): exactly,
+# because a line's colour is unlit. (A line coloured by its own position,
+# (1.2, 0.01, 0), would also look red; its green and blue would be 0.)
+def reddish_near(point):
+    px, py = project(point)
+    for y in range(py - 1, py + 2):
+        for x in range(px - 1, px + 2):
+            start = (y * width + x) * 3
+            r, g, b = data[start : start + 3]
+            if r == 255 and abs(g - 51) <= 2 and abs(b - 51) <= 2:
+                return True
+    return False
+
+
+assert reddish_near((1.2, 0.01, 0.0)), "red x axis is missing past the crate"
+assert not reddish_near((1.2, 0.01, 1.0)), "red away from the x axis"
+# Inside the crate the axis is hidden: debug lines use the depth test.
+assert not reddish_near((0.25, 0.01, 0.0)), "x axis drawn through the crate"
+
 # The inside of the back wall (z = -5) faces +Z.
 x, y = project((1.0, 0.5, -5.0))
 check("back wall", x, y, lit(2, (0.34, 0.36, 0.40)))

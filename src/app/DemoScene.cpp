@@ -98,7 +98,10 @@ ScriptedInput demoDrive() {
 
 void debugLinesFor(const FrameSnapshot & /*frame*/, DebugLines &lines) {
   lines.clear();
-  addAxes(lines, 1.0F);
+  // 1 cm above the floor: a line exactly on the floor fights it for the same
+  // depth and flickers ("z-fighting"). 1.5 m long, so the axes reach out
+  // past the demo crate at the origin.
+  addAxes(lines, {0.0F, 0.01F, 0.0F}, 1.5F);
 }
 
 std::vector<DrawItem> drawList(const FrameSnapshot &frame,

@@ -33,17 +33,19 @@ TEST_CASE("Clearing forgets the lines but keeps the memory") {
   CHECK(lines.data().capacity() == room); // no allocation next frame
 }
 
-TEST_CASE("The axes are three lines from the origin, red x, green y, blue z") {
+TEST_CASE("The axes are three lines from their origin, red x, green y, "
+          "blue z") {
   DebugLines lines;
-  rubblesim::addAxes(lines, 2.0F);
+  const glm::vec3 origin(1.0F, 0.5F, -2.0F);
+  rubblesim::addAxes(lines, origin, 2.0F);
   REQUIRE(lines.lineCount() == 3);
   const auto &v = lines.data();
   for (int axis = 0; axis < 3; ++axis) {
     const auto &from = v[2 * axis];
     const auto &to = v[2 * axis + 1];
-    CHECK(from.position == glm::vec3(0.0F));
-    glm::vec3 expected(0.0F);
-    expected[axis] = 2.0F;
+    CHECK(from.position == origin);
+    glm::vec3 expected = origin;
+    expected[axis] += 2.0F;
     CHECK(to.position == expected);
     // The axis's own colour channel is the strongest.
     for (int other = 0; other < 3; ++other) {

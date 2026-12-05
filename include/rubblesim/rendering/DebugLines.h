@@ -31,9 +31,9 @@ private:
   std::vector<DebugVertex> vertices;
 };
 
-// The world's axes at the origin, `length` metres long: x red, y green,
-// z blue. The usual first thing a debug drawer shows, to check which way is
-// which.
-void addAxes(DebugLines &lines, float length);
+// Axes from `origin` along the world's x, y and z, `length` metres long: x
+// red, y green, z blue. The usual first thing a debug drawer shows, to check
+// which way is which.
+void addAxes(DebugLines &lines, const glm::vec3 &origin, float length);
 
 } // namespace rubblesim
