@@ -132,7 +132,8 @@ void debugLinesFor(const FrameSnapshot &frame, const TrajectoryTrails &trails,
   }
 }
 
-std::vector<DrawItem> drawList(const FrameSnapshot &frame, const Scene &scene) {
+std::vector<DrawItem> drawList(const FrameSnapshot &frame, const Scene &scene,
+                               const RobotPose &robotPose) {
   std::vector<DrawItem> items;
   items.reserve(frame.objects.size() + scene.decals.size());
   for (const Object &object : frame.objects) {
@@ -151,7 +152,7 @@ std::vector<DrawItem> drawList(const FrameSnapshot &frame, const Scene &scene) {
   // The robot behind the blade (P7.7): drawn only.
   if (scene.drawRobot && frame.pusherId) {
     for (const ModelPart &part :
-         robotModel(frame.objects[*frame.pusherId].transform)) {
+         robotModel(frame.objects[*frame.pusherId].transform, robotPose)) {
       DrawItem item;
       item.shape = part.shape;
       item.transform = part.transform;

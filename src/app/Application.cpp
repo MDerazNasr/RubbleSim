@@ -5,6 +5,7 @@
 #include "rubblesim/app/KeyboardInput.h"
 #include "rubblesim/profiling/ScopedTimer.h"
 #include "rubblesim/rendering/Camera.h"
+#include "rubblesim/rendering/RobotAnimator.h"
 #include "rubblesim/rendering/ScreenLabels.h"
 #include "rubblesim/rendering/Screenshot.h"
 #include "rubblesim/replay/Determinism.h"
@@ -168,6 +169,7 @@ void Application::resetScene() {
   scene = scenario ? buildScene(*scenario) : makeDemoScene();
   clock = FixedStepClock(scene.world.timestepSeconds());
   trails.clear();
+  robot.reset();
   profile.clear(); // a new scene may run on another engine: start again
   if (recording) {
     recordTo(recordPath); // a reset is a new run: record it from tick 0
@@ -365,6 +367,9 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
     timedStep(drive->commandFor(scene.world.tick()), sections);
     profile.record(sections.simulationSeconds, sections);
     trails.record(scene.world.frame());
+    // A tick at a time, so the robot's pose in the picture is the same
+    // however the picture is taken.
+    animateRobot(scene.world.frame(), scene.world.timestepSeconds());
   }
   for (const std::uint64_t target : seekTargets) {
     seekReplay(target);
@@ -383,8 +388,9 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
     };
   }
   debugLinesFor(scene.world.frame(), trails, overlays, debugLines);
-  const bool saved = saveFrame(*renderer, drawList(scene.world.frame(), scene),
-                               debugLines, camera.toCamera(), path, overlay);
+  const bool saved =
+      saveFrame(*renderer, drawList(scene.world.frame(), scene, robot.pose()),
+                debugLines, camera.toCamera(), path, overlay);
 
   shutdown();
   return saved ? 0 : 1;
@@ -526,20 +532,30 @@ void Application::tick() {
   // world, leaving `frame` pointing at objects that no longer exist: take
   // the snapshot again before drawing.
   frame = scene.world.frame();
+  animateRobot(frame, static_cast<float>(deltaTimeSeconds));
   {
     // CPU time only: OpenGL queues the drawing and the GPU does it later, so
     // this is the cost of building and sending the draw calls.
     const ScopedTimer timer(sections.renderSeconds);
     trails.record(frame);
     debugLinesFor(frame, trails, overlays, debugLines);
-    renderer->draw(drawList(frame, scene), debugLines, camera.toCamera(),
-                   framebufferWidth, framebufferHeight);
+    renderer->draw(drawList(frame, scene, robot.pose()), debugLines,
+                   camera.toCamera(), framebufferWidth, framebufferHeight);
     drawPanel(); // on top of the scene
   }
   glfwSwapBuffers(window);
   // The frame time is from the previous frame's start to this one's: what
   // the screen actually showed, waiting for the display included.
   profile.record(deltaTimeSeconds, sections);
+}
+
+void Application::animateRobot(const FrameSnapshot &frame, float seconds) {
+  if (!frame.pusherId) {
+    return;
+  }
+  const Object &blade = frame.objects[*frame.pusherId];
+  robot.update(blade.velocity, blade.transform.rotation, isPushing(frame),
+               seconds);
 }
 
 void Application::timedStep(const InputCommand &command,

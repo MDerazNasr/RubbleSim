@@ -230,6 +230,7 @@ add_library(rubblesim_core STATIC
     src/rendering/DrawParts.cpp
     src/rendering/Image.cpp
     src/rendering/PrimitiveFactory.cpp
+    src/rendering/RobotAnimator.cpp
     src/rendering/RobotModel.cpp
     src/sim/Aabb.cpp
     src/sim/Broadphase.cpp

@@ -15,6 +15,7 @@
 #include "rubblesim/profiling/FrameProfile.h"
 #include "rubblesim/rendering/OrbitCamera.h"
 #include "rubblesim/rendering/Renderer.h"
+#include "rubblesim/rendering/RobotAnimator.h"
 #include "rubblesim/replay/Keyframes.h"
 #include "rubblesim/replay/Player.h"
 #include "rubblesim/replay/Recording.h"
@@ -129,6 +130,9 @@ private:
   TrajectoryTrails trails;  // recent positions, for the trails overlay
   OverlaySettings overlays; // which debug overlays are on
   FrameProfile profile;     // where recent frames' time went (P5.10)
+  RobotAnimator robot;      // how the robot model stands (P7.8)
+  // Moves the robot's pose on by `seconds` from the pusher in `frame`.
+  void animateRobot(const FrameSnapshot &frame, float seconds);
   // The simulation and how to colour it.
   Scene scene;
   // Decides how many simulation steps each frame runs.

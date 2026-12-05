@@ -3,6 +3,7 @@
 #include "rubblesim/rendering/DebugLines.h"
 #include "rubblesim/rendering/DrawItem.h"
 #include "rubblesim/rendering/Overlays.h"
+#include "rubblesim/rendering/RobotModel.h"
 #include "rubblesim/rendering/TrajectoryTrails.h"
 #include "rubblesim/sim/InputSource.h"
 #include "rubblesim/sim/SceneBuilder.h"
@@ -30,7 +31,9 @@ CameraSpec topCamera();
 ScriptedInput demoDrive();
 
 // What to draw for one frame of the world.
-std::vector<DrawItem> drawList(const FrameSnapshot &frame, const Scene &scene);
+// The robot model (P7.7) stands as `robotPose` says (P7.8).
+std::vector<DrawItem> drawList(const FrameSnapshot &frame, const Scene &scene,
+                               const RobotPose &robotPose = {});
 
 // The debug lines for one frame, replacing what `lines` held: each overlay
 // that is on, of the occupied broadphase cells (box engine), every object's
