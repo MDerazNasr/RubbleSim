@@ -109,7 +109,8 @@
       "paths": [
         "src/rendering/**",
         "include/rubblesim/rendering/**",
-        "shaders/**"
+        "shaders/**",
+        "assets/**"
       ]
     },
     {
