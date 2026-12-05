@@ -462,3 +462,52 @@ You:
 > simulation; it lives in the app, like the trails.
 
 You:
+
+## P7.9 Pixel look
+
+**Q7.9a** *Interview:* What is render-to-texture, and how does the pixel
+look use it?
+
+> Drawing into a framebuffer object (a colour texture and a depth buffer of
+> our own) instead of the window. The scene is drawn into a small FBO
+> (240 rows), then blitted to the window scaled up with nearest filtering.
+
+You:
+
+**Q7.9b** Why nearest filtering for the scale-up, not linear?
+
+> Nearest copies each small pixel into a solid block, crisp edges; linear
+> blends neighbours, giving a blurry picture instead of pixel art.
+
+You:
+
+**Q7.9c** Why draw the whole scene small instead of only using pixel-art
+textures?
+
+> Textures alone are resampled at every distance and angle, so pixel sizes
+> vary and 3D edges stay smooth. Drawing small gives one pixel grid for
+> everything.
+
+You:
+
+**Q7.9d** How is the low-resolution width chosen?
+
+> Rows fixed (240); width = window width × 240 / window height, rounded,
+> at least 1: the picture keeps the window's shape, so nothing stretches.
+
+You:
+
+**Q7.9e** Why is the panel drawn after the scale-up?
+
+> So its text is drawn at full resolution and stays readable.
+
+You:
+
+**Q7.9f** How do the tests prove the picture is blocky without looking at
+it?
+
+> At 240 rows of 720, every 3 rows are one small row: colour changes
+> between neighbouring rows must fall only on block lines (0% inside),
+> while the full-resolution picture changes anywhere (~64%).
+
+You:

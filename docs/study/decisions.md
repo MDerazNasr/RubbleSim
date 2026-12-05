@@ -1046,3 +1046,17 @@ records the reasoning in a form you can say out loud.
   project of its own); per-frame lerp factors (frame-rate dependent).
 - **Why:** reads naturally (steps match speed, leans match effort), cheap,
   testable without a GPU, and invisible to the simulation.
+
+## D77. The pixel look: draw at 240 rows into an FBO, blit up with nearest (P7.9)
+
+- **Chose:** the renderer draws the scene into its own framebuffer (colour
+  texture + depth) `pixel_height` rows tall (the window's shape kept), then
+  `glBlitFramebuffer` with `GL_NEAREST` to the window; the panel is drawn
+  after at full size. Scenario `"look": {"pixel_height": 240}` (random room
+  uses 240), `--pixel ROWS`, the P key toggles.
+- **Alternatives:** a fragment-shader "pixelate" post-process (same result,
+  another shader and quad); just pixel-art textures (inconsistent pixel
+  sizes, smooth edges); rendering the window itself small (the panel would
+  be blocky and the OS scales with blur).
+- **Why:** one consistent pixel grid matches the sprite art; a blit is a
+  single call; switchable for debugging and comparison.

@@ -1687,3 +1687,23 @@ drive into a crate and watch it lean in; back away and it leans back.
 
 **Tests:** 6 new (473 in all), all 16 automatic checks passing. Six planted
 bugs, all caught.
+
+## P7.9 Pixel look
+
+The whole picture now matches the sprites' retro style: the scene is drawn
+small (240 rows) and scaled up so every pixel becomes a crisp square block.
+Shapes, textures and edges all share the same chunky pixels. The control
+panel stays sharp. The random room uses it by default; press **P** to switch
+it off and on.
+
+![Full resolution (left) and the pixel look (right)](demos/P7.9-pixel-look.png)
+
+![Close up](demos/P7.9-pixel-closeup.png)
+
+Animation: [P7.9-pixel.gif](demos/P7.9-pixel.gif).
+
+**Try it live:** `./build/rubblesim --scenario configs/random_room.json`,
+press P to compare. `--pixel 144` for even chunkier pixels.
+
+**Tests:** 4 new unit tests and a new picture check, all 17 automatic checks
+passing. Six planted bugs: five caught; the sixth turned out to be harmless.

@@ -122,6 +122,35 @@ just off a surface (5 mm here, so they don't flicker against it: two
 surfaces at the same depth make **z-fighting**, the depth test picking one
 or the other per pixel at random). They're drawn only, not simulated.
 
+## Render targets and the pixel look (P7.9)
+
+Normally the GPU draws straight into the window. It can also draw into a
+**framebuffer object** (FBO) of our own: a colour image (here a texture)
+plus a depth buffer, any size we like. This is called **render to
+texture**, and it's how games do post-processing, shadows, mirrors and
+split screens.
+
+The pixel look uses it in two passes:
+
+1. **Draw small.** Bind our FBO, 240 rows tall and as wide as keeps the
+   window's shape (427 × 240 for a 1280 × 720 window), and draw the whole
+   scene into it exactly as before.
+2. **Scale up crisply.** Copy it to the window with `glBlitFramebuffer`,
+   stretched to fill it, using **nearest** filtering: each small pixel
+   becomes a solid block (3 × 3 window pixels here). With linear filtering
+   the blocks would blur into each other.
+
+Why not just use pixel-art textures? On their own they get resampled at
+any size and angle, so a far crate's texels shrink to slivers while a near
+one's grow to big blocks, and every edge of the 3D shapes is smooth. Drawing
+the whole picture at a low resolution gives **one pixel size for
+everything**: shapes, textures and edges all share the same grid, which is
+what makes 3D look like a sprite game.
+
+The control panel is drawn **after** the scale-up, at full resolution, so
+its text stays readable. The low-resolution FBO is made once and remade only
+when the window's size changes.
+
 ## How to say it in an interview
 
 - **Graphics:** "Per-vertex UVs generated in code: a 3 × 2 atlas for boxes
