@@ -51,11 +51,13 @@ std::string_view buildKind() {
 
 Recording beginRecording(const World &world,
                          std::optional<std::string> scenarioJson,
-                         std::uint64_t seed) {
+                         std::uint64_t seed,
+                         std::optional<std::string> catalogueJson) {
   Recording recording;
   recording.program = "RubbleSim " + std::string(versionString());
   recording.build = std::string(buildKind());
   recording.scenarioJson = std::move(scenarioJson);
+  recording.catalogueJson = std::move(catalogueJson);
   recording.seed = seed;
   recording.engine = world.engine();
   recording.timestepSeconds = world.timestepSeconds();
@@ -160,6 +162,10 @@ std::string recordingToJson(const Recording &recording) {
   line("program", recording.program);
   line("build", recording.build);
   line("scenario", scenario);
+  line("catalogue",
+       recording.catalogueJson
+           ? json::parse(*recording.catalogueJson, nullptr, true, true)
+           : json(nullptr));
   line("seed", recording.seed);
   line("physics", std::string(engineName(recording.engine)));
   line("timestep", recording.timestepSeconds);
@@ -243,6 +249,12 @@ Recording parseRecording(const json &in) {
   const json &scenario = field(in, "scenario");
   if (!scenario.is_null()) {
     recording.scenarioJson = scenario.dump();
+  }
+  if (version >= 3) {
+    const json &catalogue = field(in, "catalogue");
+    if (!catalogue.is_null()) {
+      recording.catalogueJson = catalogue.dump();
+    }
   }
   recording.seed = whole(field(in, "seed"), "seed");
   const std::string engine = field(in, "physics").get<std::string>();

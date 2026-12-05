@@ -117,7 +117,7 @@ TEST_CASE("A recording reads back exactly as it was written") {
 TEST_CASE("A version 1 file still loads, with nothing to check") {
   std::string text = recordingToJson(sample());
   // A version 1 file: the version, and no checks.
-  text.replace(text.find("\"version\": 2"), 12, "\"version\": 1");
+  text.replace(text.find("\"version\": 3"), 12, "\"version\": 1");
   text = text.substr(0, text.find(",\n \"check_every\"")) + "\n}\n";
   const Recording old = recordingFromJson(text);
   CHECK(old.checkEvery == 0);
@@ -162,7 +162,7 @@ TEST_CASE("The demo scene records no scenario") {
 TEST_CASE("The file says what it is, and stores commands as [x, z, ticks]") {
   const std::string text = recordingToJson(sample());
   CHECK(text.find("\"format\": \"rubblesim-recording\"") != std::string::npos);
-  CHECK(text.find("\"version\": 2") != std::string::npos);
+  CHECK(text.find("\"version\": 3") != std::string::npos);
   CHECK(text.find("\"check_every\": 2") != std::string::npos);
   CHECK(text.find("[2,\"0123456789abcdef\"]") != std::string::npos);
   CHECK(text.find("\"ticks\": 3") != std::string::npos);
@@ -194,8 +194,8 @@ TEST_CASE("Anything that isn't a recording this program reads is refused") {
     return text.replace(at, from.size(), to);
   };
   CHECK(error(good) == "no error");
-  CHECK(error(changed("\"version\": 2", "\"version\": 3")) ==
-        "recording: format version 3, this program reads versions 1 to 2");
+  CHECK(error(changed("\"version\": 3", "\"version\": 4")) ==
+        "recording: format version 4, this program reads versions 1 to 3");
   CHECK(
       error(changed("[2,\"0123456789abcdef\"]", "[4,\"0123456789abcdef\"]")) ==
       "recording: checks must be in tick order, within the recorded ticks");
@@ -228,4 +228,25 @@ TEST_CASE("A recording survives a trip through a file") {
   std::filesystem::remove(path);
 
   CHECK_THROWS_AS(rubblesim::loadRecording(path), RecordingError);
+}
+
+TEST_CASE("A recording carries the object catalogue (version 3)") {
+  rubblesim::World world;
+  const std::string catalogue =
+      R"({"kinds": [{"name": "ball", "shape": "sphere", "size": [0.2, 0.2, 0.2], "mass": 1, "texture": "b.png"}]})";
+  const Recording recording =
+      rubblesim::beginRecording(world, std::nullopt, 0, catalogue);
+  const std::string text = recordingToJson(recording);
+  CHECK(text.find("\"catalogue\": {\"kinds\"") != std::string::npos);
+  const Recording copy = recordingFromJson(text);
+  REQUIRE(copy.catalogueJson.has_value());
+  // The same kinds come back (written compactly).
+  CHECK(rubblesim::parseCatalogue(*copy.catalogueJson, "x").kinds.at(0).name ==
+        "ball");
+  // None: null.
+  const Recording without = rubblesim::beginRecording(world, std::nullopt, 0);
+  CHECK(recordingToJson(without).find("\"catalogue\": null") !=
+        std::string::npos);
+  CHECK_FALSE(
+      recordingFromJson(recordingToJson(without)).catalogueJson.has_value());
 }

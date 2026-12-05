@@ -1,0 +1,24 @@
+// A different room every run (P7.5): 8 to 14 everyday objects drawn at
+// random from the object catalogue (configs/objects.json), each kind at most
+// twice, scattered in front of the robot. "seed": "fresh" picks a new seed
+// each time and prints it; --seed N repeats that run exactly (and a
+// recording keeps it).
+{
+  "name": "Random room",
+  "seed": "fresh",
+  "physics": "mujoco",
+  "arena": { "width": 8, "depth": 8, "wall_height": 0.6, "wall_thickness": 0.2 },
+  "pusher": { "position": [0, 3.2], "width": 1.4, "height": 0.5, "thickness": 0.15,
+              "max_speed": 1.5 },
+  "random_objects": {
+    "count": [8, 14],
+    "area": { "min": [-3.2, -3.2], "max": [3.2, 2.2] },
+    "max_per_kind": 2
+  },
+  "cameras": [
+    { "name": "overview", "target": [0, 0.2, 0], "yaw_degrees": 15, "pitch_degrees": 40,
+      "distance": 7.5 },
+    { "name": "low", "target": [0, 0.2, 0.5], "yaw_degrees": 0, "pitch_degrees": 12,
+      "distance": 5 }
+  ]
+}

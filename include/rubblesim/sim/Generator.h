@@ -35,4 +35,14 @@ std::vector<ObjectSpec> generateObjects(const GenerationRule &rule,
                                         Random &random,
                                         std::vector<Footprint> &occupied);
 
+// A random mix of everyday objects (P7.5): rule.minCount to rule.maxCount of
+// them, each of a kind picked at random from rule.kinds (no kind more than
+// rule.maxPerKind times), in one of its colours, turned to a random heading,
+// standing in the area clear of `occupied` (which grows). An object with no
+// free spot after 50 tries is skipped. The same `random` state gives the
+// same set, object for object.
+std::vector<ObjectSpec> drawObjectSet(const RandomObjectsRule &rule,
+                                      Random &random,
+                                      std::vector<Footprint> &occupied);
+
 } // namespace rubblesim

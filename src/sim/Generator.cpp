@@ -137,4 +137,59 @@ std::vector<ObjectSpec> generateObjects(const GenerationRule &rule,
   return placed;
 }
 
+std::vector<ObjectSpec> drawObjectSet(const RandomObjectsRule &rule,
+                                      Random &random,
+                                      std::vector<Footprint> &occupied) {
+  const int count =
+      rule.minCount + random.below(rule.maxCount - rule.minCount + 1);
+  std::vector<int> used(rule.kinds.size(), 0); // how many of each so far
+  std::vector<ObjectSpec> placed;
+  for (int i = 0; i < count; ++i) {
+    // The kinds not yet used up; one of them, uniformly.
+    std::vector<std::size_t> open;
+    for (std::size_t k = 0; k < rule.kinds.size(); ++k) {
+      if (used[k] < rule.maxPerKind) {
+        open.push_back(k);
+      }
+    }
+    if (open.empty()) {
+      break;
+    }
+    const std::size_t which = open[static_cast<std::size_t>(
+        random.below(static_cast<int>(open.size())))];
+    const ObjectKind &kind = rule.kinds[which];
+    ObjectSpec object = objectOfKind(kind);
+    if (!kind.colours.empty()) {
+      object.color = kind.colours[static_cast<std::size_t>(
+          random.below(static_cast<int>(kind.colours.size())))];
+    }
+    // Upright, turned about the vertical; a ball turned every way, so its
+    // pattern faces somewhere different each time.
+    object.rotationRadians.y = random.uniform(0.0F, glm::two_pi<float>());
+    if (kind.shape == Shape::Sphere) {
+      object.rotationRadians.x = random.uniform(0.0F, glm::two_pi<float>());
+    }
+    for (int attempt = 0; attempt < kTriesPerObject; ++attempt) {
+      object.position.x = random.uniform(rule.areaMin.x, rule.areaMax.x);
+      object.position.z = random.uniform(rule.areaMin.y, rule.areaMax.y);
+      const Footprint footprint =
+          footprintOf(object.position, object.rotationRadians, object.size);
+      bool clear = footprint.min.x >= rule.areaMin.x &&
+                   footprint.max.x <= rule.areaMax.x &&
+                   footprint.min.y >= rule.areaMin.y &&
+                   footprint.max.y <= rule.areaMax.y;
+      for (const Footprint &other : occupied) {
+        clear = clear && !overlaps(footprint, other, kGap);
+      }
+      if (clear) {
+        occupied.push_back(footprint);
+        placed.push_back(object);
+        ++used[which];
+        break;
+      }
+    }
+  }
+  return placed;
+}
+
 } // namespace rubblesim

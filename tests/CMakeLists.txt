@@ -49,6 +49,7 @@ add_executable(rubblesim_tests
     sim/test_position_correction.cpp
     sim/test_phase2_integration.cpp
     sim/test_pusher.cpp
+    sim/test_random_objects.cpp
     sim/test_pusher_contacts.cpp
     sim/test_sleep.cpp
     sim/test_spatial_hash.cpp

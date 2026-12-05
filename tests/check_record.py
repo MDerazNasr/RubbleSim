@@ -3,7 +3,7 @@
 Usage: check_record.py <rubblesim executable> <configs folder> <output folder>
 
 - The same run recorded twice gives byte-identical files.
-- The file is a version-2 RubbleSim recording holding the scenario, the seed
+- The file is a version-3 RubbleSim recording holding the scenario, the seed
   used, the engine, every object's start and exactly one command per tick, and
   a state hash every 60 ticks.
 - --seed is recorded instead of the file's seed; the demo scene records no
@@ -37,7 +37,7 @@ second = record("second.json", *doorway)
 assert first.read_bytes() == second.read_bytes(), "same run, different files"
 
 data = json.loads(first.read_text())
-assert data["format"] == "rubblesim-recording" and data["version"] == 2
+assert data["format"] == "rubblesim-recording" and data["version"] == 3
 assert data["scenario"]["name"] == "Blocked doorway", data["scenario"]
 assert len(data["scenario"]["objects"]) > 0, "scenario not kept whole"
 assert data["seed"] == 42 and data["physics"] == "box"
@@ -63,6 +63,17 @@ demo = json.loads(record("demo.json", "--headless", "--ticks", "650",
                          ticks=650).read_text())
 assert demo["scenario"] is None and demo["ticks"] == 650
 assert [c[0] for c in demo["checks"]][-2:] == [600, 650], demo["checks"]
+
+# "seed": "fresh" (P7.5): two runs pick different seeds, and say so.
+seeds = set()
+for _ in range(2):
+    result = subprocess.run([app, "--scenario", str(configs / "random_room.json"),
+                             "--headless", "--ticks", "1"],
+                            capture_output=True, text=True, check=True)
+    line = [l for l in result.stdout.splitlines() if l.startswith("Seed ")]
+    assert line and "repeat this run with --seed" in line[0], result.stdout
+    seeds.add(line[0].split()[1])
+assert len(seeds) == 2, f"two fresh runs used the same seed {seeds}"
 
 print(f"recordings ok: {len(data['commands'])} command runs for 600 ticks, "
       f"{first.stat().st_size} bytes")

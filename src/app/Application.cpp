@@ -29,6 +29,7 @@
 #include <functional>
 #include <iostream>
 #include <iterator>
+#include <random>
 
 namespace rubblesim {
 
@@ -56,8 +57,16 @@ bool Application::loadScenario(const std::filesystem::path &path,
     std::cerr << error.what() << "\n";
     return false;
   }
+  catalogueText = defaultCatalogue().sourceJson;
   if (seed) {
     loaded.seed = *seed;
+  } else if (loaded.freshSeed) {
+    // "seed": "fresh" (P7.5): a different mix every run. random_device asks
+    // the system for unpredictable bits; six digits are easy to retype.
+    std::random_device entropy;
+    loaded.seed = 100000 + entropy() % 900000;
+    std::cout << "Seed " << loaded.seed << " (fresh: repeat this run with "
+              << "--seed " << loaded.seed << ")\n";
   }
   // The file's text too, so a recording can carry the scenario with it.
   std::ifstream file(path, std::ios::binary);
@@ -94,6 +103,8 @@ bool Application::loadReplay(const std::filesystem::path &path) {
     replay.reset();
     return false;
   }
+  // Re-recording a replay keeps the catalogue it was made with.
+  catalogueText = replay->catalogueJson.value_or(defaultCatalogue().sourceJson);
   if (recorded) {
     useScenario(std::move(*recorded), *replay->scenarioJson, path.string());
   } else {
@@ -168,10 +179,14 @@ void Application::resetScene() {
 
 void Application::recordTo(const std::filesystem::path &path) {
   recordPath = path;
-  recording = beginRecording(scene.world,
-                             scenario ? std::optional<std::string>(scenarioText)
-                                      : std::nullopt,
-                             scenario ? scenario->seed : 0);
+  recording = beginRecording(
+      scene.world,
+      scenario ? std::optional<std::string>(scenarioText) : std::nullopt,
+      scenario ? scenario->seed : 0,
+      // The catalogue too (P7.5): the replay then
+      // makes the same kinds even if
+      // configs/objects.json changes.
+      scenario ? std::optional<std::string>(catalogueText) : std::nullopt);
 }
 
 bool Application::finishRecording() {

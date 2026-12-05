@@ -41,6 +41,9 @@ cases = [("doorway", ["--scenario", str(configs / "blocked_doorway.json")]),
          ("doorway7", ["--scenario", str(configs / "blocked_doorway.json"),
                        "--seed", "7"]),
          ("shapes", ["--scenario", str(configs / "shapes_test.json")]),
+         # A fresh seed each run (P7.5): the recording keeps the seed and the
+         # catalogue, so the replay draws the same random objects.
+         ("random", ["--scenario", str(configs / "random_room.json")]),
          ("demo", [])]
 for name, scene in cases:
     recorded = out / f"{name}.json"

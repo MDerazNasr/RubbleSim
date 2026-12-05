@@ -209,3 +209,20 @@ TEST_CASE("A replay that drifts is reported once, at the first checkpoint") {
   CHECK(verifier.firstMismatch()->tick == 20);
   CHECK(verifier.checkedCount() == 4);
 }
+
+TEST_CASE("A replay makes its kinds from the recording's own catalogue") {
+  // The catalogue changed since: the recording's crate weighs 99 kg.
+  Recording recording;
+  recording.engine = rubblesim::PhysicsEngine::Box;
+  recording.scenarioJson =
+      R"({"name": "x", "objects": [{"kind": "crate", "position": [0, 0]}]})";
+  recording.catalogueJson = R"({"kinds": [{"name": "crate", "shape": "box",
+      "size": [0.5, 0.5, 0.5], "mass": 99, "texture": "objects/crate.png"}]})";
+  const auto scenario = rubblesim::scenarioOf(recording);
+  REQUIRE(scenario.has_value());
+  CHECK(scenario->objects.at(0).mass == 99.0F);
+  // Without one (an older file): today's catalogue.
+  recording.catalogueJson.reset();
+  CHECK(rubblesim::scenarioOf(recording)->objects.at(0).mass ==
+        rubblesim::defaultCatalogue().find("crate")->mass);
+}

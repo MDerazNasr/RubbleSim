@@ -58,7 +58,15 @@ std::optional<Scenario> scenarioOf(const Recording &recording) {
   }
   Scenario scenario;
   try {
-    scenario = parseScenario(*recording.scenarioJson, "recording's scenario");
+    // The recording's own catalogue, if it has one (P7.5), so its kinds are
+    // the ones it was made with.
+    std::optional<ObjectCatalogue> catalogue;
+    if (recording.catalogueJson) {
+      catalogue =
+          parseCatalogue(*recording.catalogueJson, "recording's catalogue");
+    }
+    scenario = parseScenario(*recording.scenarioJson, "recording's scenario",
+                             catalogue ? &*catalogue : nullptr);
   } catch (const ScenarioError &error) {
     throw RecordingError(error.what());
   }

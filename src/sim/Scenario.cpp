@@ -241,6 +241,65 @@ PhysicsEngine readEngine(const json &node) {
   fail("/physics", "expected \"box\" or \"mujoco\", got \"" + name + "\"");
 }
 
+const ObjectCatalogue &catalogueOrDefault(const ObjectCatalogue *catalogue) {
+  return catalogue != nullptr ? *catalogue : defaultCatalogue();
+}
+
+// The kinds a list of names names, each looked up; every kind if empty.
+std::vector<ObjectKind> kindsNamed(const json &node, const std::string &where,
+                                   const ObjectCatalogue &catalogue) {
+  if (!node.contains("kinds")) {
+    return catalogue.kinds;
+  }
+  std::vector<ObjectKind> kinds;
+  const json &list = arrayAt(node, "kinds", where);
+  for (std::size_t i = 0; i < list.size(); ++i) {
+    const std::string at = where + "/kinds/" + std::to_string(i);
+    if (!list[i].is_string()) {
+      fail(at, "expected a kind's name, got " + describe(list[i]));
+    }
+    const ObjectKind *kind = catalogue.find(list[i].get<std::string>());
+    if (kind == nullptr) {
+      fail(at, "no kind \"" + list[i].get<std::string>() + "\"");
+    }
+    kinds.push_back(*kind);
+  }
+  if (kinds.empty()) {
+    fail(where + "/kinds", "list at least one kind (or leave it out for all)");
+  }
+  return kinds;
+}
+
+RandomObjectsRule readRandomObjects(const json &node, const std::string &where,
+                                    const ObjectCatalogue &catalogue) {
+  checkObject(node, where, {"count", "area", "kinds", "max_per_kind"});
+  if (!node.contains("count") || !node.contains("area")) {
+    fail(where, "random objects need a \"count\" [min, max] and an "
+                "\"area\"");
+  }
+  RandomObjectsRule rule;
+  const glm::vec2 count =
+      vector<2>(node.at("count"), where + "/count", 0.0F, 500.0F);
+  rule.minCount = static_cast<int>(count.x);
+  rule.maxCount = static_cast<int>(count.y);
+  if (rule.minCount != count.x || rule.maxCount != count.y ||
+      rule.minCount > rule.maxCount) {
+    fail(where + "/count", "expected two whole numbers [min, max], min <= max");
+  }
+  const json &area = node.at("area");
+  checkObject(area, where + "/area", {"min", "max"});
+  read(area, "min", where + "/area", rule.areaMin);
+  read(area, "max", where + "/area", rule.areaMax);
+  if (rule.areaMin.x >= rule.areaMax.x || rule.areaMin.y >= rule.areaMax.y) {
+    fail(where + "/area", "min must be below max in x and z");
+  }
+  rule.kinds = kindsNamed(node, where, catalogue);
+  std::int64_t perKind = rule.maxPerKind;
+  readWhole(node, "max_per_kind", where, perKind, 1, 500);
+  rule.maxPerKind = static_cast<int>(perKind);
+  return rule;
+}
+
 // An object given by catalogue kind (P7.4): the kind fills in everything
 // physical; the scenario says where, and may turn it, colour it or fix it in
 // place. A position of two numbers [x, z] stands it on the floor.
@@ -250,13 +309,10 @@ ObjectSpec readKindObject(const json &node, const std::string &where,
               {"kind", "position", "rotation_degrees", "color", "static"});
   std::string name;
   read(node, "kind", where, name);
-  if (catalogue == nullptr) {
-    catalogue = &defaultCatalogue();
-  }
-  const ObjectKind *kind = catalogue->find(name);
+  const ObjectKind *kind = catalogueOrDefault(catalogue).find(name);
   if (kind == nullptr) {
     std::string names;
-    for (const ObjectKind &k : catalogue->kinds) {
+    for (const ObjectKind &k : catalogueOrDefault(catalogue).kinds) {
       names += (names.empty() ? "" : ", ") + k.name;
     }
     fail(where + "/kind", "no kind \"" + name + "\" (kinds: " + names + ")");
@@ -264,18 +320,7 @@ ObjectSpec readKindObject(const json &node, const std::string &where,
   if (!node.contains("position")) {
     fail(where, "an object needs a \"position\"");
   }
-  ObjectSpec object;
-  object.kind = kind->name;
-  object.shape = kind->shape;
-  object.size = kind->size;
-  object.mass = kind->mass;
-  object.friction = kind->friction;
-  object.rollingFriction = kind->rollingFriction;
-  object.restitution = kind->restitution;
-  object.texture = kind->texture;
-  if (!kind->colours.empty()) {
-    object.color = kind->colours.front();
-  }
+  ObjectSpec object = objectOfKind(*kind);
   const json &position = node.at("position");
   if (position.is_array() && position.size() == 2) {
     const glm::vec2 floor = vector<2>(position, where + "/position");
@@ -391,17 +436,24 @@ Scenario readScenario(const json &root, const ObjectCatalogue *catalogue) {
   checkObject(root, "",
               {"name", "seed", "steps_per_second", "physics", "gravity",
                "damping", "cell_size", "arena", "pusher", "objects", "generate",
-               "cameras", "outputs"});
+               "random_objects", "cameras", "outputs"});
   Scenario scenario;
   if (!root.contains("name")) {
     fail("/", "a scenario needs a \"name\"");
   }
   read(root, "name", "", scenario.name);
 
-  std::int64_t seed = 0;
-  readWhole(root, "seed", "", seed, 0,
-            std::numeric_limits<std::int64_t>::max());
-  scenario.seed = static_cast<std::uint64_t>(seed);
+  if (root.contains("seed") && root.at("seed").is_string()) {
+    if (root.at("seed").get<std::string>() != "fresh") {
+      fail("/seed", "expected a whole number or \"fresh\"");
+    }
+    scenario.freshSeed = true; // the app picks one each run (P7.5)
+  } else {
+    std::int64_t seed = 0;
+    readWhole(root, "seed", "", seed, 0,
+              std::numeric_limits<std::int64_t>::max());
+    scenario.seed = static_cast<std::uint64_t>(seed);
+  }
   std::int64_t rate = scenario.stepsPerSecond;
   readWhole(root, "steps_per_second", "", rate, 10, 10000);
   scenario.stepsPerSecond = static_cast<int>(rate);
@@ -430,6 +482,11 @@ Scenario readScenario(const json &root, const ObjectCatalogue *catalogue) {
       scenario.objects.push_back(
           readObject(list[i], "/objects/" + std::to_string(i), catalogue));
     }
+  }
+  if (root.contains("random_objects")) {
+    scenario.randomObjects =
+        readRandomObjects(root.at("random_objects"), "/random_objects",
+                          catalogueOrDefault(catalogue));
   }
   if (root.contains("generate")) {
     const json &list = arrayAt(root, "generate", "");
@@ -513,6 +570,23 @@ ObjectKind readKind(const json &node, const std::string &where) {
 
 } // namespace
 
+ObjectSpec objectOfKind(const ObjectKind &kind) {
+  ObjectSpec object;
+  object.kind = kind.name;
+  object.shape = kind.shape;
+  object.size = kind.size;
+  object.position = {0.0F, kind.size.y / 2.0F, 0.0F};
+  object.mass = kind.mass;
+  object.friction = kind.friction;
+  object.rollingFriction = kind.rollingFriction;
+  object.restitution = kind.restitution;
+  object.texture = kind.texture;
+  if (!kind.colours.empty()) {
+    object.color = kind.colours.front();
+  }
+  return object;
+}
+
 const ObjectKind *ObjectCatalogue::find(std::string_view name) const {
   for (const ObjectKind &kind : kinds) {
     if (kind.name == name) {
@@ -532,6 +606,7 @@ ObjectCatalogue parseCatalogue(std::string_view text,
       fail("/", "a catalogue needs \"kinds\"");
     }
     ObjectCatalogue catalogue;
+    catalogue.sourceJson = std::string(text);
     const json &list = arrayAt(root, "kinds", "");
     for (std::size_t i = 0; i < list.size(); ++i) {
       const std::string where = "/kinds/" + std::to_string(i);

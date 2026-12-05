@@ -33,15 +33,17 @@ def run(*args):
 
 failures = []
 for config in configs:
-    code, out = run("--scenario", str(config), "--check-determinism",
-                    "--ticks", ticks)
+    # A fixed seed: scenarios with "seed": "fresh" (P7.5) would otherwise
+    # pick a different one in each process.
+    code, out = run("--scenario", str(config), "--seed", "4242",
+                    "--check-determinism", "--ticks", ticks)
     if code != 0:
         failures.append(f"{config.name}: in one process\n{out}")
         continue
     hashes = set()
     for _ in range(2):
-        code, out = run("--scenario", str(config), "--headless", "--ticks",
-                        ticks)
+        code, out = run("--scenario", str(config), "--seed", "4242",
+                        "--headless", "--ticks", ticks)
         assert code == 0, out
         hashes.update(line.split()[-1] for line in out.splitlines()
                       if line.startswith("state hash"))

@@ -44,9 +44,9 @@ struct Checkpoint {
 // Everything needed to run a session again (P6.3): what to build, how to step
 // it, and the command of every tick. Saved as JSON.
 struct Recording {
-  // Version 2 added the checkpoints (P6.5). Version 1 files still load, with
-  // nothing to check.
-  static constexpr int kFormatVersion = 2;
+  // Version 2 added the checkpoints (P6.5), version 3 the object catalogue
+  // (P7.5). Older files still load, without them.
+  static constexpr int kFormatVersion = 3;
   static constexpr int kOldestReadableVersion = 1;
   // A checkpoint every half second at 120 ticks a second.
   static constexpr std::uint64_t kDefaultCheckEvery = 60;
@@ -59,6 +59,9 @@ struct Recording {
   // demo scene. Kept whole, so the file replays even if the scenario file
   // changes or is deleted later.
   std::optional<std::string> scenarioJson;
+  // The object catalogue's JSON the scenario's kinds came from (P7.5), or
+  // empty (the demo scene, or a file older than version 3).
+  std::optional<std::string> catalogueJson;
   std::uint64_t seed = 0; // the seed used (the file's, or --seed's)
   PhysicsEngine engine = PhysicsEngine::Box;
   float timestepSeconds = 0.0F;
@@ -89,7 +92,8 @@ std::string_view buildKind();
 // Starts a recording of `world` as it is now, before its first step.
 Recording beginRecording(const World &world,
                          std::optional<std::string> scenarioJson,
-                         std::uint64_t seed);
+                         std::uint64_t seed,
+                         std::optional<std::string> catalogueJson = {});
 
 // A recording file's problem: what is wrong and where.
 class RecordingError : public std::runtime_error {

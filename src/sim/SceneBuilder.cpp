@@ -84,6 +84,13 @@ Scene buildScene(const Scenario &scenario) {
                                rule.kind + ": no room left in the area");
     }
   }
+  // A random mix of everyday objects (P7.5), after the rules, from the same
+  // seeded generator.
+  if (scenario.randomObjects) {
+    const std::vector<ObjectSpec> mix =
+        drawObjectSet(*scenario.randomObjects, random, occupied);
+    objects.insert(objects.end(), mix.begin(), mix.end());
+  }
 
   for (const ObjectSpec &spec : objects) {
     Object object;

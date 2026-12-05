@@ -146,7 +146,8 @@ private:
 
   // Where the scene came from, so Reset can rebuild it; empty for the demo.
   std::optional<Scenario> scenario;
-  std::string scenarioText; // the scenario file as loaded, for recordings
+  std::string scenarioText;  // the scenario file as loaded, for recordings
+  std::string catalogueText; // the object catalogue it used (P7.5)
   // The recording in progress and where it goes (P6.3); empty if not asked.
   std::optional<Recording> recording;
   std::filesystem::path recordPath;
