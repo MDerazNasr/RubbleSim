@@ -90,6 +90,8 @@ struct MujocoModel {
   // Every object that moves (free bodies and the driven pusher), in id order.
   // Static objects are welded to the world and need no binding.
   std::vector<MujocoBinding> bodies;
+  // For each MuJoCo geom, the object it belongs to; -1 for the ground.
+  std::vector<int> geomObject;
 };
 
 // Builds a MuJoCo model of the world as it is now:

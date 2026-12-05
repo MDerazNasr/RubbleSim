@@ -4,6 +4,7 @@
 #include "rubblesim/physics/PhysicsBackend.h"
 #include "rubblesim/sim/WorldState.h"
 
+#include <cstdint>
 #include <memory>
 #include <vector>
 
@@ -19,10 +20,17 @@ namespace rubblesim {
 // 3. tells the pusher's motors the commanded velocity and heading;
 // 4. runs MuJoCo for one world timestep (kMujocoSubsteps of its own steps);
 // 5. copies every moving object's position, rotation, velocity and spin back,
-//    and updates its bounds.
-// Contacts and sleep flags are not filled in yet (P4.8). Throws
-// std::runtime_error if MuJoCo's numbers blow up, rather than let MuJoCo
-// reset the world to its start.
+//    and updates its bounds;
+// 6. gathers MuJoCo's contacts between objects into one Contact per pair
+//    (the ground's are left out, like the box engine's floor contacts), with
+//    the push and friction summed over the tick; pairs that MuJoCo put to
+//    sleep keep the contact they had when they fell asleep, as in the box
+//    engine;
+// 7. marks objects asleep by the box engine's rule (slower than the sleep
+//    speed for long enough), so settling is measured the same way on both
+//    engines. This only reports: MuJoCo's own sleeping decides the physics.
+// Throws std::runtime_error if MuJoCo's numbers blow up, rather than let
+// MuJoCo reset the world to its start.
 class MujocoBackend final : public PhysicsBackend {
 public:
   MujocoBackend(const PhysicsSettings &settings, float timestepSeconds);
@@ -42,6 +50,9 @@ private:
   void load(const WorldState &state);
   void drivePusher(const Object &blade, const MujocoBinding &binding);
   void copyBack(WorldState &state) const;
+  bool isStill(std::uint32_t id) const;
+  void keepSleepingContacts(const std::vector<Contact> &previous,
+                            std::vector<Contact> &contacts) const;
 
   PhysicsSettings settings;
   float timestep;

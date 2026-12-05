@@ -12,14 +12,16 @@
 
 namespace rubblesim {
 
-// How two overlapping objects touch: the narrowphase's answer for one pair.
-// Every shape collides as its bounding box, so a contact comes from the region
-// where the two boxes overlap.
+// How two overlapping objects touch: one pair's contact in one step. In the
+// box engine every shape collides as its bounding box, so a contact comes from
+// the region where the two boxes overlap; MuJoCo's (P4.8) combine all the
+// points where the two true shapes touch.
 struct Contact {
   std::uint32_t first = 0; // the pair's ids, lower first
   std::uint32_t second = 0;
-  // Unit vector along x, y or z, pointing from `first` towards `second`. Moving
-  // `second` along it (or `first` against it) separates them.
+  // Unit vector pointing from `first` towards `second`. Moving `second` along
+  // it (or `first` against it) separates them. Along x, y or z in the box
+  // engine; any direction in MuJoCo.
   glm::vec3 normal{0.0F, 1.0F, 0.0F};
   // How far they overlap along the normal, in metres; 0 when just touching.
   float penetration = 0.0F;

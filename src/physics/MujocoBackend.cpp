@@ -3,8 +3,10 @@
 #include "rubblesim/sim/Aabb.h"
 #include "rubblesim/sim/Pusher.h"
 
+#include <glm/geometric.hpp>
 #include <glm/gtc/constants.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <stdexcept>
 #include <string>
@@ -55,6 +57,130 @@ std::array<double, 3> spinToBodyAxes(const std::array<double, 4> &rotation,
 double nearestAngle(double target, double current) {
   const double turn = glm::two_pi<double>();
   return target + turn * std::round((current - target) / turn);
+}
+
+// Sorted by pair, the order every contact list in RubbleSim uses.
+bool pairOrder(const Contact &a, const Contact &b) {
+  return a.first != b.first ? a.first < b.first : a.second < b.second;
+}
+
+// The box engine's sleep rule, on MuJoCo's velocities: slower than the limit
+// for long enough means asleep; faster means awake again. Unlike the box
+// engine it never changes a velocity: MuJoCo owns those.
+void updateSleepFlags(std::vector<Object> &objects, float timestep,
+                      const SleepSettings &settings) {
+  if (!settings.enabled) {
+    return;
+  }
+  for (Object &object : objects) {
+    if (object.isStatic || object.isKinematic) {
+      continue;
+    }
+    if (glm::length(object.velocity) >= settings.speedLimit) {
+      object.isSleeping = false;
+      object.restSeconds = 0.0F;
+    } else if (!object.isSleeping) {
+      object.restSeconds += timestep;
+      if (object.restSeconds >= settings.secondsToSleep) {
+        object.isSleeping = true;
+        object.restSeconds = 0.0F;
+      }
+    }
+  }
+}
+
+// One pair's contacts while they are being added up over a tick. MuJoCo may
+// report several points for a pair (a box on a box: its corners); they
+// become one Contact, at the push-weighted average point and normal.
+struct GatheredPair {
+  Contact contact;           // normal and point hold push-weighted sums
+  glm::vec3 pointSum{0.0F};  // plain sum of the points
+  glm::vec3 normalSum{0.0F}; // plain sum of the normals
+  int points = 0;
+  int substeps = 0;     // how many of the tick's substeps reported it
+  int lastSubstep = -1; // the last one that did
+};
+
+// Adds the contacts MuJoCo solved in its last step.
+void gatherContacts(const MujocoModel &mujoco, const mjData &data, int substep,
+                    float substepSeconds, std::vector<GatheredPair> &pairs) {
+  const mjModel &model = *mujoco.model;
+  for (int i = 0; i < data.ncon; ++i) {
+    const mjContact &found = data.contact[i];
+    const int a = mujoco.geomObject[static_cast<std::size_t>(found.geom[0])];
+    const int b = mujoco.geomObject[static_cast<std::size_t>(found.geom[1])];
+    if (found.exclude != 0 || a < 0 || b < 0) {
+      continue; // not solved, or against the ground
+    }
+    // Force on geom[1] in the contact's frame: along the normal (frame row
+    // 1), then along the two friction directions (rows 2 and 3).
+    std::array<double, 6> force{};
+    mj_contactForce(&model, &data, i, force.data());
+    glm::vec3 normal = vectorFromMujoco(found.frame);
+    glm::vec3 friction =
+        static_cast<float>(force[1]) * vectorFromMujoco(found.frame + 3) +
+        static_cast<float>(force[2]) * vectorFromMujoco(found.frame + 6);
+    // RubbleSim's pairs have the lower id first, the normal pointing from
+    // first to second and friction acting on second: swap if needed.
+    auto first = static_cast<std::uint32_t>(a);
+    auto second = static_cast<std::uint32_t>(b);
+    if (first > second) {
+      std::swap(first, second);
+      normal = -normal;
+      friction = -friction;
+    }
+    auto match =
+        std::find_if(pairs.begin(), pairs.end(), [&](const GatheredPair &pair) {
+          return pair.contact.first == first && pair.contact.second == second;
+        });
+    if (match == pairs.end()) {
+      GatheredPair added;
+      added.contact.first = first;
+      added.contact.second = second;
+      added.contact.normal = glm::vec3(0.0F);
+      pairs.push_back(added);
+      match = pairs.end() - 1;
+    }
+    GatheredPair &pair = *match;
+    const glm::vec3 point = vectorFromMujoco(found.pos);
+    const float push = static_cast<float>(force[0]) * substepSeconds;
+    pair.contact.normal += push * normal;
+    pair.contact.point += push * point;
+    pair.contact.normalImpulse += push;
+    pair.contact.frictionImpulse += friction * substepSeconds;
+    pair.contact.penetration =
+        std::max(pair.contact.penetration, static_cast<float>(-found.dist));
+    pair.pointSum += point;
+    pair.normalSum += normal;
+    ++pair.points;
+    if (pair.lastSubstep != substep) {
+      pair.lastSubstep = substep;
+      ++pair.substeps;
+    }
+  }
+}
+
+// The finished contacts: averages instead of sums, the relative velocity
+// from before the step, sorted by pair.
+std::vector<Contact> finishContacts(std::vector<GatheredPair> &pairs,
+                                    const std::vector<glm::vec3> &before) {
+  std::vector<Contact> contacts;
+  contacts.reserve(pairs.size());
+  for (GatheredPair &pair : pairs) {
+    Contact &contact = pair.contact;
+    if (contact.normalImpulse > 0.0F) {
+      contact.point /= contact.normalImpulse;
+      contact.normal = glm::normalize(contact.normal);
+    } else {
+      // Touching without pushing yet: plain averages.
+      contact.point = pair.pointSum / static_cast<float>(pair.points);
+      contact.normal = glm::normalize(pair.normalSum);
+    }
+    contact.relativeVelocity = before[contact.second] - before[contact.first];
+    contacts.push_back(contact);
+  }
+  std::sort(contacts.begin(), contacts.end(), pairOrder);
+  return contacts;
 }
 
 } // namespace
@@ -156,6 +282,38 @@ void MujocoBackend::copyBack(WorldState &state) const {
   }
 }
 
+// Asleep in MuJoCo, or static: it isn't moving and MuJoCo won't move it.
+bool MujocoBackend::isStill(std::uint32_t id) const {
+  for (const MujocoBinding &binding : model->bodies) {
+    if (binding.objectId == id) {
+      return !binding.driven && data->body_awake[binding.bodyId] == mjS_ASLEEP;
+    }
+  }
+  return true; // static: part of the world
+}
+
+// MuJoCo stops checking contacts between bodies that sleep, so a settled
+// stack would report nothing. The box engine keeps a sleeping pair's contact
+// as it was when they fell asleep; do the same: a pair from last tick that
+// MuJoCo didn't report, where neither side is awake, is carried over.
+void MujocoBackend::keepSleepingContacts(const std::vector<Contact> &previous,
+                                         std::vector<Contact> &contacts) const {
+  const std::size_t found = contacts.size();
+  for (const Contact &old : previous) {
+    const bool reported = std::any_of(
+        contacts.begin(), contacts.begin() + static_cast<std::ptrdiff_t>(found),
+        [&](const Contact &contact) {
+          return contact.first == old.first && contact.second == old.second;
+        });
+    if (!reported && isStill(old.first) && isStill(old.second)) {
+      Contact kept = old;
+      kept.relativeVelocity = glm::vec3(0.0F); // neither is moving
+      contacts.push_back(kept);
+    }
+  }
+  std::sort(contacts.begin(), contacts.end(), pairOrder);
+}
+
 void MujocoBackend::step(WorldState &state) {
   bool rebuild = !model || built.size() != state.objects.size();
   for (std::size_t i = 0; !rebuild && i < built.size(); ++i) {
@@ -180,16 +338,49 @@ void MujocoBackend::step(WorldState &state) {
   // MuJoCo counts its warnings. If the numbers blow up it says so, then
   // quietly resets everything to the start; carrying on would make the
   // world jump back in time, so stop with an error instead.
+  // Velocities before the step, for the contacts' relative velocity (as the
+  // box engine records it: before anything was solved).
+  std::vector<glm::vec3> before;
+  before.reserve(state.objects.size());
+  for (const Object &object : state.objects) {
+    before.push_back(object.velocity);
+  }
+
   const int unstableBefore = data->warning[mjWARN_BADQACC].number;
-  for (int substep = 0; substep < kMujocoSubsteps; ++substep) {
+  const float substep = timestep / static_cast<float>(kMujocoSubsteps);
+  std::vector<GatheredPair> pairs;
+  for (int i = 0; i < kMujocoSubsteps; ++i) {
     mj_step(model->model.get(), data.get());
+    // mj_step leaves the contacts it solved, and their forces, in data.
+    gatherContacts(*model, *data, i, substep, pairs);
   }
   if (data->warning[mjWARN_BADQACC].number != unstableBefore) {
     throw std::runtime_error("MuJoCo went unstable at tick " +
                              std::to_string(state.tick));
   }
   copyBack(state);
-  state.contacts = {}; // MuJoCo's contacts come in P4.8
+
+  // A pair that fell asleep partway through the tick was only reported for
+  // the substeps before: it pressed the same way through the rest, so scale
+  // its impulses up to the whole tick.
+  for (GatheredPair &pair : pairs) {
+    if (pair.substeps < kMujocoSubsteps && isStill(pair.contact.first) &&
+        isStill(pair.contact.second)) {
+      const float scale = static_cast<float>(kMujocoSubsteps) /
+                          static_cast<float>(pair.substeps);
+      pair.contact.normalImpulse *= scale;
+      pair.contact.frictionImpulse *= scale;
+      // The point and normal sums are weighted by push; they become averages
+      // in finishContacts, so dividing by the scaled total needs them scaled.
+      pair.contact.point *= scale;
+      pair.contact.normal *= scale;
+    }
+  }
+  std::vector<Contact> contacts = finishContacts(pairs, before);
+  keepSleepingContacts(state.contacts.contacts, contacts);
+  state.contacts = {std::move(contacts), {}};
+
+  updateSleepFlags(state.objects, timestep, settings.sleep);
   synced = state.objects;
 }
 

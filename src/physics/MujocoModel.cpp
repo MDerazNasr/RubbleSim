@@ -246,6 +246,20 @@ MujocoModel buildMujocoModel(const WorldState &state,
     }
     result.bodies.push_back(binding);
   }
+
+  const mjModel &model = *result.model;
+  result.geomObject.assign(static_cast<std::size_t>(model.ngeom), -1);
+  for (const Object &object : state.objects) {
+    const std::string name = nameOf(object);
+    // A static object is a named geom of the world; any other is a body
+    // whose single geom is its shape.
+    const int geom =
+        object.isStatic
+            ? mj_name2id(&model, mjOBJ_GEOM, name.c_str())
+            : model.body_geomadr[mj_name2id(&model, mjOBJ_BODY, name.c_str())];
+    result.geomObject[static_cast<std::size_t>(geom)] =
+        static_cast<int>(object.id);
+  }
   return result;
 }
 
