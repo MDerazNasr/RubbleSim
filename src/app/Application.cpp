@@ -519,9 +519,13 @@ void Application::tick() {
   int framebufferHeight = 0;
   glfwGetFramebufferSize(window, &framebufferWidth, &framebufferHeight);
   // From here on the world is only read: take this frame's view of it.
-  const FrameSnapshot frame = scene.world.frame();
+  FrameSnapshot frame = scene.world.frame();
   showStatus(frame);
   updatePanel(frame, false);
+  // The panel's buttons (Reset, the replay timeline) can rebuild or move the
+  // world, leaving `frame` pointing at objects that no longer exist: take
+  // the snapshot again before drawing.
+  frame = scene.world.frame();
   {
     // CPU time only: OpenGL queues the drawing and the GPU does it later, so
     // this is the cost of building and sending the draw calls.
