@@ -372,3 +372,53 @@ same picture used in an atlas?
 > under different keys.
 
 You:
+
+## P7.7 Robot model
+
+**Q7.7a** *Interview:* How are the robot's parts kept attached to the
+blade as it moves and turns?
+
+> Each part is placed in the blade's own frame; at the end every part's
+> world position is blade position + blade rotation × local position and
+> its rotation is blade rotation × local rotation (a transform hierarchy).
+
+You:
+
+**Q7.7b** How is an arm box made to point from the shoulder to the hand?
+
+> Its long axis is local +y; the turn taking +y to the direction d is
+> about the axis +y × d by the angle atan2(|+y × d|, +y · d). The box is
+> centred halfway and as long as the distance.
+
+You:
+
+**Q7.7c** Why is the robot drawn only, not part of the physics?
+
+> The blade does the pushing; a robot of boxes in the physics would add
+> contacts, change what the tests and replays measure, and could snag on
+> rubble. Drawing it costs nothing in the simulation (it can visually pass
+> through objects behind it when reversing).
+
+You:
+
+**Q7.7d** Why are the head and body boxes turned half round?
+
+> Their texture's front picture is on the box's +z face, but the robot
+> faces -z (the blade pushes towards -z).
+
+You:
+
+**Q7.7e** Why does the robot's visor look dark from the front?
+
+> The light comes from +z and above; the front faces -z, so it only gets
+> the ambient quarter. (An emissive visor would need a glow term in the
+> shader.)
+
+You:
+
+**Q7.7f** Why is the robot opt-in (`"robot": true`) in the scenario?
+
+> Older scenarios and their picture checks expect the plain yellow blade;
+> making it opt-in changes nothing for them.
+
+You:

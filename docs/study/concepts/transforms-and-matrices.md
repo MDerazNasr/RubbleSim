@@ -152,6 +152,34 @@ order, even though it reads "translate first". That surprises everyone once.
 GLM stores matrices **column-major** (column by column in memory), which is
 what OpenGL expects, so a `glm::mat4` can be sent to a shader directly.
 
+## Models made of parts: parent and child transforms (P7.7)
+
+The robot is twelve boxes, a cylinder and a ball that move together with
+the blade. Each part is placed **relative to its parent** (here, the
+blade), then the parent's transform takes it into the world:
+
+```text
+world position = parent position + parent rotation * local position
+world rotation = parent rotation * local rotation
+```
+
+That is the composition of transforms from "Order matters" (parent ×
+child), written out for position and rotation. Turn the blade a quarter
+turn and every part turns with it about the blade's centre, without any
+part knowing the blade's heading. This is a **scene graph** (or
+**transform hierarchy**): game engines, robot description formats (URDF:
+links and joints) and animation skeletons all work this way, with chains
+several levels deep (blade → body → arm → hand).
+
+Two more tools the robot needs:
+
+- **Pointing a part along a direction:** an arm is a box whose long side
+  (its local +y) must point from shoulder to hand. The turn that takes +y
+  to a direction d is about the axis +y × d by the angle between them
+  (`atan2(|+y × d|, +y · d)`, robust even near 0° and 180°).
+- **Turning about a pivot:** leaning turns the upper body about the hips,
+  not about the world's origin: `pivot + turn * (point − pivot)`.
+
 ## How to say it in an interview
 
 > "Each object stores position, Euler rotation and scale. I build its model

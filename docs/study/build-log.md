@@ -1650,3 +1650,22 @@ through it).
 automatic checks passing. Seven planted bugs, all caught.
 
 The robot is still a yellow box: its model is the next task.
+
+## P7.7 Robot model
+
+The yellow box now has **your robot** behind it: the dark blocky body, the
+cyan visor, the amber chest grille and ear lights, the antenna with its
+amber tip, and arms reaching forward with claw hands gripping the top of
+the blade (which is now steel with hazard stripes). It turns and moves with
+the blade. It's drawn only, so the physics and replays are unchanged.
+
+![The robot from the front, the side and behind](demos/P7.7-robot.png)
+
+Animation: [P7.7-robot.gif](demos/P7.7-robot.gif) (it glides for now;
+walking and leaning into a push come next).
+
+**Try it live:** `./build/rubblesim --scenario configs/random_room.json`
+and drive with W A S D.
+
+**Tests:** 5 new (467 in all) and a new picture check of the robot, all 16
+automatic checks passing. Six planted bugs, all caught.

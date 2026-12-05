@@ -1014,3 +1014,21 @@ records the reasoning in a form you can say out loud.
   for the default views).
 - **Why:** the learner's cabin look with no new physics, a few lines of
   shader, and a format a scenario can describe in data.
+
+## D75. The robot: a drawn-only part model in the blade's frame, opt-in (P7.7)
+
+- **Chose:** `robotModel(bladeTransform, pose)` in the core builds 12
+  parts (legs, feet, body, head, antenna rod and ball, arms, hands) from
+  boxes, a cylinder and a ball, textured with P7.3's robot pictures, placed
+  in the blade's frame behind its back face and composed with the blade's
+  transform; arms point from the shoulders to grips on the blade's top
+  edge; a pose (walk phase, stride, lean) ready for P7.8. A scenario turns
+  it on with `"pusher": {"robot": true}`, which also gives the blade its
+  steel-and-stripes texture.
+- **Alternatives:** a skinned mesh from a modelling tool (smooth, but
+  needs a model file, a loader and skinning); the robot in the physics (it
+  would collide and change every measured result); a flat sprite
+  billboard of the learner's robot (true to the sprite, but flat in a 3D
+  scene, and the sprite's licence is unknown).
+- **Why:** the sprite's design in 3D with code a reviewer can read, unit
+  tests on its geometry, and no effect on the simulation.
