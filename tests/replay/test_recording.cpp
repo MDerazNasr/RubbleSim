@@ -36,6 +36,9 @@ Recording sample() {
   recording.addCommand(move(0.0F, -1.0F));
   recording.addCommand(move(0.70710677F, -0.70710677F));
   recording.addCommand(move(0.70710677F, -0.70710677F));
+  recording.checkEvery = 2;
+  recording.checkpoints = {{2, 0x0123456789abcdefULL},
+                           {3, 0xfedcba9876543210ULL}};
   return recording;
 }
 
@@ -104,6 +107,48 @@ TEST_CASE("A recording reads back exactly as it was written") {
   CHECK(copy.commands[1].ticks == 2);
   CHECK(sameBits(copy.commands[1].command.pusherMove.x, 0.70710677F));
   CHECK(copy.tickCount() == 3);
+  CHECK(copy.checkEvery == 2);
+  REQUIRE(copy.checkpoints.size() == 2);
+  CHECK(copy.checkpoints[0].tick == 2);
+  CHECK(copy.checkpoints[0].hash == 0x0123456789abcdefULL);
+  CHECK(copy.checkpoints[1].hash == 0xfedcba9876543210ULL);
+}
+
+TEST_CASE("A version 1 file still loads, with nothing to check") {
+  std::string text = recordingToJson(sample());
+  // A version 1 file: the version, and no checks.
+  text.replace(text.find("\"version\": 2"), 12, "\"version\": 1");
+  text = text.substr(0, text.find(",\n \"check_every\"")) + "\n}\n";
+  const Recording old = recordingFromJson(text);
+  CHECK(old.checkEvery == 0);
+  CHECK(old.checkpoints.empty());
+  CHECK(old.tickCount() == 3);
+}
+
+TEST_CASE("Checkpoints are kept every N ticks and at the end") {
+  rubblesim::World world;
+  rubblesim::Object crate;
+  crate.transform.position = {0.0F, 2.0F, 0.0F};
+  world.addObject(crate);
+  Recording recording = rubblesim::beginRecording(world, std::nullopt, 0);
+  recording.checkEvery = 60;
+  recording.addCheckpoint(world); // tick 0: the initial hash covers it
+  CHECK(recording.checkpoints.empty());
+  for (int i = 0; i < 150; ++i) {
+    recording.addCommand({});
+    world.step({});
+    recording.addCheckpoint(world);
+  }
+  REQUIRE(recording.checkpoints.size() == 2);
+  CHECK(recording.checkpoints[0].tick == 60);
+  CHECK(recording.checkpoints[1].tick == 120);
+  CHECK(recording.checkpoints[1].hash != recording.checkpoints[0].hash);
+
+  recording.addCheckpoint(world, true); // the end of the run: tick 150
+  recording.addCheckpoint(world, true); // not twice
+  REQUIRE(recording.checkpoints.size() == 3);
+  CHECK(recording.checkpoints[2].tick == 150);
+  CHECK(recording.checkpoints[2].hash == rubblesim::hashState(world.state()));
 }
 
 TEST_CASE("The demo scene records no scenario") {
@@ -117,7 +162,9 @@ TEST_CASE("The demo scene records no scenario") {
 TEST_CASE("The file says what it is, and stores commands as [x, z, ticks]") {
   const std::string text = recordingToJson(sample());
   CHECK(text.find("\"format\": \"rubblesim-recording\"") != std::string::npos);
-  CHECK(text.find("\"version\": 1") != std::string::npos);
+  CHECK(text.find("\"version\": 2") != std::string::npos);
+  CHECK(text.find("\"check_every\": 2") != std::string::npos);
+  CHECK(text.find("[2,\"0123456789abcdef\"]") != std::string::npos);
   CHECK(text.find("\"ticks\": 3") != std::string::npos);
   CHECK(text.find("\"physics\": \"box\"") != std::string::npos);
   CHECK(text.find("\"hash\": \"" + rubblesim::hashText(sample().initialHash) +
@@ -147,8 +194,13 @@ TEST_CASE("Anything that isn't a recording this program reads is refused") {
     return text.replace(at, from.size(), to);
   };
   CHECK(error(good) == "no error");
-  CHECK(error(changed("\"version\": 1", "\"version\": 2")) ==
-        "recording: format version 2, this program reads 1");
+  CHECK(error(changed("\"version\": 2", "\"version\": 3")) ==
+        "recording: format version 3, this program reads versions 1 to 2");
+  CHECK(
+      error(changed("[2,\"0123456789abcdef\"]", "[4,\"0123456789abcdef\"]")) ==
+      "recording: checks must be in tick order, within the recorded ticks");
+  CHECK(error(changed("\"0123456789abcdef\"", "\"0123\"")) ==
+        "recording: a check's hash must be 16 hex digits");
   CHECK(error(changed("\"seed\": 7", "\"seeds\": 7")) ==
         "recording: missing \"seed\"");
   CHECK(error(changed("\"ticks\": 3", "\"ticks\": 4")) ==

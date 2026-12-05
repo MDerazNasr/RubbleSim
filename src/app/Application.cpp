@@ -101,8 +101,10 @@ bool Application::loadReplay(const std::filesystem::path &path) {
   for (const std::string &problem : checkReplayStart(*replay, scene.world)) {
     std::cerr << path.string() << ": warning: " << problem << "\n";
   }
+  verifier.emplace(replay->checkpoints);
   std::cout << "Replaying " << replay->tickCount() << " ticks from "
-            << path.string() << "\n";
+            << path.string() << ", checking " << replay->checkpoints.size()
+            << " checkpoints\n";
   return true;
 }
 
@@ -125,6 +127,9 @@ void Application::resetScene() {
   if (recording) {
     recordTo(recordPath); // a reset is a new run: record it from tick 0
   }
+  if (replay) {
+    verifier.emplace(replay->checkpoints); // checked again from the start
+  }
 }
 
 void Application::recordTo(const std::filesystem::path &path) {
@@ -139,6 +144,7 @@ bool Application::finishRecording() {
   if (!recording) {
     return true;
   }
+  recording->addCheckpoint(scene.world, true); // end on a checkpoint
   try {
     saveRecording(*recording, recordPath);
   } catch (const RecordingError &error) {
@@ -196,7 +202,18 @@ int Application::runHeadless(std::int64_t ticks) {
   // The same scenario, seed and ticks always print the same hash (P6.1).
   std::printf("state hash %s\n",
               hashText(hashState(scene.world.state())).c_str());
-  return finishRecording() ? 0 : 1;
+  bool matched = true;
+  if (verifier) {
+    if (const auto &mismatch = verifier->firstMismatch()) {
+      std::printf("verified   NO: differs from the recording at tick %llu\n",
+                  static_cast<unsigned long long>(mismatch->tick));
+      matched = false;
+    } else {
+      std::printf("verified   %zu of %zu checkpoints match\n",
+                  verifier->checkedCount(), verifier->total());
+    }
+  }
+  return finishRecording() && matched ? 0 : 1;
 }
 
 int Application::checkDeterminism(std::int64_t ticks) {
@@ -438,6 +455,18 @@ void Application::timedStep(const InputCommand &command,
     const ScopedTimer timer(sections.simulationSeconds);
     scene.world.step(command);
   }
+  // Checkpoints (P6.5): kept when recording, compared when replaying.
+  if (recording) {
+    recording->addCheckpoint(scene.world);
+  }
+  if (verifier) {
+    if (const auto mismatch = verifier->check(scene.world)) {
+      std::cerr << "warning: the replay no longer matches the recording at "
+                << "tick " << mismatch->tick << " (recorded "
+                << hashText(mismatch->expected) << ", now "
+                << hashText(mismatch->actual) << ")\n";
+    }
+  }
   if (const std::optional<StepTimings> parts = scene.world.lastStepTimings()) {
     sections.broadphaseSeconds += parts->broadphaseSeconds;
     sections.contactSeconds += parts->contactSeconds;
@@ -511,7 +540,11 @@ void Application::updatePanel(const FrameSnapshot &frame, bool fixedSize) {
   info.scenarioName = scenario ? scenario->name : "Demo scene";
   if (replay) {
     info.scenarioName += "   (replay " + std::to_string(frame.tick) + " / " +
-                         std::to_string(replay->tickCount()) + ")";
+                         std::to_string(replay->tickCount());
+    const auto &mismatch = verifier->firstMismatch();
+    info.scenarioName +=
+        mismatch ? ", DIFFERS from tick " + std::to_string(mismatch->tick) + ")"
+                 : ", matches)";
   }
   info.tick = frame.tick;
   info.timeSeconds = frame.timeSeconds;

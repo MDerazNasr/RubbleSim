@@ -33,6 +33,37 @@ private:
   std::vector<std::uint64_t> ends;
 };
 
+// Where a replay first stopped matching its recording (P6.5).
+struct ReplayMismatch {
+  std::uint64_t tick = 0;
+  std::uint64_t expected = 0; // the recorded hash
+  std::uint64_t actual = 0;   // the replay's
+};
+
+// Checks a replay against the recording's checkpoints as it plays (P6.5).
+// Call check() after every step; it compares the state hash on checkpoint
+// ticks only (hashing every tick would cost more and say no more).
+class ReplayVerifier {
+public:
+  explicit ReplayVerifier(std::vector<Checkpoint> checkpoints);
+
+  // If the world's tick has a checkpoint, compares the hashes. Returns the
+  // mismatch the first time there is one; afterwards everything differs, so
+  // later mismatches aren't reported again.
+  std::optional<ReplayMismatch> check(const World &world);
+
+  std::size_t checkedCount() const { return checked; } // checkpoints reached
+  std::size_t total() const { return checkpoints.size(); }
+  const std::optional<ReplayMismatch> &firstMismatch() const {
+    return mismatch;
+  }
+
+private:
+  std::vector<Checkpoint> checkpoints; // in tick order
+  std::size_t checked = 0;
+  std::optional<ReplayMismatch> mismatch;
+};
+
 // The scenario a recording was made from, with the seed it used; nothing for
 // the built-in demo scene. Throws RecordingError if the stored scenario is
 // broken or doesn't match the recording's engine.

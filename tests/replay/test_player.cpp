@@ -147,3 +147,65 @@ TEST_CASE("Replaying a recording reproduces the run exactly") {
   CHECK(rubblesim::hashState(replayed.state()) ==
         rubblesim::hashState(original.state()));
 }
+
+TEST_CASE("A replay is checked against the recording's checkpoints") {
+  rubblesim::World world;
+  rubblesim::Object crate;
+  crate.transform.position = {0.0F, 2.0F, 0.0F};
+  world.addObject(crate);
+  rubblesim::World replayed = world;
+
+  Recording recording = rubblesim::beginRecording(world, std::nullopt, 0);
+  recording.checkEvery = 10;
+  for (int i = 0; i < 35; ++i) {
+    world.step({});
+    recording.addCheckpoint(world);
+  }
+  recording.addCheckpoint(world, true);
+  REQUIRE(recording.checkpoints.size() == 4); // 10, 20, 30 and 35
+
+  // A faithful replay: every checkpoint reached and matching.
+  rubblesim::ReplayVerifier verifier(recording.checkpoints);
+  for (int i = 0; i < 35; ++i) {
+    replayed.step({});
+    CHECK_FALSE(verifier.check(replayed).has_value());
+  }
+  CHECK(verifier.checkedCount() == 4);
+  CHECK(verifier.total() == 4);
+  CHECK_FALSE(verifier.firstMismatch().has_value());
+}
+
+TEST_CASE("A replay that drifts is reported once, at the first checkpoint") {
+  rubblesim::World world;
+  rubblesim::Object crate;
+  crate.transform.position = {0.0F, 2.0F, 0.0F};
+  world.addObject(crate);
+  rubblesim::World drifting = world;
+
+  Recording recording = rubblesim::beginRecording(world, std::nullopt, 0);
+  recording.checkEvery = 10;
+  for (int i = 0; i < 40; ++i) {
+    world.step({});
+    recording.addCheckpoint(world);
+  }
+
+  rubblesim::ReplayVerifier verifier(recording.checkpoints);
+  std::vector<std::uint64_t> reported;
+  for (int i = 0; i < 40; ++i) {
+    if (i == 14) { // something goes wrong after tick 14
+      rubblesim::WorldState state = drifting.state();
+      state.objects[0].velocity.x += 1e-6F;
+      drifting.restore(state);
+    }
+    drifting.step({});
+    if (const auto mismatch = verifier.check(drifting)) {
+      reported.push_back(mismatch->tick);
+      CHECK(mismatch->expected == recording.checkpoints[1].hash);
+      CHECK(mismatch->actual == rubblesim::hashState(drifting.state()));
+    }
+  }
+  // Found at the next checkpoint after the change, and only once.
+  CHECK(reported == std::vector<std::uint64_t>{20});
+  CHECK(verifier.firstMismatch()->tick == 20);
+  CHECK(verifier.checkedCount() == 4);
+}

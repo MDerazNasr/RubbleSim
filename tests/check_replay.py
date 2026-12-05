@@ -8,6 +8,8 @@ Usage: check_replay.py <rubblesim executable> <configs folder> <output folder>
   hand-made recording where the robot stands still for a while.
 - A recording whose scene no longer builds the same is warned about, naming
   the object.
+- Checkpoints: a replay that drifts says on which tick and exits with 1; a
+  version 1 file (no checkpoints) still plays.
 - --replay works for screenshots too (that's how the demo GIF is made).
 """
 
@@ -44,6 +46,8 @@ for name, scene in cases:
                    "--record", str(recorded))
     replayed = run("--replay", str(recorded), "--headless")
     assert "Replaying 600 ticks" in replayed.stdout, replayed.stdout
+    assert "verified   10 of 10 checkpoints match" in replayed.stdout, \
+        replayed.stdout
     assert "warning" not in replayed.stderr, replayed.stderr
     assert final_hash(replayed) == final_hash(original), \
         f"{name}: replay ends on {final_hash(replayed)}, " \
@@ -58,6 +62,7 @@ for name, scene in cases:
 data = json.loads((out / "doorway.json").read_text())
 data["commands"] = [[0.0, -1.0, 100], [0.0, 0.0, 50], [1.0, 0.0, 100]]
 data["ticks"] = 250
+data["checks"] = []  # the recorded run's checkpoints don't apply any more
 idle = out / "idle.json"
 idle.write_text(json.dumps(data))
 idle_again = out / "idle-again.json"
@@ -77,6 +82,32 @@ result = run("--replay", str(moved), "--headless", "--ticks", "1")
 assert "the scene builds differently now (object 12 starts at" in \
     result.stderr, result.stderr
 print("changed scene: warned")
+
+# A replay that stops matching (P6.5): change the checkpoint at tick 300 as
+# if the run had gone differently there. Playback says where, and fails.
+data = json.loads((out / "doorway.json").read_text())
+data["checks"][4][1] = "0123456789abcdef"
+assert data["checks"][4][0] == 300
+tampered = out / "tampered.json"
+tampered.write_text(json.dumps(data))
+result = subprocess.run([app, "--replay", str(tampered), "--headless"],
+                        capture_output=True, text=True)
+assert result.returncode == 1, result.stdout
+assert "no longer matches the recording at tick 300 (recorded " \
+    "0123456789abcdef" in result.stderr, result.stderr
+assert "verified   NO: differs from the recording at tick 300" in \
+    result.stdout, result.stdout
+print("changed checkpoint: found at tick 300")
+
+# A version 1 recording (before checkpoints) still plays.
+data = json.loads((out / "doorway.json").read_text())
+data["version"] = 1
+del data["check_every"], data["checks"]
+old = out / "version1.json"
+old.write_text(json.dumps(data))
+result = run("--replay", str(old), "--headless")
+assert "checking 0 checkpoints" in result.stdout, result.stdout
+assert "verified   0 of 0 checkpoints match" in result.stdout
 
 # Screenshots of a replay.
 image = out / "replay.ppm"

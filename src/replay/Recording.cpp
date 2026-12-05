@@ -22,6 +22,16 @@ void Recording::addCommand(const InputCommand &command) {
   }
 }
 
+void Recording::addCheckpoint(const World &world, bool last) {
+  const std::uint64_t tick = world.tick();
+  const bool due = checkEvery != 0 && tick % checkEvery == 0;
+  if (tick == 0 || (!due && !last) ||
+      (!checkpoints.empty() && checkpoints.back().tick == tick)) {
+    return;
+  }
+  checkpoints.push_back({tick, hashState(world.state())});
+}
+
 std::uint64_t Recording::tickCount() const {
   std::uint64_t total = 0;
   for (const CommandRun &run : commands) {
@@ -93,6 +103,20 @@ std::uint64_t whole(const json &value, const char *what) {
   return value.get<std::uint64_t>();
 }
 
+// A hash written as 16 hex digits.
+std::uint64_t hashFrom(const json &value, const char *what) {
+  const std::string text = value.is_string() ? value.get<std::string>() : "";
+  const bool hex =
+      text.size() == 16 && std::all_of(text.begin(), text.end(), [](char c) {
+        return std::isxdigit(static_cast<unsigned char>(c)) != 0;
+      });
+  if (!hex) {
+    throw RecordingError(std::string("recording: ") + what +
+                         " must be 16 hex digits");
+  }
+  return std::stoull(text, nullptr, 16);
+}
+
 const json &array(const json &value, std::size_t size, const char *what) {
   if (!value.is_array() || (size != 0 && value.size() != size)) {
     throw RecordingError(std::string("recording: ") + what + " must be a list" +
@@ -161,7 +185,15 @@ std::string recordingToJson(const Recording &recording) {
     commands.push_back(json::array(
         {run.command.pusherMove.x, run.command.pusherMove.y, run.ticks}));
   }
-  list("commands", commands, " ", true);
+  list("commands", commands, " ", false);
+
+  // [tick, hash]: the state hash after that tick.
+  line("check_every", recording.checkEvery);
+  json checks = json::array();
+  for (const Checkpoint &checkpoint : recording.checkpoints) {
+    checks.push_back(json::array({checkpoint.tick, hashText(checkpoint.hash)}));
+  }
+  list("checks", checks, " ", true);
   out += "}\n";
   return out;
 }
@@ -196,10 +228,13 @@ Recording parseRecording(const json &in) {
                          "should be \"rubblesim-recording\")");
   }
   const std::uint64_t version = whole(field(in, "version"), "version");
-  if (version != Recording::kFormatVersion) {
+  if (version < Recording::kOldestReadableVersion ||
+      version > Recording::kFormatVersion) {
     throw RecordingError("recording: format version " +
-                         std::to_string(version) + ", this program reads " +
-                         std::to_string(Recording::kFormatVersion));
+                         std::to_string(version) +
+                         ", this program reads versions " +
+                         std::to_string(Recording::kOldestReadableVersion) +
+                         " to " + std::to_string(Recording::kFormatVersion));
   }
 
   Recording recording;
@@ -219,15 +254,7 @@ Recording parseRecording(const json &in) {
   recording.timestepSeconds = number(field(in, "timestep"), "timestep");
 
   const json &initial = field(in, "initial");
-  const std::string hash = field(initial, "hash").get<std::string>();
-  const bool hex =
-      hash.size() == 16 && std::all_of(hash.begin(), hash.end(), [](char c) {
-        return std::isxdigit(static_cast<unsigned char>(c)) != 0;
-      });
-  if (!hex) {
-    throw RecordingError("recording: initial hash must be 16 hex digits");
-  }
-  recording.initialHash = std::stoull(hash, nullptr, 16);
+  recording.initialHash = hashFrom(field(initial, "hash"), "initial hash");
   for (const json &object :
        array(field(initial, "objects"), 0, "initial objects")) {
     InitialObject start;
@@ -254,6 +281,24 @@ Recording parseRecording(const json &in) {
   }
   if (recording.tickCount() != whole(field(in, "ticks"), "ticks")) {
     throw RecordingError("recording: \"ticks\" doesn't match the commands");
+  }
+
+  if (version < 2) {
+    recording.checkEvery = 0; // made before checkpoints existed
+    return recording;
+  }
+  recording.checkEvery = whole(field(in, "check_every"), "check_every");
+  for (const json &check : array(field(in, "checks"), 0, "checks")) {
+    const json &parts = array(check, 2, "each check");
+    const Checkpoint checkpoint{whole(parts[0], "a check's tick"),
+                                hashFrom(parts[1], "a check's hash")};
+    if (checkpoint.tick == 0 || checkpoint.tick > recording.tickCount() ||
+        (!recording.checkpoints.empty() &&
+         checkpoint.tick <= recording.checkpoints.back().tick)) {
+      throw RecordingError("recording: checks must be in tick order, within "
+                           "the recorded ticks");
+    }
+    recording.checkpoints.push_back(checkpoint);
   }
   return recording;
 }

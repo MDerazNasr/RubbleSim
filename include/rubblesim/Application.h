@@ -15,6 +15,7 @@
 #include "rubblesim/profiling/FrameProfile.h"
 #include "rubblesim/rendering/OrbitCamera.h"
 #include "rubblesim/rendering/Renderer.h"
+#include "rubblesim/replay/Player.h"
 #include "rubblesim/replay/Recording.h"
 #include "rubblesim/sim/FixedStepClock.h"
 #include "rubblesim/sim/InputSource.h"
@@ -145,8 +146,10 @@ private:
   std::filesystem::path recordPath;
   // Saves the recording, if there is one, and says where. False on failure.
   bool finishRecording();
-  // The recording being played (P6.4); empty when not replaying.
+  // The recording being played (P6.4) and its checkpoint checks (P6.5);
+  // empty when not replaying.
   std::optional<Recording> replay;
+  std::optional<ReplayVerifier> verifier;
   // Makes `loaded` the scene's source, with the text it came from; `source`
   // names it in warnings.
   void useScenario(Scenario loaded, std::string text,

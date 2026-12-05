@@ -27,6 +27,27 @@ InputCommand ReplayInput::commandFor(std::uint64_t tick) {
   return runs[static_cast<std::size_t>(it - ends.begin())].command;
 }
 
+ReplayVerifier::ReplayVerifier(std::vector<Checkpoint> points)
+    : checkpoints(std::move(points)) {}
+
+std::optional<ReplayMismatch> ReplayVerifier::check(const World &world) {
+  const std::uint64_t tick = world.tick();
+  // Binary search by tick: the replay may have been reset or (later) jumped.
+  const auto it = std::lower_bound(
+      checkpoints.begin(), checkpoints.end(), tick,
+      [](const Checkpoint &c, std::uint64_t t) { return c.tick < t; });
+  if (it == checkpoints.end() || it->tick != tick) {
+    return std::nullopt;
+  }
+  ++checked;
+  const std::uint64_t actual = hashState(world.state());
+  if (actual == it->hash || mismatch) {
+    return std::nullopt;
+  }
+  mismatch = ReplayMismatch{tick, it->hash, actual};
+  return mismatch;
+}
+
 std::optional<Scenario> scenarioOf(const Recording &recording) {
   if (!recording.scenarioJson) {
     return std::nullopt;

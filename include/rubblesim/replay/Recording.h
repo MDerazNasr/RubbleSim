@@ -34,10 +34,22 @@ struct InitialObject {
   glm::vec3 velocity{0.0F};
 };
 
+// The state hash after a tick, kept so a replay can check it got there too
+// (P6.5).
+struct Checkpoint {
+  std::uint64_t tick = 0;
+  std::uint64_t hash = 0;
+};
+
 // Everything needed to run a session again (P6.3): what to build, how to step
 // it, and the command of every tick. Saved as JSON.
 struct Recording {
-  static constexpr int kFormatVersion = 1;
+  // Version 2 added the checkpoints (P6.5). Version 1 files still load, with
+  // nothing to check.
+  static constexpr int kFormatVersion = 2;
+  static constexpr int kOldestReadableVersion = 1;
+  // A checkpoint every half second at 120 ticks a second.
+  static constexpr std::uint64_t kDefaultCheckEvery = 60;
 
   std::string program; // "RubbleSim 0.1.0": what wrote it
   // "debug" or "optimised": the two round floats differently (P4.8), so a
@@ -55,10 +67,18 @@ struct Recording {
   std::uint64_t initialHash = 0;
   std::vector<InitialObject> initialObjects;
   std::vector<CommandRun> commands; // in tick order
+  // The state hash after every `checkEvery`-th tick, and after the last one
+  // (P6.5); in tick order. checkEvery is 0 in version 1 files: none kept.
+  std::uint64_t checkEvery = kDefaultCheckEvery;
+  std::vector<Checkpoint> checkpoints;
 
   // Adds the next tick's command: one more tick of the last run if it is the
   // same command, else a new run.
   void addCommand(const InputCommand &command);
+  // Call after each step: keeps the world's hash if its tick is a multiple
+  // of checkEvery, or if `last` (the end of the run, so every recording ends
+  // on a checkpoint). Never keeps the same tick twice.
+  void addCheckpoint(const World &world, bool last = false);
   // How many ticks have been recorded (the runs' ticks added up).
   std::uint64_t tickCount() const;
 };
