@@ -293,7 +293,7 @@ Goal: see why anything happened. The PDF calls this the most important view.
 - [x] **P5.1 Debug draw** — batched colored lines uploaded once per frame (core profile on macOS limits line width to 1).
 - [x] **P5.2 Bounds and sleep state** — wireframe boxes colored by static, awake or asleep.
 - [x] **P5.3 Contacts and normals** — points and normal arrows scaled by strength.
-- [ ] **P5.4 Velocity arrows** — per awake body.
+- [x] **P5.4 Velocity arrows** — per awake body.
 - [ ] **P5.5 Grid cells** — show occupied spatial-hash cells (box engine; MuJoCo has its own broadphase).
 - [ ] **P5.6 Collision pairs and graph** — lines between touching objects plus a contact list in ImGui.
 - [ ] **P5.7 Object IDs** — labels projected to screen space.

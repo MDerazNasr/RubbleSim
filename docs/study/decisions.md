@@ -662,3 +662,17 @@ records the reasoning in a form you can say out loud.
 - **Why:** contacts are inside objects by nature, while bounds read better
   with depth; the square root keeps resting and impact contacts both
   readable; the span keeps the renderer read-only at no cost.
+
+## D53. Velocity arrows: half a second of travel, awake bodies only (P5.4)
+
+- **Chose:** a cyan arrow from the centre of each awake movable object (and
+  the pusher), linear length = speed × 0.5 s, none under 1 cm/s, drawn on
+  top.
+- **Alternatives:** square-root length like contacts (loses the physical
+  meaning; speeds don't span enough range to need it); a fixed length with
+  colour for speed (harder to read); arrows on sleeping objects (always
+  zero); from the bounds' surface instead of the centre (moves around as
+  objects turn).
+- **Why:** the tip is a real prediction ("here in half a second"), easy to
+  check against what happens next; skipping slow objects avoids clutter and
+  a division by zero.

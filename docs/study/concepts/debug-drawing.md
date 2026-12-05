@@ -101,6 +101,18 @@ An arrowhead is two short lines back from the tip, splayed sideways. To get
 parallel to it (straight up, or x if the arrow is vertical: the cross
 product of parallel vectors is zero).
 
+## 7. Drawing a velocity
+
+Each moving object gets an arrow from its centre along its velocity. Its
+length is the distance it would travel in half a second, so the tip is a
+small prediction: "it will be here in 0.5 s". This one is linear (unlike
+contact strength, P5.3): speeds in a pile only range from zero to a few
+metres per second, and a length you can read as a distance is more useful.
+
+Turning a velocity into a direction means dividing by its length. Near zero
+that is noise, and at zero it is a division by zero, so objects slower than
+1 cm/s get no arrow. Asleep and static objects are skipped: they don't move.
+
 ## How to say it in an interview
 
 - **Game engines/graphics:** "An immediate-mode debug-draw API: lines

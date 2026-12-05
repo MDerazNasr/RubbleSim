@@ -155,3 +155,48 @@ You:
 > can't see.
 
 You:
+
+## P5.4 Velocity arrows
+
+**Q5.4a** Which objects get a velocity arrow, and why not the others?
+
+> Awake objects that can move, and the pusher, if they move at least 1 cm/s.
+> Static objects never move and sleeping ones are at rest, so their velocity
+> is zero; under 1 cm/s the arrow would be invisible and its direction noise.
+
+You:
+
+**Q5.4b** How long is a velocity arrow, and why is it linear when the
+contact arrows use a square root?
+
+> Half a second of travel: the tip is where the centre would be 0.5 s later.
+> The length is a physical distance, and speeds in the pile (0 to a few m/s)
+> fit on screen. Contact strengths range over hundreds of times, so they
+> need squashing.
+
+You:
+
+**Q5.4c** *Interview:* A crate should have come to rest but you suspect it
+is creeping. How would the overlays show it?
+
+> Its bounds stay green (awake) instead of turning blue, and it keeps a short
+> cyan velocity arrow that never goes away, pointing the way it creeps.
+
+You:
+
+**Q5.4d** Why must the code skip near-zero speeds before computing the
+arrow's direction?
+
+> The direction is velocity / speed: at zero speed that divides by zero
+> (NaN), and near zero it is dominated by rounding noise.
+
+You:
+
+**Q5.4e** The picture check expects the crate to have fallen 0.32 m after
+30 steps. Where does that come from?
+
+> Semi-implicit Euler: each step adds g·dt to the speed, then moves by the new
+> speed × dt. After n steps the distance is g·dt²·(1 + 2 + … + n) =
+> 9.81/120² × 465 = 0.317 m (slightly more than ½gt² = 0.307 m).
+
+You:

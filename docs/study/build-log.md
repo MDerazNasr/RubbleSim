@@ -1095,3 +1095,17 @@ Animation: [P5.3-contacts.gif](demos/P5.3-contacts.gif).
 
 **Tests:** 5 new (329 in all) and a new picture check that looks at two
 stacked crates from the front, all passing. Five planted bugs, all caught.
+
+## P5.4 Velocity arrows
+
+Everything that moves now has a **cyan arrow** from its centre, pointing the
+way it is going. The arrow shows where it will be half a second later, so a
+fast object has a long arrow. Objects at rest have none, so you can watch the
+arrows disappear as a pile settles.
+
+![The robot shoving the tower sideways: each moving crate has a cyan arrow](demos/P5.4-stack-velocity.png)
+
+Animation: [P5.4-velocity.gif](demos/P5.4-velocity.gif).
+
+**Tests:** 2 new (331 in all) and a new picture check of a falling crate,
+whose speed is worked out by hand, all passing. Seven planted bugs, all caught.
