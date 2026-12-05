@@ -592,3 +592,16 @@ records the reasoning in a form you can say out loud.
   sleeping bodies anyway (costs what sleeping saves).
 - **Why:** records and settling time mean the same thing on both engines, so
   the Phase 8 comparison is fair and the debug views need no engine checks.
+
+## D48. Capsules drawn as a cylinder and two balls (P4.9)
+
+- **Chose:** `drawParts` splits a capsule into a cylinder (the straight part)
+  and two balls, each with its own transform; meshes stay unit-sized and
+  shared. The sphere is a UV sphere (32 × 16).
+- **Alternatives:** one stretched capsule mesh (ends become ovals); a mesh
+  per capsule proportion, cached (one draw each, a mesh per size); a capsule
+  shader that ray-traces the shape (exact, but far beyond this project's
+  graphics so far); an icosphere for the ball (more even triangles, no
+  simple grid).
+- **Why:** exact shapes from three shared meshes, and the split is plain code
+  that can be unit tested.

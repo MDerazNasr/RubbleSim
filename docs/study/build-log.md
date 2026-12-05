@@ -983,3 +983,24 @@ crate slid back onto the robot.
 
 **Tests:** 10 new (297 in all), all passing, no warnings. Six of seven
 planted bugs caught; the seventh changes nothing measurable.
+
+## P4.9 Draw what rotates
+
+Balls now look like balls and capsules like capsules, instead of the
+cylinders they were drawn as since P4.5.
+
+![A red ball and a green capsule seen from the front](demos/P4.9-round-shapes.png)
+
+![The shapes scene after the push: round balls, a rounded capsule](demos/P4.9-after-push.png)
+
+Animation: [P4.9-rolling-shapes.gif](demos/P4.9-rolling-shapes.gif).
+
+A capsule can't simply be stretched: its round ends would become ovals. So
+it is drawn as a tube with a ball at each end. A new picture test draws the
+ball and capsule offscreen and checks a few pixels that would be wrong if
+either were drawn as a cylinder or a stretched ball.
+
+**Tests:** 7 new unit tests (304 in all) and the new picture test, all
+passing, no warnings. All 5 planted bugs caught.
+
+**Try it:** `./build/rubblesim --scenario configs/shapes_test.json`

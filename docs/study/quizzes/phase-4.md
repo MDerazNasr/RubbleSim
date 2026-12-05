@@ -606,3 +606,52 @@ Release builds. Why, and does it break determinism?
 > must record the build (or the compiler flags must forbid contraction).
 
 You:
+
+## P4.9 Draw what rotates
+
+**Q4.9a** *Interview:* Why can't you draw capsules of different lengths by
+scaling one capsule mesh?
+
+> Scaling stretches everything along the axis, including the round ends,
+> which would become ellipsoids. A longer capsule has a longer straight part
+> but the same round ends.
+
+You:
+
+**Q4.9b** How does RubbleSim draw a capsule, and what happens when it is
+lying on its side?
+
+> A cylinder for the straight part (length − diameter) and a ball of the full
+> diameter at each end, ±straight/2 along the capsule's own y axis turned by
+> its rotation, so lying down the ends are to the sides. All pieces share the
+> capsule's rotation.
+
+You:
+
+**Q4.9c** What is a sphere vertex's normal, and why?
+
+> Its direction from the centre (the position divided by the radius): on a
+> ball, "outward" at any point is away from the centre. It gives smooth
+> shading.
+
+You:
+
+**Q4.9d** How does the signed-volume test prove a mesh is closed and faces
+outward?
+
+> Sum dot(a, b × c)/6 over triangles: each is the signed volume of the
+> tetrahedron from the origin. Only if every triangle winds outward and there
+> are no holes do they add up to the solid's volume (each part positive for
+> a convex shape around the origin).
+
+You:
+
+**Q4.9e** *Interview:* How would you test that a renderer draws a ball and
+not a cylinder, without looking at it?
+
+> Draw offscreen with a known camera, project points that are inside a
+> cylinder's outline but outside the ball's (the corners of the square), and
+> check those pixels show the background, while the centre shows the ball's
+> colour.
+
+You:
