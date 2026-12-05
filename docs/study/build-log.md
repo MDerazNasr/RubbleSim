@@ -1707,3 +1707,22 @@ press P to compare. `--pixel 144` for even chunkier pixels.
 
 **Tests:** 4 new unit tests and a new picture check, all 17 automatic checks
 passing. Six planted bugs: five caught; the sixth turned out to be harmless.
+
+## P7.10 Occupancy view
+
+You can now **see** the floor map. The panel has a "Floor map" section with
+two small maps side by side: **Start** (how the floor looked at the
+beginning) and **Now**. Orange is something standing there, blue the robot,
+and **green the floor the robot has cleared**. Press **9** to draw the same
+map on the floor itself, so the cleared path shows up green in the room.
+
+![Start and Now maps in the panel, and the map on the floor](demos/P7.10-floor-map.png)
+
+Animation: [P7.10-floor-map.gif](demos/P7.10-floor-map.gif): the cleared
+patches grow as the robot pushes.
+
+**Try it live:** `./build/rubblesim --scenario configs/random_room.json`,
+press 9, push some objects.
+
+**Tests:** 4 new unit tests and a new picture check; all 18 automatic checks
+pass. Six planted bugs, all caught.

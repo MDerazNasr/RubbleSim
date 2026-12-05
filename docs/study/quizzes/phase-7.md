@@ -511,3 +511,45 @@ it?
 > while the full-resolution picture changes anywhere (~64%).
 
 You:
+
+## P7.10 Occupancy view
+
+**Q7.10a** How is the grid turned into a picture, and which way up?
+
+> One pixel per cell, coloured by state; column 0 (lowest x) on the left,
+> row 0 (lowest z, north) as the top row, so it reads like a map seen from
+> above.
+
+You:
+
+**Q7.10b** Where does the "before" map come from?
+
+> The grid saves its whole map at the first update (the baseline) as
+> `startCells`; `startAt` reads it. A reset clears it, and the next update
+> becomes the new start.
+
+You:
+
+**Q7.10c** Why can green (cleared) appear only in "Now"?
+
+> Cleared means blocked at the baseline but free now; at the baseline
+> nothing has moved yet, so no cell can be cleared.
+
+You:
+
+**Q7.10d** *Interview:* How do robotics tools show an occupancy grid?
+
+> As an image (one pixel per cell, colour or grey by state or probability)
+> laid on the ground plane, e.g. RViz's Map display; we do the same in the
+> panel and with squares on the floor.
+
+You:
+
+**Q7.10e** How does the test know the colours are the map's, not something
+in the room?
+
+> Debug lines and the panel's pictures aren't lit, so their pixels are the
+> exact colours; it counts exact matches with the overlay on and off, and
+> before and after the robot pushes.
+
+You:

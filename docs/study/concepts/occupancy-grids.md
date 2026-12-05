@@ -95,6 +95,26 @@ certain. Phase 9 produces sensor-style maps where that difference matters.
 Planners also **inflate** obstacles by the robot's radius, so the robot can
 be treated as a point: a cell is unsafe if any obstacle is within one radius.
 
+## Showing the map (P7.10)
+
+A grid is easy to show because it already **is** a picture: one cell, one
+pixel. Two views:
+
+- **In the panel:** the map as a small image, one pixel a cell, coloured by
+  state (free dark, occupied orange, robot blue, cleared green), with north
+  (−z) at the top, the way a map is read. Two of them side by side:
+  **Start** (the baseline, saved at the first update) and **Now**. The
+  difference between them is exactly what the robot achieved, and green
+  only ever appears in Now.
+- **On the floor** (overlay 9): a coloured square drawn just above the floor
+  for every cell that isn't free, cleared ones crossed, so the cleared path
+  is visible in the scene itself, under the objects.
+
+The pictures are rebuilt every frame from the grid (80 × 80 = 6,400
+pixels, trivial) and uploaded as textures; the panel draws them with
+`ImGui::Image`. Robotics tools such as RViz show occupancy grids the same
+way: a coloured image laid on the ground plane.
+
 ## How to say it in an interview
 
 - **Robotics:** "An occupancy grid of the arena at 10 cm: each object's

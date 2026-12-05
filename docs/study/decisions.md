@@ -1060,3 +1060,19 @@ records the reasoning in a form you can say out loud.
   be blocky and the OS scales with blur).
 - **Why:** one consistent pixel grid matches the sprite art; a blit is a
   single call; switchable for debugging and comparison.
+
+## D78. Showing the floor map: panel pictures plus a floor overlay (P7.10)
+
+- **Chose:** `occupancyImage` (one pixel per cell, north up) for the
+  panel's Start and Now pictures, uploaded each frame and drawn with
+  `ImGui::Image`; `addOccupancy` draws non-free cells as squares just above
+  the floor (overlay 9, off at start), cleared ones crossed. The grid keeps
+  its baseline map (`startAt`). The app owns the grid, built with the scene
+  for scenarios.
+- **Alternatives:** a top-down camera view only (shows objects, not the
+  map); a textured quad on the floor (needs a dynamic texture in the draw
+  list); keeping the before-picture in the app (the grid already knows its
+  baseline).
+- **Why:** before/after side by side makes the robot's effect obvious; the
+  floor overlay ties each cell to the scene; everything except the upload
+  is plain code tested without a GPU.
