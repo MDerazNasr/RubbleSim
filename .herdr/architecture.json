@@ -150,7 +150,18 @@
       "label": "Occupancy + metrics",
       "paths": [
         "**/Occupancy.*",
-        "tests/sim/test_occupancy.cpp"
+        "tests/sim/test_occupancy.cpp",
+        "**/RunMetrics.*",
+        "**/Settling.*",
+        "**/PathTimeline.*",
+        "**/OccupancyView.*",
+        "tests/sim/test_run_metrics.cpp",
+        "tests/sim/test_settling.cpp",
+        "tests/sim/test_path_timeline.cpp",
+        "tests/sim/test_path_clearance.cpp",
+        "tests/check_scripted_runs.py",
+        "tests/check_replay_measurements.py",
+        "tests/check_occupancy_view.py"
       ]
     }
   ],
