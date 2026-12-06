@@ -102,6 +102,32 @@ The GPU does this for every vertex; doing it on the CPU lets you pin text
 Use the size the 2D layer draws at: Dear ImGui works in window units, which
 on a high-density display are half the framebuffer's pixels.
 
+## A sensor camera, and from a point to a pixel (P9.1)
+
+The window's camera is for people: it moves with the mouse and its size
+is the window's. A robot's camera is **fixed**: mounted somewhere, pointing
+somewhere, with a set resolution. RubbleSim's **sensor** is that second
+camera: a position, a point to look at, a field of view, near and far
+limits, and an image size (640 × 480 by default), drawn into its own
+offscreen framebuffer so the window never affects it.
+
+**From a world point to a pixel** is the same pipeline the GPU runs, done
+on the CPU:
+
+1. view matrix × point: into the camera's frame (camera at the origin,
+   looking down −z);
+2. projection matrix: into **clip space**; w holds the depth;
+3. divide by w (**perspective divide**): normalised device coordinates,
+   −1 to 1 across the picture; far things shrink here;
+4. to pixels: x = (ndc.x + 1) / 2 × width, y = (1 − ndc.y) / 2 × height.
+
+The flip in step 4 matters: in NDC, y points **up**; in image files, rows
+count **down** from the top. Points behind the camera (w ≤ 0), nearer than
+near, past far (|ndc.z| > 1) or outside the picture have no pixel.
+
+This function is how later exports are checked: the object-ID mask
+(P9.4) must show object 5 exactly where object 5's position projects.
+
 ## How to say it in an interview
 
 > "Vertices go from model to world with the model matrix, to view space with the

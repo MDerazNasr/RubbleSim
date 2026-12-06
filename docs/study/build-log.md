@@ -2003,3 +2003,22 @@ the 16.7 ms a 60 fps game allows.
 
 **Tests:** a new check that the README matches the results; all 29
 automatic checks pass.
+
+## P9.1 Offscreen framebuffer (the sensor camera)
+
+Phase 9 starts: saving what a robot would "see". First, the **sensor**: a
+fixed camera with its own picture size (640 × 480 unless the scenario says
+otherwise), drawn invisibly, so what it saves never depends on the window's
+size, view or debug drawing. Each scenario gets a sensor that sees its whole
+floor; a scenario can place its own.
+
+![The sensor's view of four scenarios](demos/P9.1-sensor.png)
+
+Animation: [P9.1-sensor.gif](demos/P9.1-sensor.gif).
+
+**Try it:** `./build/rubblesim --scenario configs/stack_collapse.json
+--screenshot window.ppm --sensor sensor.ppm --ticks 600`
+
+**Tests:** 4 new unit tests and a picture check (a red crate exactly in
+the centre, a blue one to its right, unchanged whatever the window shows);
+all 30 automatic checks pass. Six planted bugs, all caught.

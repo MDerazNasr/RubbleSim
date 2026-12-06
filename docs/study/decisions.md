@@ -1254,3 +1254,16 @@ records the reasoning in a form you can say out loud.
 - **Alternatives:** a hand-written table (drifts); committing raw frames
   (large, churn on every run); best-of-runs (flatters).
 - **Why:** meets Phase 8's "done when" literally, and stays true.
+
+## D92. The sensor: a fixed camera with its own framebuffer (P9.1)
+
+- **Chose:** `"sensor"` in the scenario (position, look_at, fov, near,
+  far, width, height; checked), `sensorOf` with a default above the
+  arena's front edge seeing the whole floor; `projectToPixel` (core) for
+  checks; the app draws it into an `OffscreenTarget` with no debug lines,
+  no grid and no pixel look; `--sensor FILE` with `--screenshot` saves it
+  (PPM for now; PNG in P9.2).
+- **Alternatives:** export the window (depends on window size, view and
+  overlays); mount it on the robot now (useful later; a fixed view makes
+  frames comparable across runs).
+- **Why:** exports must not depend on how someone happens to be looking.
