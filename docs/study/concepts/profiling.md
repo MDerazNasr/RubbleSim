@@ -113,6 +113,28 @@ found. If the broadphase time jumps, the candidate count says whether there is
 more to check (a pile formed) or each check got slower (a bug). Counts are
 also what benchmarks compare across machines.
 
+## Benchmark scenes (P8.1)
+
+A benchmark answers "how does the cost grow with the number of objects?"
+That only works if **the only thing that changes is the size**:
+
+- **Same recipe at every size.** 50, 100, 250 and 500 objects, the same
+  mix (crates, planks, pipes, boxes, rubble), the same robot drive.
+- **Same crowding.** The rubble field grows with N (1.5 objects per square
+  metre), so each object has about as many neighbours at every size. If the
+  floor stayed the same size, 500 objects would be packed tight and the
+  contact work per object would grow too, mixing two effects.
+- **Fixed seeds.** Each size has its own fixed seed, so every run of
+  bench_250 is the same scene.
+- **Generated, then checked.** One script writes all four files, and a
+  test fails if a file differs from the script's output, so the sizes can't
+  drift apart by hand-editing.
+
+A first look (debug build, so only relative): stepping cost grew from
+0.34 ms a tick at 50 objects to 1.48 ms at 500: ten times the objects,
+about four times the cost, because the robot only touches a strip of the
+field and resting objects sleep.
+
 ## How to say it in an interview
 
 - **Robotics/simulation:** "Each step's broadphase and contact phases are

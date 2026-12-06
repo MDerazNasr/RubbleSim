@@ -1863,3 +1863,20 @@ gap right).
 **Tests:** a new scenario test, and the repeatability check now covers all
 four scenarios; all 23 automatic checks pass. Three planted changes, all
 caught (one only after I fixed the plant itself).
+
+## P8.1 Benchmark configs
+
+Phase 8 starts: measuring speed honestly. First, the test scenes: the same
+rubble field at **50, 100, 250 and 500 objects**, with the robot driving
+through the middle. The field grows with the number of objects so it's
+equally crowded at every size; only the count changes. One script writes
+all four, and a test makes sure nobody edits them by hand.
+
+![50 and 500 objects, before and after the robot drives through](demos/P8.1-bench-scenes.png)
+
+Animation: [P8.1-bench-500.gif](demos/P8.1-bench-500.gif).
+
+A first, rough look: ten times the objects costs about four times as much
+per tick (0.34 ms at 50, 1.48 ms at 500, in the slower debug build).
+
+**Tests:** a new check (all 24 pass). Three planted changes, all caught.

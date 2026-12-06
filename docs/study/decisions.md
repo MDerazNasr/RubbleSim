@@ -1158,3 +1158,16 @@ records the reasoning in a form you can say out loud.
   engine (nothing rolls or tips).
 - **Why:** the densest contact scene of the four, and the jam is caused by
   the gap, which a controlled change proves.
+
+## D85. Benchmark scenes: one generated recipe, constant crowding (P8.1)
+
+- **Chose:** `scripts/make_bench_configs.py` writes `configs/bench_{50,
+  100,250,500}.json`: box engine, a square rubble field of N objects at 1.5
+  per square metre (crates 10%, planks 5%, pipes 5%, boxes 30%, rubble 50%,
+  counts by largest remainder), seed 1000 + N, the robot driving through
+  the middle for 8 s, run 10 s. A test checks the files equal the script's
+  output, load without warnings and hold exactly N objects.
+- **Alternatives:** a fixed floor for every size (crowding grows with N);
+  hand-written files (drift); MuJoCo versions now (P8.2 can add an engine
+  switch; the plan's sizes are about our engine's scaling first).
+- **Why:** a fair scaling curve needs exactly one variable.
