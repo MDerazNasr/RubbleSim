@@ -1819,3 +1819,26 @@ numbers.
 **Tests:** 3 new unit tests and a check that runs each scenario three times
 (twice without a window, once drawn) and compares every printed number; all
 22 automatic checks pass. Four planted bugs, all caught.
+
+## P7.15 Scenario metrics
+
+Every scenario run now ends with the full set of measurements the plan
+asked for: how many objects, how many are touching (now and at the
+busiest moment), how far things were moved, how tightly packed the pile
+is, how long it took to settle, and how much of the path was cleared.
+They're printed the same way with or without the window, and listed in the
+panel's Metrics section. Jumping around in a replay now restarts them (the
+gap from P7.12, now tested).
+
+![The stack collapse's metrics](demos/P7.15-metrics.png)
+
+![The three scenarios compared](demos/P7.15-compare.png)
+
+Animation: [P7.15-metrics.gif](demos/P7.15-metrics.gif): the numbers
+changing as the dominoes fall.
+
+**Try it:** `./build/rubblesim --scenario configs/narrow_path.json
+--headless`.
+
+**Tests:** 3 new unit tests and a new replay check; all 23 automatic checks
+pass. Six planted bugs, all caught.

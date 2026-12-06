@@ -735,3 +735,50 @@ You:
 > by running twice in separate processes and comparing.
 
 You:
+
+## P7.15 Scenario metrics
+
+**Q7.15a** Why count touching *pairs* rather than contacts?
+
+> Engines report several contact points per pair (MuJoCo up to four for a
+> box on the floor); pairs are what the graph and crowding mean.
+
+You:
+
+**Q7.15b** What is contact graph density, and what's an easier number to
+picture?
+
+> Links between free objects over n(n−1)/2 possible links. Links per object
+> (2 × links ÷ n) is easier: about how many others each object touches.
+
+You:
+
+**Q7.15c** Why exclude the floor, walls and pusher from the graph?
+
+> Every resting object touches the floor; counting it would make the graph
+> say "everything is connected". The graph is about the pile itself.
+
+You:
+
+**Q7.15d** What does straight-line displacement miss?
+
+> An object that went out and came back: it measures where things ended,
+> not the path travelled.
+
+You:
+
+**Q7.15e** Why restart the measurements when a replay jumps?
+
+> A jump isn't motion; carrying on would count the jump as movement or
+> keep timing from a different point in the run.
+
+You:
+
+**Q7.15f** *Interview:* Which of these metrics would you put on a
+dashboard to catch a physics regression, and why?
+
+> Settling time and peak contact pairs (they change when contact handling
+> changes), path cleared (task outcome), plus the state hash for exactness;
+> compare against a stored baseline per scenario.
+
+You:

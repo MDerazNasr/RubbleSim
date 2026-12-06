@@ -51,6 +51,32 @@ takes 4.1 s instead of 4.8 s. Determinism (Phase 6) makes each run exactly
 repeatable; it doesn't make the outcome insensitive to its inputs. So a
 benchmark reports the exact scenario and drive with its numbers.
 
+## The full set of scenario metrics (P7.15)
+
+Every scenario run ends with the same report, in every mode:
+
+| Metric | How it's measured | What it tells you |
+| --- | --- | --- |
+| Object count | free and static objects at the start | the size of the problem |
+| Contact pairs | touching pairs now, and the peak with its time | how crowded it got, and when |
+| Displacement | straight-line distance of each free object from its start: total, mean, most (and which) | how much the robot disturbed |
+| Contact graph density | links between free objects ÷ n(n−1)/2; also links per object (2 × links ÷ n) | how packed together the pile is |
+| Settling time | first to last motion (above) | how long the reaction lasted |
+| Path cleared | free and cleared share of the path (P7.11) | did the task succeed |
+
+**Pairs, not contact points.** MuJoCo reports a crate on the floor at up to
+four points; that's one touching pair. Pairs are sorted lower id first and
+duplicates removed.
+
+**Density in plain words.** Each object is a dot; each touching pair of free
+objects a line. Density is the share of all possible lines that exist: 18
+objects allow 153; 10 lines is 0.065. Links per object (1.11 there) is
+easier to picture: on average each crate touches about one other.
+
+**Straight-line displacement** undercounts an object that went out and came
+back. It answers "how far from where it started", which is what the floor
+map cares about.
+
 ## How to say it in an interview
 
 > "I time settling from velocities, not engine sleep flags, so it's

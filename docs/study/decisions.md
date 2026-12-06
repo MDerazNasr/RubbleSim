@@ -1132,3 +1132,18 @@ records the reasoning in a form you can say out loud.
   in a world the script didn't plan for).
 - **Why:** the scenario file is the whole demo, readable and editable;
   one metrics function makes headless and window agree by construction.
+
+## D83. One metrics report for every scenario run (P7.15)
+
+- **Chose:** `RunMetrics` records after every step: free and static
+  counts, touching pairs now and their peak (time of the first peak), free
+  objects' straight-line displacement (total, mean, most), and the contact
+  graph among free objects (links, density, links per object). Printed with
+  the path and settling lines by `metricLines()` in every mode, and in the
+  panel's Metrics section; restarted on reset and on replay jumps.
+- **Alternatives:** path length travelled (needs integrating every step,
+  and the map cares about end positions); density over all objects
+  including the floor (always near-complete through the floor); a metrics
+  file per run (Phase 8's CSV output will cover files).
+- **Why:** covers the plan's list with definitions simple enough to state
+  in one sentence each, identical across engines.

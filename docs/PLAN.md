@@ -343,7 +343,7 @@ unlicensed).
 - [x] **P7.12 Stack collapse** — `stack_collapse.json`; one hit starts a chain reaction; report settling time.
 - [x] **P7.13 Narrow path** — `narrow_path.json`; clutter shifts or jams in a corridor; occupancy over time.
 - [x] **P7.14 Scripted runs** — one command script per scenario so the demo repeats exactly.
-- [ ] **P7.15 Scenario metrics** — object count, contact pairs, displacement, contact graph density, settling time, path cleared.
+- [x] **P7.15 Scenario metrics** — object count, contact pairs, displacement, contact graph density, settling time, path cleared.
 - [ ] **P7.16 Pipe and plank jam (optional)** — a fourth stress scene.
 
 **Done when:** all three scripted scenarios run headless and interactively and print the same metrics each run.
