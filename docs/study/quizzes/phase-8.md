@@ -171,3 +171,29 @@ percentile faster?
 > For several percentiles of 1,200 values, one sort is simpler and fast.
 
 You:
+
+## P8.5 Run script
+
+**Q8.5a** Why benchmark the Release build, not Debug?
+
+> Debug builds skip optimisation and add checks; they can be several
+> times slower and slow in different places, so they mislead about where
+> time goes.
+
+You:
+
+**Q8.5b** Why run each benchmark three times?
+
+> One run can be disturbed by other programs or throttling; repeats show
+> the spread, and taking the median of runs ignores one bad run.
+
+You:
+
+**Q8.5c** How is the script itself tested without a 10-minute Release
+run?
+
+> RUBBLESIM_BIN points it at the debug build, with two sizes, two runs and
+> 120 ticks; the check verifies one summary row per size, mode and run,
+> matching the raw files, and that no temporary files are left.
+
+You:

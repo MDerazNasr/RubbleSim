@@ -1946,3 +1946,26 @@ memory checker (AddressSanitizer) catches it.
 
 **Tests:** 5 new unit tests, a sanitized test build, and the Python
 comparison; all 26 automatic checks pass. Six planted bugs, all caught.
+
+## P8.5 Run script
+
+One command now runs every benchmark properly:
+`scripts/run_benchmark.sh`. It builds the fast (Release) version, runs
+each size with and without drawing three times, and saves every frame
+plus a one-line summary per run.
+
+![Where a frame goes, in the fast build](demos/P8.5-release.png)
+
+The first real numbers (fast build, median of 3 runs):
+
+| Objects | Simulation per step | Whole drawn frame | Draw calls |
+| --- | --- | --- | --- |
+| 50 | 0.008 ms | 0.38 ms | 59 |
+| 500 | 0.040 ms | 1.07 ms | 509 |
+
+The simulation is 16 times faster than in the debug build, and drawing is
+now 96% of every frame, growing with the number of draw calls (one per
+object). That makes the next task's target clear.
+
+**Tests:** 2 new unit tests and a check that runs the script quickly; all
+27 automatic checks pass. Four planted bugs in the script, all caught.

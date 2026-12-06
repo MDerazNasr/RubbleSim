@@ -1214,3 +1214,15 @@ records the reasoning in a form you can say out loud.
   per percentile (faster per call, no gain at n = 1,200).
 - **Why:** standard, checkable against Python, and each number answers a
   real question (typical, slow tail, worst, where the time goes).
+
+## D89. One script for all benchmarks: Release, 3 runs, summary.csv (P8.5)
+
+- **Chose:** `scripts/run_benchmark.sh [out]` builds `build-release`,
+  runs each size × {headless, drawn} × RUNS (3), writing raw per-frame
+  CSVs and `summary.csv` (one row per run via the new `--summary FILE`);
+  environment overrides (RUBBLESIM_BIN, SIZES, RUNS, TICKS, WARMUP) let the
+  test run it quickly with the debug build.
+- **Alternatives:** a Python driver (another dependency for a loop); the
+  summary parsed from printed text (fragile); one run per size (no
+  spread).
+- **Why:** one command, the same numbers as the C++ summary, checkable.

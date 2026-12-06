@@ -77,6 +77,22 @@ Time spread (p50, p95, max) for the frame; means for the parts, because
 parts add up (the mean frame is the mean simulation plus the mean render;
 percentiles don't add); work counts next to the times to explain them.
 
+## Running them all (P8.5)
+
+`scripts/run_benchmark.sh` is the one command:
+
+1. builds the **optimised (Release)** version, because debug builds skip
+   the compiler's optimisations and check extra things, so they can be
+   several times slower and in different places;
+2. runs every size, simulation only and drawn, **three times each**;
+3. writes every frame (`raw/bench_<N>_<mode>_<run>.csv`) and one summary
+   row per run (`summary.csv`).
+
+**Why repeat?** One run can be unlucky: another program woke up, the
+laptop throttled. Three runs show the spread; if they disagree a lot, the
+machine wasn't quiet. The table later reports the median of the runs,
+which ignores one bad run.
+
 ## How to say it in an interview
 
 > "I report p50 for the typical frame and p95 and max for the slow tail,
