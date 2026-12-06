@@ -4,6 +4,7 @@ add_executable(rubblesim_tests
     test_main.cpp
     test_command_line.cpp
     profiling/test_benchmark.cpp
+    profiling/test_benchmark_csv.cpp
     profiling/test_frame_profile.cpp
     replay/test_determinism.cpp
     replay/test_keyframes.cpp

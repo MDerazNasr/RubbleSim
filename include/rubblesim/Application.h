@@ -81,6 +81,10 @@ public:
   // (hidden window, no vsync, waiting for the GPU); otherwise the
   // simulation only, with no window at all.
   int runBenchmark(std::int64_t ticks, std::int64_t warmup, bool draw);
+  // Where runBenchmark writes its samples as CSV (P8.3), if anywhere.
+  void writeBenchmarkTo(std::filesystem::path path) {
+    csvPath = std::move(path);
+  }
 
   // Records the run from now on (P6.3): the setup and every tick's command,
   // saved to `path` when the run ends. Reset starts the recording again.
@@ -166,6 +170,7 @@ private:
   // prints the metrics and pauses (once per run).
   void checkScriptedRun();
   bool reportedRun = false;
+  std::optional<std::filesystem::path> csvPath; // P8.3
   bool announcedTakeover = false;
   PathTimeline pathTimeline; // the path's clearance over time (P7.13)
   // Adds a sample to pathTimeline when one is due (updating the floor map).

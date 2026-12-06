@@ -7,12 +7,19 @@ Usage: check_benchmark.py <rubblesim executable> <scenario>
 - a drawn frame includes the simulation, so it takes at least as long;
 - both run the real simulation: their final state hash equals a plain
   headless run of the same number of ticks (warm-up + measured);
-- nothing interactive is printed (no "Scripted run" prompt).
+- nothing interactive is printed (no "Scripted run" prompt);
+- --csv (P8.3) writes one row per measured frame with consistent times
+  (total >= simulation + render, broadphase + contacts <= simulation),
+  render time and draw calls only when drawn, ticks in order, and the
+  run's scenario, seed, mode, build and hardware on every row.
 """
 
+import csv
+import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 
 app, scenario = sys.argv[1:]
 WARMUP, TICKS = 60, 240
@@ -31,9 +38,11 @@ def value(text, pattern):
 failures = []
 plain = run("--headless", "--ticks", str(WARMUP + TICKS))
 expected = re.search(r"state hash (\w+)", plain).group(1)
+folder = tempfile.mkdtemp()
 for mode in (["--headless"], []):
+    table = pathlib.Path(folder) / f"bench{len(mode)}.csv"
     out = run("--benchmark", *mode, "--warmup", str(WARMUP), "--ticks",
-              str(TICKS))
+              str(TICKS), "--csv", str(table))
     name = "headless" if mode else "drawn"
     frame = value(out, r"frame +([0-9.]+) ms")
     simulation = value(out, r"simulation ([0-9.]+) ms")
@@ -48,6 +57,34 @@ for mode in (["--headless"], []):
     if simulation <= 0.0 or frame < simulation:
         failures.append(f"{name}: frame {frame} ms < simulation "
                         f"{simulation} ms")
+    with open(table, newline="") as file:
+        rows = list(csv.DictReader(file))
+    if len(rows) != TICKS:
+        failures.append(f"{name}: {len(rows)} CSV rows, expected {TICKS}")
+    for i, row in enumerate(rows):
+        f = {k: float(row[k]) for k in ("total_ms", "simulation_ms",
+                                         "broadphase_ms", "contact_ms",
+                                         "render_ms")}
+        problems = []
+        if int(row["frame"]) != i:
+            problems.append("frame numbers out of order")
+        if int(row["tick"]) != WARMUP + 1 + i:
+            problems.append(f"tick {row['tick']}")
+        if f["total_ms"] + 0.002 < f["simulation_ms"] + f["render_ms"]:
+            problems.append("total under simulation + render")
+        if f["broadphase_ms"] + f["contact_ms"] > f["simulation_ms"] + 0.002:
+            problems.append("the step's parts exceed the step")
+        drawn = not mode
+        if drawn != (f["render_ms"] > 0) or drawn != (int(row["draw_calls"]) > 0):
+            problems.append("render time or draw calls don't match the mode")
+        if row["mode"] != ("headless" if mode else "drawn") or \
+                row["engine"] != "box" or row["seed"] != "1100" or \
+                row["scenario"] != "Benchmark 100" or not row["hardware"] or \
+                row["build_type"] not in ("debug", "optimised"):
+            problems.append(f"run details wrong: {row}")
+        if problems:
+            failures.append(f"{name} row {i}: {'; '.join(problems)}")
+            break
     if not mode:
         if "drawn offscreen at 1280 x 720" not in out:
             failures.append("drawn: doesn't say it drew")

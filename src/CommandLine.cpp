@@ -57,6 +57,8 @@ std::string usageText() {
          "  --benchmark          time a scenario's run, drawn offscreen (with\n"
          "                       --headless: the simulation only); --ticks N\n"
          "                       or its run_seconds\n"
+         "  --csv FILE           with --benchmark: write every measured frame\n"
+         "                       as a CSV row\n"
          "  --warmup N           ticks to run and drop before measuring\n"
          "                       (default 120)\n"
          "  --pixel ROWS         the pixel look: draw ROWS rows tall, scaled\n"
@@ -115,6 +117,13 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
         return failWith("--seed needs a whole number of 0 or more");
       }
       options.seed = *seed;
+      ++i;
+    } else if (arg == "--csv") {
+      const auto path = value(1);
+      if (!path) {
+        return failWith("--csv needs a file name");
+      }
+      options.csv = std::filesystem::path(*path);
       ++i;
     } else if (arg == "--benchmark") {
       options.benchmark = true;
@@ -201,6 +210,9 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
   if (options.headless && !options.ticks && !options.replay &&
       !options.scenario) {
     return failWith("--headless needs --ticks N: how long to run");
+  }
+  if (options.csv && !options.benchmark) {
+    return failWith("--csv needs --benchmark: it holds a benchmark's frames");
   }
   if (options.benchmark && !options.scenario) {
     return failWith("--benchmark needs --scenario: what to measure");

@@ -58,6 +58,9 @@ int main(int argc, char **argv) {
                    "no \"run_seconds\"\n";
       return 2;
     }
+    if (options.csv) {
+      app.writeBenchmarkTo(*options.csv);
+    }
     return app.runBenchmark(*ticks, options.warmup, !options.headless);
   }
   if (options.headless) {

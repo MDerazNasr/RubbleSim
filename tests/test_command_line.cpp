@@ -218,3 +218,15 @@ TEST_CASE("--benchmark: a scenario, on its own, with an optional warm-up") {
       parse({"--scenario", "a.json", "--benchmark", "--warmup", "-1"}).error ==
       "--warmup needs a whole number of 0 or more");
 }
+
+TEST_CASE("--csv goes with --benchmark") {
+  const ParsedCommandLine parsed =
+      parse({"--scenario", "a.json", "--benchmark", "--csv", "out/bench.csv"});
+  REQUIRE(parsed.error.empty());
+  REQUIRE(parsed.options.csv);
+  CHECK(parsed.options.csv->string() == "out/bench.csv");
+  CHECK(parse({"--scenario", "a.json", "--headless", "--csv", "x.csv"}).error ==
+        "--csv needs --benchmark: it holds a benchmark's frames");
+  CHECK(parse({"--scenario", "a.json", "--benchmark", "--csv"}).error ==
+        "--csv needs a file name");
+}

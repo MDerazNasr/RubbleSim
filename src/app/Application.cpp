@@ -4,6 +4,8 @@
 #include "rubblesim/app/DemoScene.h"
 #include "rubblesim/app/KeyboardInput.h"
 #include "rubblesim/profiling/Benchmark.h"
+#include "rubblesim/profiling/BenchmarkCsv.h"
+#include "rubblesim/profiling/Hardware.h"
 #include "rubblesim/profiling/ScopedTimer.h"
 #include "rubblesim/rendering/Camera.h"
 #include "rubblesim/rendering/OccupancyView.h"
@@ -839,10 +841,37 @@ int Application::runBenchmark(std::int64_t ticks, std::int64_t warmup,
   // benchmark measures the real thing.
   std::printf("state hash %s\n",
               hashText(hashState(scene.world.state())).c_str());
+  int result = 0;
+  if (csvPath) { // P8.3
+    BenchmarkInfo info;
+    info.scenario = scenario ? scenario->name : "Demo scene";
+    info.seed = scenario ? scenario->seed : 0;
+    info.engine = scenario && scenario->engine == PhysicsEngine::Mujoco
+                      ? "mujoco"
+                      : "box";
+    info.mode = draw ? "drawn" : "headless";
+    info.buildType = std::string(buildKind());
+    info.hardware = cpuName();
+    if (draw) {
+      const auto *gpu =
+          reinterpret_cast<const char *>(glGetString(GL_RENDERER));
+      info.hardware += std::string("; ") + (gpu != nullptr ? gpu : "GPU?");
+    }
+    std::ofstream file(*csvPath);
+    writeBenchmarkCsv(file, info, recorder.samples());
+    file.close();
+    if (file.fail()) {
+      std::cerr << "Cannot write the benchmark CSV: " << *csvPath << "\n";
+      result = 1;
+    } else {
+      std::printf("csv        %s (%zu rows)\n", csvPath->string().c_str(),
+                  recorder.samples().size());
+    }
+  }
   if (draw) {
     shutdown();
   }
-  return 0;
+  return result;
 }
 
 void Application::shutdown() {
