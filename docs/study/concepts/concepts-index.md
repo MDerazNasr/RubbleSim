@@ -26,3 +26,4 @@ interview. Each note ends with "How to say it in an interview".
 | [textures-and-uv-mapping.md](textures-and-uv-mapping.md) | P7.2 to P7.9 |
 | [settling-and-chain-reactions.md](settling-and-chain-reactions.md) | P7.12, P7.15 |
 | [percentiles-and-summaries.md](percentiles-and-summaries.md) | P8.4 to P8.7 |
+| [draw-calls-and-instancing.md](draw-calls-and-instancing.md) | P8.6 |

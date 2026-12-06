@@ -1969,3 +1969,21 @@ object). That makes the next task's target clear.
 
 **Tests:** 2 new unit tests and a check that runs the script quickly; all
 27 automatic checks pass. Four planted bugs in the script, all caught.
+
+## P8.6 Fix the worst hotspot
+
+The profiler confirmed what the benchmarks hinted: most of each frame was
+spent asking the graphics card to draw objects **one at a time** (509
+requests for 500 objects). Now similar objects are drawn together, **all
+copies in one request**: 5 requests per frame whatever the number of
+objects ("instanced rendering").
+
+![Before and after](demos/P8.6-instancing.png)
+
+At 500 objects a frame went from 1.06 ms to 0.44 ms: **2.4 times faster**,
+and it now barely grows as objects are added. The pictures are
+**byte-for-byte identical** to before (seven scenes compared).
+
+**Tests:** 3 new unit tests and a check that 50 and 500 objects need the
+same number of draw calls; all 28 automatic checks pass. Four planted bugs,
+all caught.

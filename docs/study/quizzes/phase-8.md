@@ -197,3 +197,58 @@ run?
 > matching the raw files, and that no temporary files are left.
 
 You:
+
+## P8.6 Fix the worst hotspot
+
+**Q8.6a** *Interview:* Why can 500 small draw calls be slower than one big
+one with the same triangles?
+
+> Each call (and each uniform change) costs fixed CPU time in the driver
+> to validate state and build commands; with small meshes that overhead
+> dominates and the GPU waits for the CPU.
+
+You:
+
+**Q8.6b** What does glVertexAttribDivisor(location, 1) do?
+
+> Makes that attribute advance once per instance instead of once per
+> vertex, so each copy reads its own matrix and colour.
+
+You:
+
+**Q8.6c** Why does a mat4 attribute need four locations?
+
+> An attribute location holds at most a vec4; a mat4 is four vec4
+> columns, so it spans four consecutive locations.
+
+You:
+
+**Q8.6d** What must objects share to go in one instanced call?
+
+> The mesh and all state that isn't per instance: here the texture and the
+> tiling (and the shader).
+
+You:
+
+**Q8.6e** Why call glBufferData with new data each batch rather than
+overwrite with glBufferSubData?
+
+> Orphaning: the driver gives fresh storage, so the CPU doesn't wait for
+> the GPU to finish reading the previous contents.
+
+You:
+
+**Q8.6f** How did you prove the change didn't alter the picture?
+
+> Seven reference screenshots before and after compared byte for byte:
+> identical. Plus the existing pixel checks.
+
+You:
+
+**Q8.6g** Why profile before changing anything?
+
+> To change the thing that actually costs time: the profile showed 64% in
+> glDrawElements and 20% in uniforms, so instancing was the right fix, not
+> the physics.
+
+You:

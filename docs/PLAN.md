@@ -357,7 +357,7 @@ Goal: honest measurements, taken before visual polish.
 - [x] **P8.3 CSV output** — frame, total, simulation, broadphase, contact, render and export ms; active, candidate, contact and dirty counts; draw calls; scenario, seed, tick, build type, hardware.
 - [x] **P8.4 Summaries** — [core] average FPS, p50, p95, max, average broadphase, render and contact pairs; test the percentile code.
 - [x] **P8.5 Run script** — `scripts/run_benchmark.sh` runs every size in Release.
-- [ ] **P8.6 Fix the worst hotspot** — profile, change one thing, record before and after (instanced rendering only if draw calls dominate).
+- [x] **P8.6 Fix the worst hotspot** — profile, change one thing, record before and after (instanced rendering only if draw calls dominate).
 - [ ] **P8.7 Record results** — fill the performance table from real runs.
 
 **Done when:** one command regenerates the benchmark CSVs and the README table matches them.

@@ -1226,3 +1226,21 @@ records the reasoning in a form you can say out loud.
   summary parsed from printed text (fragile); one run per size (no
   spread).
 - **Why:** one command, the same numbers as the C++ summary, checkable.
+
+## D90. Instanced rendering for shapes (P8.6)
+
+- **Chose:** `batchItems` groups shapes by (mesh, texture, tiling) in
+  first-seen order into `InstanceData` (model matrix, normal matrix,
+  colour; 112 bytes); the renderer uploads each batch to one shared
+  instance buffer (orphaned with glBufferData, GL_STREAM_DRAW) and draws
+  it with glDrawElementsInstanced; attributes 3–10 with divisor 1; flat
+  decals keep the uniform path (`instanced` flag in the shader).
+- **Evidence:** `sample` profile 64% in glDrawElements, 20% in uniform
+  updates; 509 draw calls at 500 objects. After: 5 calls; 1.07 → 0.45 ms
+  median frame at 500 objects (Release); seven reference screenshots
+  byte-identical.
+- **Alternatives:** sort by texture only (still a call per object); merged
+  static meshes (objects move); multi-draw indirect (GL 4.3, macOS has
+  4.1); computing the normal matrix in the shader (an inverse per vertex).
+- **Why:** the plan allowed instancing only if draw calls dominate; they
+  did, by far.
