@@ -47,10 +47,23 @@ int main(int argc, char **argv) {
     return app.checkDeterminism(*options.ticks);
   }
   if (options.headless) {
-    // A replay runs to its end unless --ticks says otherwise.
-    return app.runHeadless(options.ticks
-                               ? *options.ticks
-                               : static_cast<std::int64_t>(app.replayLength()));
+    // A replay runs to its end, a scripted scenario to its run_seconds,
+    // unless --ticks says otherwise.
+    std::optional<std::int64_t> ticks = options.ticks;
+    if (!ticks && options.replay) {
+      ticks = static_cast<std::int64_t>(app.replayLength());
+    }
+    if (!ticks) {
+      if (const auto run = app.scriptedRunTicks()) {
+        ticks = static_cast<std::int64_t>(*run);
+      }
+    }
+    if (!ticks) {
+      std::cerr << "rubblesim: --headless needs --ticks N: this scenario has "
+                   "no \"run_seconds\"\n";
+      return 2;
+    }
+    return app.runHeadless(*ticks);
   }
   if (options.screenshot) {
     if (options.view) {

@@ -43,6 +43,10 @@
     { "at": 1.9, "move": [0, 0] }
   ],
 
+  // How long the scripted run lasts (P7.14): the push ends at 1.9 s; the chain reaction settles by about 7 s. Headless runs
+  // without --ticks go this far; the window prints the same report here.
+  "run_seconds": 10,
+
   "cameras": [
     { "name": "side", "target": [0, 0.8, -0.3], "yaw_degrees": 35,
       "pitch_degrees": 20, "distance": 7 },

@@ -6,6 +6,7 @@
 
 #include <doctest/doctest.h>
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -163,4 +164,46 @@ TEST_CASE("The blocked doorway: its drive clears the passage") {
   const PathClearance straight = runDrive(scenario, 900);
   CAPTURE(rubblesim::describeClearance("straight", straight));
   CHECK(straight.freePercent() < 80.0);
+}
+
+TEST_CASE("A scripted run's length: run_seconds in ticks") {
+  CHECK_FALSE(rubblesim::runTicks(parse("")));
+  const rubblesim::Scenario scenario = parse(R"(, "run_seconds": 7.5)");
+  REQUIRE(scenario.runSeconds);
+  CHECK(rubblesim::runTicks(scenario) == 900U);
+  rubblesim::Scenario slower = scenario;
+  slower.stepsPerSecond = 60;
+  CHECK(rubblesim::runTicks(slower) == 450U);
+  slower.runSeconds = 2.6F; // 155.99999 at 60 a second: rounds to 156
+  CHECK(rubblesim::runTicks(slower) == 156U);
+  CHECK_THROWS_WITH(parse(R"(, "run_seconds": 0)"),
+                    doctest::Contains("/run_seconds"));
+  CHECK_THROWS_WITH(parse(R"(, "run_seconds": "long")"),
+                    doctest::Contains("/run_seconds"));
+}
+
+TEST_CASE("A scripted run can be taken over, for good") {
+  // The script drives north; the "keyboard" is silent until tick 5, presses
+  // east for two ticks, then lets go.
+  std::vector<rubblesim::ScriptKey> script(1);
+  script[0].command.pusherMove = {0.0F, -1.0F};
+  std::vector<rubblesim::ScriptKey> keys(3);
+  keys[1].tick = 5;
+  keys[1].command.pusherMove = {1.0F, 0.0F};
+  keys[2].tick = 7; // let go: an empty command
+  rubblesim::TakeoverInput input(
+      std::make_unique<rubblesim::ScriptedInput>(script),
+      std::make_unique<rubblesim::ScriptedInput>(keys));
+  for (std::uint64_t tick = 0; tick < 5; ++tick) {
+    CHECK(input.commandFor(tick).pusherMove == glm::vec2(0.0F, -1.0F));
+  }
+  CHECK_FALSE(input.takenOverAt());
+  CHECK(input.commandFor(5).pusherMove == glm::vec2(1.0F, 0.0F));
+  REQUIRE(input.takenOverAt());
+  CHECK(*input.takenOverAt() == 5U);
+  CHECK(input.commandFor(6).pusherMove == glm::vec2(1.0F, 0.0F));
+  // Letting go stops the robot; the script doesn't come back.
+  CHECK(input.commandFor(7).pusherMove == glm::vec2(0.0F, 0.0F));
+  CHECK(input.commandFor(100).pusherMove == glm::vec2(0.0F, 0.0F));
+  CHECK(*input.takenOverAt() == 5U);
 }

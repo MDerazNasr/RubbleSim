@@ -38,7 +38,8 @@ std::string usageText() {
          "\n"
          "  --scenario FILE      load a scenario (default: the demo scene)\n"
          "  --seed N             use this seed instead of the scenario's\n"
-         "  --headless           run without a window; needs --ticks\n"
+         "  --headless           run without a window; needs --ticks, unless\n"
+         "                       the scenario has \"run_seconds\"\n"
          "  --check-determinism  run twice for --ticks ticks and report the\n"
          "                       first tick and object that differ\n"
          "  --ticks N            how many ticks to run (headless), or to run\n"
@@ -182,7 +183,8 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
     return failWith("--replay brings its own scenario and seed: leave out "
                     "--scenario and --seed");
   }
-  if (options.headless && !options.ticks && !options.replay) {
+  if (options.headless && !options.ticks && !options.replay &&
+      !options.scenario) {
     return failWith("--headless needs --ticks N: how long to run");
   }
   if (options.headless && options.screenshot) {

@@ -5,6 +5,7 @@
 #include <glm/geometric.hpp>
 #include <glm/gtc/constants.hpp>
 
+#include <cmath>
 #include <fstream>
 #include <initializer_list>
 #include <limits>
@@ -559,8 +560,8 @@ Scenario readScenario(const json &root, const ObjectCatalogue *catalogue) {
   checkObject(root, "",
               {"name", "seed", "steps_per_second", "physics", "gravity",
                "damping", "cell_size", "arena", "pusher", "objects", "generate",
-               "random_objects", "room", "look", "path", "drive", "cameras",
-               "outputs"});
+               "random_objects", "room", "look", "path", "drive", "run_seconds",
+               "cameras", "outputs"});
   Scenario scenario;
   if (!root.contains("name")) {
     fail("/", "a scenario needs a \"name\"");
@@ -634,6 +635,11 @@ Scenario readScenario(const json &root, const ObjectCatalogue *catalogue) {
   }
   if (root.contains("drive")) {
     scenario.drive = readDrive(arrayAt(root, "drive", ""), "/drive");
+  }
+  if (root.contains("run_seconds")) {
+    float seconds = 0.0F;
+    read(root, "run_seconds", "", seconds, 0.01F, 3600.0F);
+    scenario.runSeconds = seconds;
   }
   if (root.contains("cameras")) {
     const json &list = arrayAt(root, "cameras", "");
@@ -788,6 +794,14 @@ Scenario parseScenario(std::string_view text, std::string_view sourceName,
 Scenario loadScenario(const std::filesystem::path &path,
                       const ObjectCatalogue *catalogue) {
   return parseScenario(readFile(path), path.string(), catalogue);
+}
+
+std::optional<std::uint64_t> runTicks(const Scenario &scenario) {
+  if (!scenario.runSeconds) {
+    return std::nullopt;
+  }
+  return static_cast<std::uint64_t>(std::llround(
+      static_cast<double>(*scenario.runSeconds) * scenario.stepsPerSecond));
 }
 
 } // namespace rubblesim

@@ -188,6 +188,12 @@ void Application::resetScene() {
   clock = FixedStepClock(scene.world.timestepSeconds());
   trails.clear();
   robot.reset();
+  // A new run: the script starts again from tick 0 (P7.14).
+  reportedRun = false;
+  announcedTakeover = false;
+  if (window != nullptr) {
+    commands = liveCommands();
+  }
   profile.clear(); // a new scene may run on another engine: start again
   // The floor map (P7.10), 10 cm cells over a scenario's arena; this first
   // update is its "before".
@@ -250,14 +256,6 @@ int Application::runHeadless(std::int64_t ticks) {
               << "; the robot stands still after that\n";
   }
   FrameSections total; // every step's time, added up
-  // The floor map (P7.1), 10 cm cells over the arena, from the start.
-  std::optional<OccupancyGrid> occupancy;
-  if (scenario) {
-    const glm::vec2 half{scenario->arena.width / 2.0F,
-                         scenario->arena.depth / 2.0F};
-    occupancy.emplace(-half, half, 0.1F, scene.world.physics().floorHeight);
-    occupancy->update(scene.world.objects(), scene.world.frame().pusherId);
-  }
   const auto start = std::chrono::steady_clock::now();
   for (std::int64_t i = 0; i < ticks; ++i) {
     timedStep(drive->commandFor(scene.world.tick()), total);
@@ -302,35 +300,8 @@ int Application::runHeadless(std::int64_t ticks) {
                 static_cast<unsigned long long>(jumps[i].startTick),
                 static_cast<unsigned long long>(jumps[i].ticksSimulated));
   }
-  if (occupancy) {
-    occupancy->update(scene.world.objects(), frame.pusherId);
-    const OccupancyCounts cells = occupancy->counts();
-    const auto percent = [&cells](std::size_t n) {
-      return 100.0 * static_cast<double>(n) /
-             static_cast<double>(cells.total());
-    };
-    std::printf("occupancy  free %.1f%%, occupied %.1f%%, robot %.1f%%, "
-                "cleared %.1f%% (%d x %d cells of %.2f m)\n",
-                percent(cells.free), percent(cells.occupied),
-                percent(cells.robot), percent(cells.cleared),
-                occupancy->width(), occupancy->depth(),
-                static_cast<double>(occupancy->cellSize()));
-    if (scenario->path) { // P7.11
-      const PathSpec &path = *scenario->path;
-      std::printf("%s\n", describeClearance(path.name, occupancy->clearance(
-                                                           path.min, path.max))
-                              .c_str());
-    }
-    if (scenario->path) { // P7.13: the path over time
-      for (const std::string &line : pathTimeline.describe(1.0)) {
-        std::printf("%s\n", line.c_str());
-      }
-      const PathTimeline::Stretch flat = pathTimeline.longestFlat();
-      std::printf("flattest   %.2f s with no change in the path (%.2f s to "
-                  "%.2f s)\n",
-                  flat.length(), flat.fromSeconds, flat.toSeconds);
-    }
-    std::printf("%s\n", settling.describe().c_str()); // P7.12
+  for (const std::string &line : metricLines()) {
+    std::printf("%s\n", line.c_str());
   }
   // The same scenario, seed and ticks always print the same hash (P6.1).
   std::printf("state hash %s\n",
@@ -441,6 +412,14 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
   const bool saved =
       saveFrame(*renderer, drawList(scene.world.frame(), scene, robot.pose()),
                 debugLines, camera.toCamera(), path, overlay);
+  // The same measurements as a headless run of the same ticks (P7.14).
+  for (const std::string &line : metricLines()) {
+    std::cout << line << "\n";
+  }
+  if (scenario) {
+    std::cout << "state hash " << hashText(hashState(scene.world.state()))
+              << "\n";
+  }
 
   shutdown();
   return saved ? 0 : 1;
@@ -506,11 +485,12 @@ bool Application::startup(bool showWindow) {
             << GLAD_VERSION_MINOR(gladVersion) << "\n";
 
   glfwSwapInterval(1);
-  // A replay drives the robot from the file; otherwise the keyboard does.
-  if (replay) {
-    commands = std::make_unique<ReplayInput>(replay->commands);
-  } else {
-    commands = std::make_unique<KeyboardInput>(window);
+  // A replay drives the robot from the file; a scenario with a drive drives
+  // itself until you take over; otherwise the keyboard does.
+  commands = liveCommands();
+  if (dynamic_cast<const TakeoverInput *>(commands.get()) != nullptr) {
+    std::cout << "Scripted run: the robot follows the scenario's drive; "
+                 "press an arrow key to take over\n";
   }
   if (showWindow) {
     startPanel();
@@ -578,9 +558,17 @@ void Application::tick() {
     }
   }
   FrameSections sections; // where this frame's time goes, for the panel
+  // A scripted run stops at its end (P7.14), so the report is taken at the
+  // same tick as a headless run's.
+  if (const auto end = scriptedRunTicks(); end && !reportedRun) {
+    const std::uint64_t left = *end - std::min(*end, scene.world.tick());
+    steps = static_cast<int>(
+        std::min<std::uint64_t>(static_cast<std::uint64_t>(steps), left));
+  }
   for (int i = 0; i < steps; ++i) {
     timedStep(commands->commandFor(scene.world.tick()), sections);
   }
+  checkScriptedRun();
 
   int framebufferWidth = 0;
   int framebufferHeight = 0;
@@ -621,6 +609,88 @@ void Application::animateRobot(const FrameSnapshot &frame, float seconds) {
   const Object &blade = frame.objects[*frame.pusherId];
   robot.update(blade.velocity, blade.transform.rotation, isPushing(frame),
                seconds);
+}
+
+std::vector<std::string> Application::metricLines() {
+  std::vector<std::string> lines;
+  if (!floorMap) {
+    return lines; // the demo scene: no map, no path
+  }
+  updateFloorMap(scene.world.frame());
+  const OccupancyCounts cells = floorMap->counts();
+  const auto percent = [&cells](std::size_t n) {
+    return 100.0 * static_cast<double>(n) / static_cast<double>(cells.total());
+  };
+  char line[160];
+  std::snprintf(line, sizeof(line),
+                "occupancy  free %.1f%%, occupied %.1f%%, robot %.1f%%, "
+                "cleared %.1f%% (%d x %d cells of %.2f m)",
+                percent(cells.free), percent(cells.occupied),
+                percent(cells.robot), percent(cells.cleared), floorMap->width(),
+                floorMap->depth(), static_cast<double>(floorMap->cellSize()));
+  lines.emplace_back(line);
+  if (const PathSpec *path = pathToClear()) {
+    lines.push_back(describeClearance( // P7.11
+        path->name, floorMap->clearance(path->min, path->max)));
+    for (const std::string &sample : pathTimeline.describe(1.0)) { // P7.13
+      lines.push_back(sample);
+    }
+    const PathTimeline::Stretch flat = pathTimeline.longestFlat();
+    std::snprintf(line, sizeof(line),
+                  "flattest   %.2f s with no change in the path (%.2f s to "
+                  "%.2f s)",
+                  flat.length(), flat.fromSeconds, flat.toSeconds);
+    lines.emplace_back(line);
+  }
+  lines.push_back(settling.describe()); // P7.12
+  return lines;
+}
+
+std::optional<std::uint64_t> Application::scriptedRunTicks() const {
+  return scenario ? runTicks(*scenario) : std::nullopt;
+}
+
+std::unique_ptr<InputSource> Application::liveCommands() {
+  if (replay) { // a replay drives the robot from the file
+    return std::make_unique<ReplayInput>(replay->commands);
+  }
+  auto keyboard = std::make_unique<KeyboardInput>(window);
+  if (scenario && !scenario->drive.empty()) {
+    // The scenario's drive, until an arrow key takes over (P7.14).
+    return std::make_unique<TakeoverInput>(scriptedCommands(),
+                                           std::move(keyboard));
+  }
+  return keyboard;
+}
+
+void Application::checkScriptedRun() {
+  const auto *takeover = dynamic_cast<const TakeoverInput *>(commands.get());
+  if (takeover == nullptr) {
+    return;
+  }
+  if (takeover->takenOverAt() && !announcedTakeover) {
+    announcedTakeover = true;
+    std::cout << "You took over at tick " << *takeover->takenOverAt()
+              << ": the rest of this run is yours, so its numbers won't "
+                 "match the scripted run (R starts it again)\n";
+  }
+  const std::optional<std::uint64_t> end = scriptedRunTicks();
+  if (!end || reportedRun || takeover->takenOverAt() ||
+      scene.world.tick() < *end) {
+    return;
+  }
+  reportedRun = true;
+  std::cout << "Scripted run finished at tick " << scene.world.tick() << " ("
+            << scene.world.frame().timeSeconds << " s):\n";
+  for (const std::string &line : metricLines()) {
+    std::cout << line << "\n";
+  }
+  std::cout << "state hash " << hashText(hashState(scene.world.state()))
+            << "\n";
+  if (!pause.isPaused()) {
+    pause.togglePause();
+    std::cout << "Paused: Space to carry on, R to run it again\n";
+  }
 }
 
 void Application::samplePath() {
@@ -767,6 +837,13 @@ void Application::updatePanel(const FrameSnapshot &frame, bool fixedSize) {
   info.profile = &profile;
   info.candidatePairs = frame.candidatePairs;
   info.hasBroadphase = frame.gridCellSize > 0.0F;
+  if (const auto *takeover =
+          dynamic_cast<const TakeoverInput *>(commands.get())) {
+    info.drive = takeover->takenOverAt()
+                     ? "you (took over at tick " +
+                           std::to_string(*takeover->takenOverAt()) + ")"
+                     : "the scenario's script (arrow keys take over)";
+  }
   info.settling = settling.describe().substr(11); // without "settling   "
   if (floorMap) {
     // Two small pictures, uploaded again each frame (80 x 80 pixels: far

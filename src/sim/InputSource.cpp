@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace rubblesim {
 
@@ -48,6 +49,20 @@ std::vector<ScriptKey> driveKeys(std::span<const DriveStep> steps,
     keys.push_back(key);
   }
   return keys;
+}
+
+TakeoverInput::TakeoverInput(std::unique_ptr<InputSource> newScript,
+                             std::unique_ptr<InputSource> newLive)
+    : script(std::move(newScript)), live(std::move(newLive)) {}
+
+InputCommand TakeoverInput::commandFor(std::uint64_t tick) {
+  // The live source is read every tick, so the first movement is noticed on
+  // the tick it happens.
+  const InputCommand mine = live->commandFor(tick);
+  if (!takeover && mine.pusherMove != glm::vec2(0.0F)) {
+    takeover = tick;
+  }
+  return takeover ? mine : script->commandFor(tick);
 }
 
 } // namespace rubblesim

@@ -136,6 +136,9 @@ PanelActions drawControlPanel(const PanelInfo &info) {
   ImGui::Text("Tick     %llu  (%.2f s)",
               static_cast<unsigned long long>(info.tick), info.timeSeconds);
   ImGui::Text("Objects  %zu", info.objectCount);
+  if (!info.drive.empty()) {
+    ImGui::Text("Driver   %s", info.drive.c_str());
+  }
   ImGui::Text("Hash     %016llx",
               static_cast<unsigned long long>(info.stateHash));
   ImGui::Text("FPS      %.0f (%.1f ms)", info.framesPerSecond,

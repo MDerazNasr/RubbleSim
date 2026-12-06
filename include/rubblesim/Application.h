@@ -82,6 +82,9 @@ public:
   // Draws the control panel into screenshots too (for demo pictures).
   void showPanelInScreenshots() { panelInScreenshots = true; }
 
+  // A scripted run's length in ticks (the scenario's run_seconds), if any.
+  std::optional<std::uint64_t> scriptedRunTicks() const;
+
   // The pixel look (P7.9): rows to draw the scene at, 0 for full
   // resolution (from --pixel; a scenario's "look" sets it too).
   void setPixelHeight(int rows) { pixelHeight = rows; }
@@ -141,7 +144,18 @@ private:
   std::optional<Texture> mapNow;   // its picture, for the panel
   std::optional<Texture> mapStart; // and as it was at the start
   void updateFloorMap(const FrameSnapshot &frame);
-  SettleTimer settling;      // times chain reactions (P7.12)
+  SettleTimer settling; // times chain reactions (P7.12)
+  // The run's measurements, the same lines in every mode (P7.14):
+  // occupancy, the path and its timeline, settling.
+  std::vector<std::string> metricLines();
+  // The window's input: a replay, the scenario's drive with a takeover, or
+  // the keyboard.
+  std::unique_ptr<InputSource> liveCommands();
+  // In the window: says when you take over; at the scripted run's end,
+  // prints the metrics and pauses (once per run).
+  void checkScriptedRun();
+  bool reportedRun = false;
+  bool announcedTakeover = false;
   PathTimeline pathTimeline; // the path's clearance over time (P7.13)
   // Adds a sample to pathTimeline when one is due (updating the floor map).
   void samplePath();

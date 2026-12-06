@@ -69,6 +69,10 @@
     { "at": 6.5, "move": [0, 0] }          // stop beyond it
   ],
 
+  // How long the scripted run lasts (P7.14): the drive ends at 6.5 s; a second more to settle. Headless runs
+  // without --ticks go this far; the window prints the same report here.
+  "run_seconds": 7.5,
+
   "cameras": [
     { "name": "overview", "target": [0, 0.3, 0.5], "yaw_degrees": 25,
       "pitch_degrees": 40, "distance": 10 },

@@ -196,6 +196,9 @@ struct Scenario {
   // How the robot drives when no one is at the keyboard (headless runs,
   // screenshots), in time order; empty: the built-in demo drive.
   std::vector<DriveStep> drive;
+  // How long a scripted run lasts (P7.14): headless runs without --ticks go
+  // this far, and the window reports the metrics when it gets here.
+  std::optional<float> runSeconds;
   std::string outputDirectory = "out";
 };
 
@@ -209,6 +212,10 @@ public:
 // The object a kind makes, standing on the floor at the origin, upright,
 // coloured by the kind's first colour (if it lists any).
 ObjectSpec objectOfKind(const ObjectKind &kind);
+
+// A scenario's run length in ticks (P7.14): run_seconds at its rate,
+// rounded; nothing if it doesn't say.
+std::optional<std::uint64_t> runTicks(const Scenario &scenario);
 
 // Reads a scenario from JSON text. sourceName starts error messages (usually
 // the file's path). Objects given by "kind" are looked up in `catalogue`

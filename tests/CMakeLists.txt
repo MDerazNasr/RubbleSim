@@ -269,3 +269,10 @@ add_test(NAME rubblesim_narrow_path_jams
         --headless --ticks 1200)
 set_tests_properties(rubblesim_narrow_path_jams PROPERTIES
     PASS_REGULAR_EXPRESSION "over time   5\\.0 s: .*flattest   [3-9]\\.[0-9]+ s with no change in the path \\([0-6]\\.[0-9]+ s to")
+
+# Each scripted scenario repeats exactly, headless and drawn (P7.14).
+add_test(NAME rubblesim_scripted_runs
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_scripted_runs.py"
+        "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs")
+set_tests_properties(rubblesim_scripted_runs PROPERTIES LABELS gpu)

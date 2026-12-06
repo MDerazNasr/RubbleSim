@@ -186,3 +186,12 @@ TEST_CASE("--pixel sets the pixel look's rows; 0 turns it off") {
   CHECK(parse({"--pixel"}).error ==
         "--pixel needs a number of rows, 0 or more");
 }
+
+TEST_CASE("--headless with a scenario may leave out --ticks: run_seconds") {
+  // The scenario may say how long its scripted run lasts (P7.14); the app
+  // checks that it does.
+  const ParsedCommandLine parsed =
+      parse({"--scenario", "a.json", "--headless"});
+  CHECK(parsed.error.empty());
+  CHECK_FALSE(parsed.options.ticks);
+}
