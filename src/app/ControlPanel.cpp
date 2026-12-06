@@ -234,6 +234,14 @@ PanelActions drawControlPanel(const PanelInfo &info) {
     }
   }
 
+  // Settling (P7.12), below the sections the screenshot tests measure.
+  if (!info.settling.empty()) {
+    ImGui::Separator();
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 340.0F);
+    ImGui::TextUnformatted(("Settling: " + info.settling).c_str());
+    ImGui::PopTextWrapPos();
+  }
+
   if (info.profile != nullptr) {
     ImGui::Separator();
     // Closed at first during a replay, so the panel fits with the timeline.

@@ -14,6 +14,7 @@
 #include "rubblesim/replay/StateHash.h"
 #include "rubblesim/sim/ContactGraph.h"
 #include "rubblesim/sim/Occupancy.h"
+#include "rubblesim/sim/Settling.h"
 
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
@@ -134,8 +135,13 @@ SeekResult Application::seekReplay(std::uint64_t tick) {
   if (!replay) {
     return {};
   }
-  return seekTo(scene.world, std::min(tick, replay->tickCount()), keyframes,
-                *replayInput);
+  const SeekResult result =
+      seekTo(scene.world, std::min(tick, replay->tickCount()), keyframes,
+             *replayInput);
+  // A jump isn't motion: time the settling again from here.
+  settling.reset();
+  settling.record(scene.world.objects(), scene.world.frame().timeSeconds);
+  return result;
 }
 
 void Application::scrubWithKeys() {
@@ -182,6 +188,8 @@ void Application::resetScene() {
   profile.clear(); // a new scene may run on another engine: start again
   // The floor map (P7.10), 10 cm cells over a scenario's arena; this first
   // update is its "before".
+  settling.reset(); // P7.12: where everything starts
+  settling.record(scene.world.objects(), 0.0);
   floorMap.reset();
   if (scenario) {
     const glm::vec2 half{scenario->arena.width / 2.0F,
@@ -308,6 +316,7 @@ int Application::runHeadless(std::int64_t ticks) {
                                                            path.min, path.max))
                               .c_str());
     }
+    std::printf("%s\n", settling.describe().c_str()); // P7.12
   }
   // The same scenario, seed and ticks always print the same hash (P6.1).
   std::printf("state hash %s\n",
@@ -619,6 +628,7 @@ void Application::timedStep(const InputCommand &command,
     const ScopedTimer timer(sections.simulationSeconds);
     scene.world.step(command);
   }
+  settling.record(scene.world.objects(), scene.world.frame().timeSeconds);
   // Checkpoints (P6.5): kept when recording, compared when replaying.
   if (recording) {
     recording->addCheckpoint(scene.world);
@@ -732,6 +742,7 @@ void Application::updatePanel(const FrameSnapshot &frame, bool fixedSize) {
   info.profile = &profile;
   info.candidatePairs = frame.candidatePairs;
   info.hasBroadphase = frame.gridCellSize > 0.0F;
+  info.settling = settling.describe().substr(11); // without "settling   "
   if (floorMap) {
     // Two small pictures, uploaded again each frame (80 x 80 pixels: far
     // cheaper than anything else drawn).

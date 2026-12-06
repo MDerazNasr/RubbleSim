@@ -37,6 +37,7 @@ add_executable(rubblesim_tests
     sim/test_aabb.cpp
     sim/test_occupancy.cpp
     sim/test_path_clearance.cpp
+    sim/test_settling.cpp
     sim/test_broadphase.cpp
     sim/test_catalogue.cpp
     sim/test_broadphase_compare.cpp
@@ -252,3 +253,10 @@ add_test(NAME rubblesim_doorway_cleared
         --headless --ticks 900)
 set_tests_properties(rubblesim_doorway_cleared PROPERTIES
     PASS_REGULAR_EXPRESSION "path       Doorway passage: (9[5-9]|100)\\.[0-9]% free \\(was [0-9.]+%\\), cleared [0-9]+ of [0-9]+ blocked cells \\((9[5-9]|100)\\.[0-9]%\\)")
+
+# The stack collapse settles, and the headless report says when (P7.12).
+add_test(NAME rubblesim_stack_settles
+    COMMAND rubblesim --scenario "${CMAKE_SOURCE_DIR}/configs/stack_collapse.json"
+        --headless --ticks 1200)
+set_tests_properties(rubblesim_stack_settles PROPERTIES
+    PASS_REGULAR_EXPRESSION "settling   moved at 1\\.[0-9]+ s, settled [2-7]\\.[0-9]+ s later \\(at [0-9.]+ s\\); 18 of 18 objects moved")

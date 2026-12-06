@@ -46,6 +46,7 @@ struct PanelInfo {
   double timeSeconds = 0.0;
   std::size_t objectCount = 0;
   std::uint64_t stateHash = 0; // the world state's fingerprint (P6.1)
+  std::string settling;        // when things moved and settled (P7.12)
   float framesPerSecond = 0.0F;
   bool paused = false;
   const std::vector<CameraSpec> *cameras = nullptr;

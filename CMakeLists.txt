@@ -248,6 +248,7 @@ add_library(rubblesim_core STATIC
     src/sim/Random.cpp
     src/sim/Scenario.cpp
     src/sim/SceneBuilder.cpp
+    src/sim/Settling.cpp
     src/sim/Shape.cpp
     src/sim/Sleep.cpp
     src/sim/Solver.cpp
