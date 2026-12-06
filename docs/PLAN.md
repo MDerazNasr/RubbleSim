@@ -367,7 +367,7 @@ Goal: honest measurements, taken before visual polish.
 Goal: write robot-relevant data for any chosen frame. Concepts: framebuffers, reading pixels back.
 
 - [x] **P9.1 Offscreen framebuffer** — fixed sensor camera at a fixed resolution, independent of the window.
-- [ ] **P9.2 RGB export** — PNG, flipped to top-left origin.
+- [x] **P9.2 RGB export** — PNG, flipped to top-left origin.
 - [ ] **P9.3 Depth export** — [core] linearize to meters and save 16-bit PGM in millimeters (stb cannot write 16-bit PNG); add an 8-bit preview PNG.
 - [ ] **P9.4 Object ID mask** — integer render target; save IDs without blending or antialiasing.
 - [ ] **P9.5 Occupancy export** — PNG from the core grid, no OpenGL needed.

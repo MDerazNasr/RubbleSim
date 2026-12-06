@@ -43,3 +43,33 @@ instead?
 > rest of the pipeline is unchanged.
 
 You:
+
+## P9.2 RGB export
+
+**Q9.2a** Why must exported images be flipped?
+
+> glReadPixels returns rows bottom-first (OpenGL's origin is bottom-left);
+> PNG and screens store the top row first.
+
+You:
+
+**Q9.2b** Which row of OpenGL's data becomes the file's row y?
+
+> Row height − 1 − y. Columns don't change.
+
+You:
+
+**Q9.2c** What does GL_PACK_ALIGNMENT 1 do?
+
+> Stops OpenGL padding each returned row to a multiple of 4 bytes, so rows
+> are tightly packed (matters for RGB at widths not divisible by 4).
+
+You:
+
+**Q9.2d** How do the tests prove the PNG is the right way up?
+
+> The unit test labels each pixel with its source row and checks where it
+> lands; the picture check compares the PNG with the PPM byte for byte and
+> checks the dark background is at the top and the floor at the bottom.
+
+You:

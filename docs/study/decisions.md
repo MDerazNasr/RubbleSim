@@ -1267,3 +1267,14 @@ records the reasoning in a form you can say out loud.
   overlays); mount it on the robot now (useful later; a fixed view makes
   frames comparable across runs).
 - **Why:** exports must not depend on how someone happens to be looking.
+
+## D93. RGB export: read RGBA, flip once in the core, PNG by extension (P9.2)
+
+- **Chose:** the sensor reads RGBA with glReadPixels, `fromBottomUpRows`
+  (core, tested) flips it to top-row-first, and `--sensor FILE.png` saves
+  a PNG (stb_image_write) while any other name saves a PPM (`savePpm`).
+- **Alternatives:** flip while rendering (a negative-height projection:
+  also flips triangle winding and culling); stb's
+  `stbi_flip_vertically_on_write` (a global flag affecting every write).
+- **Why:** one explicit, testable flip; everything after it is
+  conventional image data.

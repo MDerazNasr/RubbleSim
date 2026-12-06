@@ -2022,3 +2022,21 @@ Animation: [P9.1-sensor.gif](demos/P9.1-sensor.gif).
 **Tests:** 4 new unit tests and a picture check (a red crate exactly in
 the centre, a blue one to its right, unchanged whatever the window shows);
 all 30 automatic checks pass. Six planted bugs, all caught.
+
+## P9.2 RGB export
+
+The sensor's picture is now saved as a **PNG**, the right way up. (The
+graphics card hands pictures back bottom row first; files expect the top
+row first, so every export is flipped once, in tested code.)
+
+![As the graphics card returns it, and as saved](demos/P9.2-flip.png)
+
+Animation: [P9.2-rgb.gif](demos/P9.2-rgb.gif) (the narrow path as a
+series of exported PNGs).
+
+**Try it:** `./build/rubblesim --scenario configs/narrow_path.json
+--screenshot window.ppm --sensor sensor.png --ticks 600`
+
+**Tests:** 2 new unit tests and an extended picture check; all 30
+automatic checks pass. Four planted bugs, all caught (one only after I made
+the check stricter about file types).

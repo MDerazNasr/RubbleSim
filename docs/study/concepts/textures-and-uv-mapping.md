@@ -151,6 +151,26 @@ The control panel is drawn **after** the scale-up, at full resolution, so
 its text stays readable. The low-resolution FBO is made once and remade only
 when the window's size changes.
 
+## Reading pixels back, and which way is up (P9.2)
+
+`glReadPixels` copies a framebuffer into memory. OpenGL counts rows from
+the **bottom** (its origin is the bottom-left corner, like maths graphs);
+image files and screens count from the **top**. Saved as read, every
+export would be upside down.
+
+So the rows are reversed: the file's row y is OpenGL's row
+(height − 1 − y). Columns are left alone (both count left to right).
+`fromBottomUpRows` does this once, and everything downstream (PNG, PPM,
+later depth and ID images) gets top-row-first data.
+
+Two other details of reading back:
+
+- `glPixelStorei(GL_PACK_ALIGNMENT, 1)`: by default OpenGL pads each row
+  to a multiple of 4 bytes; RGBA rows already are, RGB rows of odd widths
+  aren't.
+- RGBA, not BGRA: a planted BGRA read swapped red and blue (the red crate
+  came out blue).
+
 ## How to say it in an interview
 
 - **Graphics:** "Per-vertex UVs generated in code: a 3 × 2 atlas for boxes
