@@ -325,3 +325,11 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
     add_test(NAME rubblesim_summary_sanitized
         COMMAND rubblesim_summary_sanitized)
 endif()
+
+# The benchmark script, quickly, with this build (P8.5).
+add_test(NAME rubblesim_run_benchmark
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_run_benchmark.py"
+        "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}"
+        "${CMAKE_CURRENT_BINARY_DIR}/run_benchmark")
+set_tests_properties(rubblesim_run_benchmark PROPERTIES LABELS gpu)

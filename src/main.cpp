@@ -61,6 +61,9 @@ int main(int argc, char **argv) {
     if (options.csv) {
       app.writeBenchmarkTo(*options.csv);
     }
+    if (options.summary) {
+      app.writeSummaryTo(*options.summary);
+    }
     return app.runBenchmark(*ticks, options.warmup, !options.headless);
   }
   if (options.headless) {

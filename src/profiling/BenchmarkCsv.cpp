@@ -1,5 +1,7 @@
 #include "rubblesim/profiling/BenchmarkCsv.h"
 
+#include "rubblesim/profiling/BenchmarkSummary.h"
+
 #include <cstdio>
 
 namespace rubblesim {
@@ -41,6 +43,26 @@ void writeBenchmarkCsv(std::ostream &out, const BenchmarkInfo &info,
         << "," << s.contacts << ",0," << s.drawCalls << "," << scenario << ","
         << info.seed << "," << s.tick << "," << tail << "\n";
   }
+}
+
+void writeSummaryCsv(std::ostream &out, const BenchmarkInfo &info,
+                     std::size_t objects, const BenchmarkSummary &s,
+                     bool withHeader) {
+  if (withHeader) {
+    out << kSummaryCsvHeader << "\n";
+  }
+  char numbers[256];
+  std::snprintf(numbers, sizeof(numbers),
+                "%zu,%.1f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.1f,%.1f,%.1f,"
+                "%.1f",
+                s.frames, s.averageFps, s.p50FrameMs, s.p95FrameMs,
+                s.maxFrameMs, s.meanSimulationMs, s.meanBroadphaseMs,
+                s.meanContactMs, s.meanRenderMs, s.meanContactPairs,
+                s.meanCandidates, s.meanActive, s.meanDrawCalls);
+  out << csvField(info.scenario) << "," << objects << "," << info.seed << ","
+      << csvField(info.engine) << "," << csvField(info.mode) << ","
+      << csvField(info.buildType) << "," << csvField(info.hardware) << ","
+      << numbers << "\n";
 }
 
 } // namespace rubblesim

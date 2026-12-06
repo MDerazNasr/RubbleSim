@@ -1,6 +1,7 @@
 #pragma once
 
 #include "rubblesim/profiling/Benchmark.h"
+#include "rubblesim/profiling/BenchmarkSummary.h"
 
 #include <cstdint>
 #include <ostream>
@@ -37,5 +38,17 @@ std::string csvField(std::string_view text);
 // tables line up).
 void writeBenchmarkCsv(std::ostream &out, const BenchmarkInfo &info,
                        std::span<const BenchmarkSample> samples);
+
+// One run's summary (P8.4) as one CSV row, for tables of many runs (P8.5).
+inline constexpr std::string_view kSummaryCsvHeader =
+    "scenario,objects,seed,engine,mode,build_type,hardware,frames,fps,"
+    "p50_ms,p95_ms,max_ms,simulation_ms,broadphase_ms,contact_ms,render_ms,"
+    "contact_pairs,candidates,active,draw_calls";
+
+// The header (if `withHeader`), then the row. `objects` is how many free
+// objects the scene has.
+void writeSummaryCsv(std::ostream &out, const BenchmarkInfo &info,
+                     std::size_t objects, const BenchmarkSummary &s,
+                     bool withHeader = true);
 
 } // namespace rubblesim

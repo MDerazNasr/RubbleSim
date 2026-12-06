@@ -30,8 +30,9 @@ struct Options {
   bool panel = false;            // --panel
   bool benchmark = false;        // --benchmark (P8.2)
   std::int64_t warmup = 120;     // --warmup N: ticks dropped first
-  std::optional<std::filesystem::path> csv; // --csv FILE (P8.3)
-  std::optional<int> pixelHeight;           // --pixel ROWS (0: off)
+  std::optional<std::filesystem::path> csv;     // --csv FILE (P8.3)
+  std::optional<std::filesystem::path> summary; // --summary FILE (P8.5)
+  std::optional<int> pixelHeight;               // --pixel ROWS (0: off)
   // --show NAME / --hide NAME, in order: each overlay switched on or off.
   std::vector<std::pair<Overlay, bool>> overlayChanges;
   bool help = false; // --help or -h

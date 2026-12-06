@@ -1,5 +1,6 @@
 // P8.3: the benchmark's CSV.
 #include "rubblesim/profiling/BenchmarkCsv.h"
+#include "rubblesim/profiling/BenchmarkSummary.h"
 
 #include <doctest/doctest.h>
 
@@ -72,4 +73,32 @@ TEST_CASE("No samples: just the header") {
   std::ostringstream out;
   rubblesim::writeBenchmarkCsv(out, {}, {});
   CHECK(out.str() == std::string(rubblesim::kBenchmarkCsvHeader) + "\n");
+}
+
+TEST_CASE("A run's summary as one CSV row") {
+  rubblesim::BenchmarkInfo info;
+  info.scenario = "Benchmark 50";
+  info.seed = 1050;
+  info.engine = "box";
+  info.mode = "headless";
+  info.buildType = "optimised";
+  info.hardware = "CPU, fast"; // a comma: quoted
+  rubblesim::BenchmarkSummary summary;
+  summary.frames = 1200;
+  summary.averageFps = 4321.04;
+  summary.p50FrameMs = 0.2;
+  summary.p95FrameMs = 0.31234;
+  summary.maxFrameMs = 1.5;
+  summary.meanSimulationMs = 0.25;
+  summary.meanContactPairs = 12.34;
+  std::ostringstream out;
+  rubblesim::writeSummaryCsv(out, info, 50, summary);
+  CHECK(out.str() ==
+        std::string(rubblesim::kSummaryCsvHeader) +
+            "\nBenchmark 50,50,1050,box,headless,optimised,\"CPU, fast\","
+            "1200,4321.0,0.200,0.312,1.500,0.250,0.000,0.000,0.000,12.3,0.0,"
+            "0.0,0.0\n");
+  std::ostringstream rowOnly;
+  rubblesim::writeSummaryCsv(rowOnly, info, 50, summary, false);
+  CHECK(rowOnly.str().starts_with("Benchmark 50,50,"));
 }

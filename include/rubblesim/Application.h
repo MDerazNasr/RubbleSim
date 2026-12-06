@@ -85,6 +85,10 @@ public:
   void writeBenchmarkTo(std::filesystem::path path) {
     csvPath = std::move(path);
   }
+  // Where it writes its one-row summary (P8.5), if anywhere.
+  void writeSummaryTo(std::filesystem::path path) {
+    summaryPath = std::move(path);
+  }
 
   // Records the run from now on (P6.3): the setup and every tick's command,
   // saved to `path` when the run ends. Reset starts the recording again.
@@ -170,7 +174,8 @@ private:
   // prints the metrics and pauses (once per run).
   void checkScriptedRun();
   bool reportedRun = false;
-  std::optional<std::filesystem::path> csvPath; // P8.3
+  std::optional<std::filesystem::path> csvPath;     // P8.3
+  std::optional<std::filesystem::path> summaryPath; // P8.5
   bool announcedTakeover = false;
   PathTimeline pathTimeline; // the path's clearance over time (P7.13)
   // Adds a sample to pathTimeline when one is due (updating the floor map).

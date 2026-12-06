@@ -230,3 +230,13 @@ TEST_CASE("--csv goes with --benchmark") {
   CHECK(parse({"--scenario", "a.json", "--benchmark", "--csv"}).error ==
         "--csv needs a file name");
 }
+
+TEST_CASE("--summary goes with --benchmark") {
+  const ParsedCommandLine parsed =
+      parse({"--scenario", "a.json", "--benchmark", "--summary", "s.csv"});
+  REQUIRE(parsed.error.empty());
+  REQUIRE(parsed.options.summary);
+  CHECK(parsed.options.summary->string() == "s.csv");
+  CHECK(parse({"--scenario", "a.json", "--headless", "--summary", "s.csv"})
+            .error == "--summary needs --benchmark: it summarises a benchmark");
+}

@@ -850,7 +850,7 @@ int Application::runBenchmark(std::int64_t ticks, std::int64_t warmup,
   std::printf("state hash %s\n",
               hashText(hashState(scene.world.state())).c_str());
   int result = 0;
-  if (csvPath) { // P8.3
+  if (csvPath || summaryPath) {
     BenchmarkInfo info;
     info.scenario = scenario ? scenario->name : "Demo scene";
     info.seed = scenario ? scenario->seed : 0;
@@ -865,15 +865,31 @@ int Application::runBenchmark(std::int64_t ticks, std::int64_t warmup,
           reinterpret_cast<const char *>(glGetString(GL_RENDERER));
       info.hardware += std::string("; ") + (gpu != nullptr ? gpu : "GPU?");
     }
-    std::ofstream file(*csvPath);
-    writeBenchmarkCsv(file, info, recorder.samples());
-    file.close();
-    if (file.fail()) {
-      std::cerr << "Cannot write the benchmark CSV: " << *csvPath << "\n";
-      result = 1;
-    } else {
-      std::printf("csv        %s (%zu rows)\n", csvPath->string().c_str(),
-                  recorder.samples().size());
+    const auto save = [&result](const std::filesystem::path &path,
+                                const auto &write) {
+      std::ofstream file(path);
+      write(file);
+      file.close();
+      if (file.fail()) {
+        std::cerr << "Cannot write " << path << "\n";
+        result = 1;
+      } else {
+        std::printf("wrote      %s\n", path.string().c_str());
+      }
+    };
+    if (csvPath) { // every frame (P8.3)
+      save(*csvPath, [&](std::ostream &out) {
+        writeBenchmarkCsv(out, info, recorder.samples());
+      });
+    }
+    if (summaryPath && !recorder.samples().empty()) { // one row (P8.5)
+      std::size_t objects = 0;
+      for (const Object &object : scene.world.objects()) {
+        objects += !object.isStatic && !object.isKinematic;
+      }
+      save(*summaryPath, [&](std::ostream &out) {
+        writeSummaryCsv(out, info, objects, summarise(recorder.samples()));
+      });
     }
   }
   if (draw) {

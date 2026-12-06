@@ -59,6 +59,8 @@ std::string usageText() {
          "                       or its run_seconds\n"
          "  --csv FILE           with --benchmark: write every measured frame\n"
          "                       as a CSV row\n"
+         "  --summary FILE       with --benchmark: write the summary as a\n"
+         "                       one-row CSV\n"
          "  --warmup N           ticks to run and drop before measuring\n"
          "                       (default 120)\n"
          "  --pixel ROWS         the pixel look: draw ROWS rows tall, scaled\n"
@@ -117,6 +119,13 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
         return failWith("--seed needs a whole number of 0 or more");
       }
       options.seed = *seed;
+      ++i;
+    } else if (arg == "--summary") {
+      const auto path = value(1);
+      if (!path) {
+        return failWith("--summary needs a file name");
+      }
+      options.summary = std::filesystem::path(*path);
       ++i;
     } else if (arg == "--csv") {
       const auto path = value(1);
@@ -213,6 +222,9 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
   }
   if (options.csv && !options.benchmark) {
     return failWith("--csv needs --benchmark: it holds a benchmark's frames");
+  }
+  if (options.summary && !options.benchmark) {
+    return failWith("--summary needs --benchmark: it summarises a benchmark");
   }
   if (options.benchmark && !options.scenario) {
     return failWith("--benchmark needs --scenario: what to measure");
