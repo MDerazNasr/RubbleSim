@@ -782,3 +782,34 @@ dashboard to catch a physics regression, and why?
 > compare against a stored baseline per scenario.
 
 You:
+
+## P7.16 Pipe and plank jam
+
+**Q7.16a** What makes this a "stress scene" for a physics engine?
+
+> Many long bodies stacked and touching at once (peak 34 pairs, 2.67 links
+> per object), rolling pipes and tipping planks: many simultaneous,
+> interdependent contacts for the solver.
+
+You:
+
+**Q7.16b** How did you show the gap causes the jam?
+
+> A controlled change: the same heap and drive with only the gap widened
+> to 4.2 m clears 97.7% of the approach instead of about 50%.
+
+You:
+
+**Q7.16c** Why is the heap listed by hand instead of generated?
+
+> Rejection sampling places objects side by side, never on top of each
+> other, and long turned pieces rarely fit: only 5–9 of 16 were placed.
+
+You:
+
+**Q7.16d** Why does the settle timer start at 0.01 s here?
+
+> The stacked heap beds in as soon as the simulation starts; that motion is
+> real and counted.
+
+You:

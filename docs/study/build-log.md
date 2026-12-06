@@ -1842,3 +1842,24 @@ changing as the dominoes fall.
 
 **Tests:** 3 new unit tests and a new replay check; all 23 automatic checks
 pass. Six planted bugs, all caught.
+
+## P7.16 Pipe and plank jam
+
+The fourth (optional) scenario, a stress test: a criss-cross heap of
+planks and pipes, four layers high, is pushed towards a gap narrower than
+most of the pieces are long. Pieces arriving crosswise wedge across the gap
+and the heap **jams** after 3 seconds: only half the floor in front clears.
+The same heap through a wide gap clears almost completely, proving the gap
+causes the jam. It's the most crowded scene so far: up to 34 pairs of
+objects touching at once.
+
+![The jam, and the same heap through a wide gap](demos/P7.16-jam.png)
+
+Animation: [P7.16-jam.gif](demos/P7.16-jam.gif) (narrow gap left, wide
+gap right).
+
+**Try it:** `./build/rubblesim --scenario configs/pipe_plank_jam.json`.
+
+**Tests:** a new scenario test, and the repeatability check now covers all
+four scenarios; all 23 automatic checks pass. Three planted changes, all
+caught (one only after I fixed the plant itself).

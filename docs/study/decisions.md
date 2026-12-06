@@ -1147,3 +1147,14 @@ records the reasoning in a form you can say out loud.
   file per run (Phase 8's CSV output will cover files).
 - **Why:** covers the plan's list with definitions simple enough to state
   in one sentence each, identical across engines.
+
+## D84. The pipe and plank jam: a hand-built heap at a narrow gap (P7.16)
+
+- **Chose:** optional P7.16 built at the learner's request: a 15-piece
+  criss-cross heap listed by hand plus 6 generated loose pieces, MuJoCo, a
+  1.2 m gap, a 3 m blade for 6 s, run 14 s; no new code.
+- **Alternatives:** generate the heap (the generator never stacks); a
+  pile dropped from height (slower to settle, less controlled); our box
+  engine (nothing rolls or tips).
+- **Why:** the densest contact scene of the four, and the jam is caused by
+  the gap, which a controlled change proves.

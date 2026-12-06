@@ -234,3 +234,39 @@ Record (--record FILE)                   Replay (--replay FILE)
 - **Limits:** replays are exact only in the same kind of build (debug and
   optimised round differently); MuJoCo keyframes cost about 340 KB each,
   so very long MuJoCo replays would need a keyframe cap.
+
+## Architecture after Phase 7
+
+```text
+scenario file: objects, generate, random_objects, room, look,
+               path, drive, run_seconds
+      |
+buildScene -> World (box engine or MuJoCo)
+      |
+input: ScriptedInput(driveKeys)  |  TakeoverInput(script, keyboard)  |  ReplayInput
+      |
+timedStep: world.step -> settling.record -> runMetrics.record -> samplePath
+      |                                                     (floor map every 0.25 s)
+metricLines(): occupancy, path, over time, flattest, settling, metrics
+      -> headless report  |  screenshot  |  window at run_seconds (then pause)
+
+drawing (reads a snapshot only):
+  drawList: textured objects + robot model (RobotAnimator pose) + decals
+  debugLinesFor: overlays 1-9 (9 = occupancy squares + path outline)
+  Renderer: scene into a 240-row FBO -> blit GL_NEAREST -> ImGui panel
+  panel: floor map Start/Now, path line and curves, settling, metrics
+```
+
+- **New in `rubblesim_core`:** `sim/` Occupancy (grid, clearance,
+  baseline map), PathTimeline, Settling, RunMetrics, the catalogue and
+  random object sets, the room; `rendering/` Image, RobotModel,
+  RobotAnimator, PixelLook, OccupancyView.
+- **Scenarios:** blocked doorway (box engine), stack collapse (MuJoCo),
+  narrow path (box), pipe and plank jam (MuJoCo), plus the random room.
+- **Guarantees, tested:** each scripted scenario prints identical metrics
+  in two headless processes and a drawn run; replay jumps restart the
+  measurements; the views match the maps pixel for pixel.
+- **Limits:** drives are open-loop (fragile on chaotic piles); settling
+  times are sensitive to inputs; the window's end-of-run report is the same
+  code as the tested modes but isn't itself run by the tests.
+

@@ -3,7 +3,7 @@
 Rewritten with the learner at the end of each phase. Practise saying these out
 loud; an interviewer will interrupt, so each version should survive follow-ups.
 
-*Last updated: end of Phase 6. Draft by Claude; make it your own when you study.*
+*Last updated: end of Phase 7. Draft by Claude; make it your own when you study.*
 
 ## 30 seconds
 
@@ -20,6 +20,12 @@ between the two engines on the same scenes. Every contact, velocity and grid
 cell can be drawn on screen and inspected while paused, with a timing panel
 showing what each part of a step costs. Any run can be recorded as a few KB
 of inputs and replayed bit for bit, with a timeline to scrub back and forth.
+On top of that sit four scripted scenarios (a blocked doorway, a domino
+collapse, a narrow corridor and a pipe-and-plank jam) scored the way a
+robot would be: an occupancy grid of the floor gives "path cleared",
+plus settling time, contact counts and how far things moved, identical
+every run, headless or in the window, in a pixel-art room with a walking
+robot.
 
 ## 2 minutes
 
@@ -63,6 +69,20 @@ at the tick it diverges. Full world snapshots every second, engine state
 included, let the timeline jump anywhere: restore the nearest one and
 re-simulate at most 119 ticks. A property test makes hundreds of random
 jumps on both engines and each lands on exactly the straight run's state.
+
+Phase 7 turned it into something you can score. The floor is rasterized
+into a 10 cm occupancy grid each run: free, occupied, robot, or cleared
+(blocked at the start, free now). Each scenario names a path to clear and a
+drive script in its file, and reports the path's clearance over time,
+settling time measured from velocities (so both engines agree), peak
+contact pairs, displacement and contact-graph density. One function prints
+those lines for every mode, and a check runs each scenario twice headless
+and once drawn and compares every number. Two honest findings: the doorway
+script clears 100% but is open-loop, so moving one step by a tick can leave
+a pipe wedged (closed-loop control is the fix); and contact-rich piles are
+chaotic, so settling times are reported with the exact inputs. Visually,
+everything is drawn at 240 rows into an offscreen framebuffer and scaled up
+with nearest filtering, so 3D shapes match the pixel-art sprites.
 
 I test performance and correctness separately: the grid finds pairs 47 times
 faster than brute force at 4,000 objects, and it is checked against the brute
@@ -127,5 +147,17 @@ ready.
    (measured). Seek: nearest keyframe or carry on, then re-simulate;
    property-tested against straight play. Strongest single test: re-record
    a replay and diff the file byte for byte.
-10. **Next (30 s).** Scenarios and occupancy (Phase 7), benchmarks (Phase 8),
-   sensor-style maps (Phase 9).
+10. **Scenarios and scoring (1.5 min).** Occupancy grid by cell-centre
+   sampling with half-open edges; "cleared" against a baseline; the path's
+   free and cleared shares sampled every 0.25 s, so shift, clear and jam
+   look different; the longest flat stretch finds the jam. Settling from
+   velocity thresholds with a 0.5 s hold; contact pairs deduplicated;
+   graph density among free objects. Scenario drives are data (seconds to
+   ticks with rounding, not truncation: 2.6F × 120 is 311.99); a takeover
+   input hands control to the keyboard for good. Open-loop scripts are
+   repeatable, not robust: shown by perturbing one step.
+11. **Look (30 s).** Pixel-art textures and a tiled room; a walking robot
+   whose pose is derived from the blade's motion with frame-rate-independent
+   exponential easing, never fed back into the simulation; render to a
+   240-row FBO, blit up with GL_NEAREST.
+12. **Next (30 s).** Benchmarks (Phase 8), sensor-style maps (Phase 9).
