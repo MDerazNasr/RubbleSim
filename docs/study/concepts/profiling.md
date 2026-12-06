@@ -164,6 +164,29 @@ A lesson from doing it: the same 500-object run measured 1.48 ms a tick
 while the laptop was busy building, and 0.68 ms when it wasn't. Benchmarks
 need a quiet machine and repeat runs (P8.5).
 
+## Benchmark data as CSV (P8.3)
+
+A summary hides the shape: one 30 ms hitch and a steady 1 ms look similar
+as averages. So the benchmark writes **every measured frame** as a row of a
+CSV file (comma-separated values: plain text any spreadsheet, Python or R
+reads):
+
+- **times** in milliseconds: total, simulation, broadphase, contact,
+  render, export;
+- **work counts**: active (awake) objects, candidate pairs, contacts,
+  dirty map cells (Phase 9), draw calls;
+- **context on every row**: scenario, seed, tick, engine, mode, build type
+  and hardware, so rows from many runs can go in one table and still be
+  told apart ("tidy data": one observation per row, every column a
+  variable).
+
+Times and counts side by side make cause visible: a slow frame with many
+contacts is the solver; a slow frame with few is something else.
+
+**CSV quoting.** A field holding a comma, a quote or a line break goes in
+double quotes, with inner quotes doubled (RFC 4180): `"Apple M4, 10
+cores"`.
+
 ## How to say it in an interview
 
 - **Robotics/simulation:** "Each step's broadphase and contact phases are

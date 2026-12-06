@@ -354,7 +354,7 @@ Goal: honest measurements, taken before visual polish.
 
 - [x] **P8.1 Benchmark configs** — seeded scenes with 50, 100, 250 and 500 objects.
 - [x] **P8.2 Benchmark mode** — `--benchmark`, fixed tick count, one tick per frame, vsync off, warm-up discarded; headless variant for simulation only.
-- [ ] **P8.3 CSV output** — frame, total, simulation, broadphase, contact, render and export ms; active, candidate, contact and dirty counts; draw calls; scenario, seed, tick, build type, hardware.
+- [x] **P8.3 CSV output** — frame, total, simulation, broadphase, contact, render and export ms; active, candidate, contact and dirty counts; draw calls; scenario, seed, tick, build type, hardware.
 - [ ] **P8.4 Summaries** — [core] average FPS, p50, p95, max, average broadphase, render and contact pairs; test the percentile code.
 - [ ] **P8.5 Run script** — `scripts/run_benchmark.sh` runs every size in Release.
 - [ ] **P8.6 Fix the worst hotspot** — profile, change one thing, record before and after (instanced rendering only if draw calls dominate).

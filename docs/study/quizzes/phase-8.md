@@ -83,3 +83,34 @@ another. What do you do?
 > record the hardware and build type with the numbers.
 
 You:
+
+## P8.3 CSV output
+
+**Q8.3a** Why write every frame instead of just averages?
+
+> Averages hide hitches and trends; per-frame rows allow percentiles,
+> plots over time and matching slow frames to their work counts.
+
+You:
+
+**Q8.3b** Why repeat scenario, seed, build and hardware on every row?
+
+> So rows from many runs can be combined in one table and still be told
+> apart and grouped (tidy data).
+
+You:
+
+**Q8.3c** When must a CSV field be quoted, and how?
+
+> When it holds a comma, a double quote or a line break: wrap it in double
+> quotes and double any quote inside.
+
+You:
+
+**Q8.3d** How did the CSV close the gap left in P8.2?
+
+> The render time is now written and checked: rows from a drawn run must
+> have render time and draw calls, headless rows none, and total ≥
+> simulation + render. A planted "render not timed" now fails.
+
+You:

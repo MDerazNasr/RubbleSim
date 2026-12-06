@@ -1187,3 +1187,15 @@ records the reasoning in a form you can say out loud.
   recording and scenario metrics).
 - **Why:** repeatable, never disturbs the learner, and times exactly the
   work being compared.
+
+## D87. Benchmark CSV: one row per frame, run details on every row (P8.3)
+
+- **Chose:** `--csv FILE` with `--benchmark` writes the header in
+  `kBenchmarkCsvHeader` and a row per measured frame (ms with 3 decimals;
+  export_ms and dirty 0 until Phase 9), with scenario, seed, tick, engine,
+  mode, build type ("debug"/"optimised", the replay's `buildKind`) and
+  hardware (CPU from sysctl with core count, plus GL_RENDERER when drawn).
+- **Alternatives:** a metadata header block then numbers (harder to merge
+  runs); JSON lines (bigger, less tool support for quick plots); per-run
+  summary only (loses the distribution).
+- **Why:** trivially loaded and merged; each row self-describing.

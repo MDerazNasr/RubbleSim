@@ -1901,3 +1901,24 @@ frame to 3.6 ms (debug build): drawing is the bigger cost.
 **Tests:** 2 new unit tests and a new check; all 25 automatic checks pass.
 Four planted bugs: three caught, one (render time) only becomes testable
 with the CSV in the next task.
+
+## P8.3 CSV output
+
+The benchmark can now save **every frame** to a spreadsheet file
+(`--csv FILE`): how long each part took (simulation, its two halves,
+drawing), how much work there was (awake objects, contacts, draw calls),
+and on every row which scene, seed, build and computer it was.
+
+![Every frame of the 500-object run](demos/P8.3-csv.png)
+
+The plot already shows something useful: the simulation's cost follows
+how many objects are awake, but drawing costs about 3 ms all the time
+because it makes **one draw call per object** (509). That's a strong hint
+for P8.6, fixing the worst slowdown.
+
+**Try it:** `./build/rubblesim --scenario configs/bench_500.json
+--benchmark --csv bench.csv`
+
+**Tests:** 4 new unit tests, and the benchmark check now reads the CSV;
+all 25 automatic checks pass. Four planted bugs, all caught, including the
+one P8.2 couldn't catch yet.
