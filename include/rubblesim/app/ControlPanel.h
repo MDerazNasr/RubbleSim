@@ -48,9 +48,10 @@ struct PanelInfo {
   std::uint64_t tick = 0;
   double timeSeconds = 0.0;
   std::size_t objectCount = 0;
-  std::uint64_t stateHash = 0; // the world state's fingerprint (P6.1)
-  std::string settling;        // when things moved and settled (P7.12)
-  std::string drive;           // who drives: a script or you (P7.14)
+  std::uint64_t stateHash = 0;      // the world state's fingerprint (P6.1)
+  std::string settling;             // when things moved and settled (P7.12)
+  std::string drive;                // who drives: a script or you (P7.14)
+  std::vector<std::string> metrics; // the run's measurements (P7.15)
   float framesPerSecond = 0.0F;
   bool paused = false;
   const std::vector<CameraSpec> *cameras = nullptr;

@@ -18,7 +18,7 @@ app, configs = sys.argv[1], pathlib.Path(sys.argv[2])
 SCENARIOS = {"blocked_doorway.json": 900, "stack_collapse.json": 1200,
              "narrow_path.json": 1200}
 METRICS = ("occupancy", "path", "over time", "flattest", "settling",
-           "state hash")
+           "metrics", "state hash")
 
 
 def metrics(*args):

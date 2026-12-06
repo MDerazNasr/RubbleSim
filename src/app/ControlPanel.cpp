@@ -287,6 +287,19 @@ PanelActions drawControlPanel(const PanelInfo &info) {
     }
   }
 
+  // The run's metrics (P7.15), closed at the start so the panel stays short
+  // (they're printed when a scripted run ends, too).
+  if (!info.metrics.empty()) {
+    ImGui::Separator();
+    if (ImGui::CollapsingHeader("Metrics")) {
+      ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 340.0F);
+      for (const std::string &line : info.metrics) {
+        ImGui::TextUnformatted(line.c_str() + 11); // without "metrics    "
+      }
+      ImGui::PopTextWrapPos();
+    }
+  }
+
   // The overlays (P5.9): a checkbox each, with its number key. Closed at the
   // start, so the panel stays short.
   ImGui::Separator();

@@ -38,6 +38,7 @@ add_executable(rubblesim_tests
     sim/test_occupancy.cpp
     sim/test_path_clearance.cpp
     sim/test_path_timeline.cpp
+    sim/test_run_metrics.cpp
     sim/test_settling.cpp
     sim/test_broadphase.cpp
     sim/test_catalogue.cpp
@@ -276,3 +277,11 @@ add_test(NAME rubblesim_scripted_runs
         "${CMAKE_CURRENT_SOURCE_DIR}/check_scripted_runs.py"
         "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs")
 set_tests_properties(rubblesim_scripted_runs PROPERTIES LABELS gpu)
+
+# Jumping in a replay restarts the measurements (P7.12, P7.15).
+add_test(NAME rubblesim_replay_measurements
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_replay_measurements.py"
+        "$<TARGET_FILE:rubblesim>"
+        "${CMAKE_SOURCE_DIR}/configs/stack_collapse.json"
+        "${CMAKE_CURRENT_BINARY_DIR}/measurements")

@@ -26,6 +26,7 @@
 #include "rubblesim/sim/Occupancy.h"
 #include "rubblesim/sim/PathTimeline.h"
 #include "rubblesim/sim/PauseControl.h"
+#include "rubblesim/sim/RunMetrics.h"
 #include "rubblesim/sim/Settling.h"
 
 // c reates a named area for our code. this avoids name comflicys with outher
@@ -144,7 +145,11 @@ private:
   std::optional<Texture> mapNow;   // its picture, for the panel
   std::optional<Texture> mapStart; // and as it was at the start
   void updateFloorMap(const FrameSnapshot &frame);
-  SettleTimer settling; // times chain reactions (P7.12)
+  SettleTimer settling;  // times chain reactions (P7.12)
+  RunMetrics runMetrics; // counts, contacts, displacement, graph (P7.15)
+  // Starts settling, the run metrics and the path timeline from the world
+  // as it is now (after a reset or a replay jump).
+  void restartMeasurements();
   // The run's measurements, the same lines in every mode (P7.14):
   // occupancy, the path and its timeline, settling.
   std::vector<std::string> metricLines();

@@ -15,6 +15,7 @@
 #include "rubblesim/sim/ContactGraph.h"
 #include "rubblesim/sim/Occupancy.h"
 #include "rubblesim/sim/PathTimeline.h"
+#include "rubblesim/sim/RunMetrics.h"
 #include "rubblesim/sim/Settling.h"
 
 #define GLFW_INCLUDE_NONE
@@ -139,11 +140,8 @@ SeekResult Application::seekReplay(std::uint64_t tick) {
   const SeekResult result =
       seekTo(scene.world, std::min(tick, replay->tickCount()), keyframes,
              *replayInput);
-  // A jump isn't motion: time the settling again from here.
-  settling.reset();
-  settling.record(scene.world.objects(), scene.world.frame().timeSeconds);
-  pathTimeline.clear();
-  samplePath();
+  // A jump isn't motion: measure again from here.
+  restartMeasurements();
   return result;
 }
 
@@ -197,8 +195,6 @@ void Application::resetScene() {
   profile.clear(); // a new scene may run on another engine: start again
   // The floor map (P7.10), 10 cm cells over a scenario's arena; this first
   // update is its "before".
-  settling.reset(); // P7.12: where everything starts
-  settling.record(scene.world.objects(), 0.0);
   floorMap.reset();
   if (scenario) {
     const glm::vec2 half{scenario->arena.width / 2.0F,
@@ -206,8 +202,7 @@ void Application::resetScene() {
     floorMap.emplace(-half, half, 0.1F, scene.world.physics().floorHeight);
     updateFloorMap(scene.world.frame());
   }
-  pathTimeline.clear(); // P7.13
-  samplePath();
+  restartMeasurements(); // P7.12 to P7.15: from where everything starts
   if (recording) {
     recordTo(recordPath); // a reset is a new run: record it from tick 0
   }
@@ -642,7 +637,10 @@ std::vector<std::string> Application::metricLines() {
                   flat.length(), flat.fromSeconds, flat.toSeconds);
     lines.emplace_back(line);
   }
-  lines.push_back(settling.describe()); // P7.12
+  lines.push_back(settling.describe());                     // P7.12
+  for (const std::string &metric : runMetrics.describe()) { // P7.15
+    lines.push_back(metric);
+  }
   return lines;
 }
 
@@ -693,6 +691,16 @@ void Application::checkScriptedRun() {
   }
 }
 
+void Application::restartMeasurements() {
+  const double now = scene.world.frame().timeSeconds;
+  settling.reset();
+  settling.record(scene.world.objects(), now);
+  runMetrics.reset();
+  runMetrics.record(scene.world.objects(), scene.world.contacts(), now);
+  pathTimeline.clear();
+  samplePath();
+}
+
 void Application::samplePath() {
   const PathSpec *path = pathToClear();
   const double now = scene.world.frame().timeSeconds;
@@ -723,6 +731,8 @@ void Application::timedStep(const InputCommand &command,
     scene.world.step(command);
   }
   settling.record(scene.world.objects(), scene.world.frame().timeSeconds);
+  runMetrics.record(scene.world.objects(), scene.world.contacts(),
+                    scene.world.frame().timeSeconds);
   samplePath();
   // Checkpoints (P6.5): kept when recording, compared when replaying.
   if (recording) {
@@ -845,6 +855,9 @@ void Application::updatePanel(const FrameSnapshot &frame, bool fixedSize) {
                      : "the scenario's script (arrow keys take over)";
   }
   info.settling = settling.describe().substr(11); // without "settling   "
+  if (scenario) {
+    info.metrics = runMetrics.describe();
+  }
   if (floorMap) {
     // Two small pictures, uploaded again each frame (80 x 80 pixels: far
     // cheaper than anything else drawn).
