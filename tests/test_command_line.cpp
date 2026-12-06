@@ -251,3 +251,15 @@ TEST_CASE("--sensor goes with --screenshot") {
         "--sensor goes with --screenshot: it saves the sensor's view of the "
         "same moment");
 }
+
+TEST_CASE("--depth goes with --sensor") {
+  const ParsedCommandLine parsed =
+      parse({"--scenario", "a.json", "--screenshot", "w.ppm", "--sensor",
+             "s.png", "--depth", "d.pgm"});
+  REQUIRE(parsed.error.empty());
+  REQUIRE(parsed.options.depth);
+  CHECK(parsed.options.depth->string() == "d.pgm");
+  CHECK(parse({"--scenario", "a.json", "--screenshot", "w.ppm", "--depth",
+               "d.pgm"})
+            .error == "--depth goes with --sensor: it is the sensor's depth");
+}

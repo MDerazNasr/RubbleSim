@@ -36,6 +36,7 @@ add_executable(rubblesim_tests
     rendering/test_trajectory_trails.cpp
     rendering/test_draw_parts.cpp
     rendering/test_batching.cpp
+    rendering/test_depth.cpp
     rendering/test_image.cpp
     rendering/test_primitive_factory.cpp
     sim/test_shape_bounds.cpp
@@ -355,3 +356,11 @@ add_test(NAME rubblesim_sensor
         "$<TARGET_FILE:rubblesim>" "${CMAKE_CURRENT_SOURCE_DIR}/data/sensor.json"
         "${CMAKE_CURRENT_BINARY_DIR}/sensor")
 set_tests_properties(rubblesim_sensor PROPERTIES LABELS gpu)
+
+# Depth export against geometry worked out by hand (P9.3).
+add_test(NAME rubblesim_depth
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_depth.py"
+        "$<TARGET_FILE:rubblesim>" "${CMAKE_CURRENT_SOURCE_DIR}/data/sensor.json"
+        "${CMAKE_CURRENT_BINARY_DIR}/depth")
+set_tests_properties(rubblesim_depth PROPERTIES LABELS gpu)

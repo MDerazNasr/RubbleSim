@@ -9,6 +9,7 @@
 #include "rubblesim/profiling/Hardware.h"
 #include "rubblesim/profiling/ScopedTimer.h"
 #include "rubblesim/rendering/Camera.h"
+#include "rubblesim/rendering/Depth.h"
 #include "rubblesim/rendering/OccupancyView.h"
 #include "rubblesim/rendering/OffscreenTarget.h"
 #include "rubblesim/rendering/RobotAnimator.h"
@@ -789,8 +790,31 @@ bool Application::saveSensorFrame(const std::filesystem::path &path) {
   glPixelStorei(GL_PACK_ALIGNMENT, 1);
   glReadPixels(0, 0, sensor.width, sensor.height, GL_RGBA, GL_UNSIGNED_BYTE,
                pixels.data());
+  std::vector<float> depthBuffer;
+  if (depthPath) { // P9.3: the depth buffer, 0 to 1, as drawn
+    depthBuffer.resize(static_cast<std::size_t>(sensor.width) *
+                       static_cast<std::size_t>(sensor.height));
+    glReadPixels(0, 0, sensor.width, sensor.height, GL_DEPTH_COMPONENT,
+                 GL_FLOAT, depthBuffer.data());
+  }
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
   const Image image = fromBottomUpRows(sensor.width, sensor.height, pixels);
+  if (depthPath) {
+    const DepthImage depth =
+        depthFromBuffer(sensor.width, sensor.height, depthBuffer,
+                        sensor.nearMetres, sensor.farMetres);
+    std::filesystem::path preview = *depthPath;
+    preview.replace_extension(".preview.png");
+    try {
+      savePgm16(depth, *depthPath);
+      savePng(depthPreview(depth), preview);
+    } catch (const ImageError &error) {
+      std::cerr << "Cannot write the depth image: " << error.what() << "\n";
+      return false;
+    }
+    std::printf("depth      %s (millimetres) and %s\n",
+                depthPath->string().c_str(), preview.string().c_str());
+  }
   try {
     if (path.extension() == ".png") {
       savePng(image, path);

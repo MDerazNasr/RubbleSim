@@ -89,6 +89,9 @@ public:
   void saveSensorTo(std::filesystem::path path) {
     sensorPath = std::move(path);
   }
+  // With it, the sensor's depth in millimetres (P9.3): a 16-bit PGM, and a
+  // preview PNG beside it.
+  void saveDepthTo(std::filesystem::path path) { depthPath = std::move(path); }
   // Where it writes its one-row summary (P8.5), if anywhere.
   void writeSummaryTo(std::filesystem::path path) {
     summaryPath = std::move(path);
@@ -181,6 +184,7 @@ private:
   std::optional<std::filesystem::path> csvPath;     // P8.3
   std::optional<std::filesystem::path> summaryPath; // P8.5
   std::optional<std::filesystem::path> sensorPath;  // P9.1
+  std::optional<std::filesystem::path> depthPath;   // P9.3
   // Draws the sensor's view offscreen and saves it as a PPM.
   bool saveSensorFrame(const std::filesystem::path &path);
   bool announcedTakeover = false;
