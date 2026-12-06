@@ -4,13 +4,30 @@
 
 // cpp time tools
 #include <chrono>
+#include <cstdint>
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <vector>
 
+#include "rubblesim/app/DemoScene.h"
 #include "rubblesim/app/Input.h"
+#include "rubblesim/profiling/FrameProfile.h"
 #include "rubblesim/rendering/OrbitCamera.h"
 #include "rubblesim/rendering/Renderer.h"
+#include "rubblesim/rendering/RobotAnimator.h"
+#include "rubblesim/rendering/Texture.h"
+#include "rubblesim/replay/Keyframes.h"
+#include "rubblesim/replay/Player.h"
+#include "rubblesim/replay/Recording.h"
+#include "rubblesim/replay/Timeline.h"
+#include "rubblesim/sim/FixedStepClock.h"
+#include "rubblesim/sim/InputSource.h"
+#include "rubblesim/sim/Occupancy.h"
+#include "rubblesim/sim/PathTimeline.h"
+#include "rubblesim/sim/PauseControl.h"
+#include "rubblesim/sim/RunMetrics.h"
+#include "rubblesim/sim/Settling.h"
 
 // c reates a named area for our code. this avoids name comflicys with outher
 // libraries
@@ -32,9 +49,68 @@ public:
   // Where the camera starts, around its usual target.
   void setView(float yawRadians, float pitchRadians, float distance);
 
+  // Replaces the demo scene with a scenario file's, and starts at its first
+  // camera. Prints the problem and returns false if the file has an error.
+  // seed, if given, replaces the file's seed.
+  bool loadScenario(const std::filesystem::path &path,
+                    std::optional<std::uint64_t> seed = std::nullopt);
+
+  // Plays a recording (P6.4): builds its scene and steers the robot with its
+  // commands, in the window, headless or in screenshots, stopping at its end.
+  // Warns if the scene doesn't start as recorded. False if it can't be read.
+  bool loadReplay(const std::filesystem::path &path);
+  // How many ticks the replay holds; 0 if not replaying.
+  std::uint64_t replayLength() const;
+  // After a headless run or before a screenshot, jump the replay to `tick`
+  // (P6.8, --seek), the way the timeline does. Several jumps happen in the
+  // order given (P6.9).
+  void seekAfterRun(std::uint64_t tick) { seekTargets.push_back(tick); }
+
+  // Runs the simulation for `ticks` ticks with no window at all, steered by
+  // the demo drive (or the replay), and prints a summary. Returns the exit
+  // code.
+  int runHeadless(std::int64_t ticks);
+
+  // Builds the scene twice and runs both for `ticks` ticks with the demo
+  // drive's commands, comparing their state hashes every tick (P6.2).
+  // Prints the result; returns 0 if they never differed, 1 if they did.
+  int checkDeterminism(std::int64_t ticks);
+
+  // The benchmark (P8.2): `warmup` ticks, dropped, then `ticks` measured,
+  // with the scenario's drive. `draw`: each tick is a frame drawn offscreen
+  // (hidden window, no vsync, waiting for the GPU); otherwise the
+  // simulation only, with no window at all.
+  int runBenchmark(std::int64_t ticks, std::int64_t warmup, bool draw);
+  // Where runBenchmark writes its samples as CSV (P8.3), if anywhere.
+  void writeBenchmarkTo(std::filesystem::path path) {
+    csvPath = std::move(path);
+  }
+  // Where it writes its one-row summary (P8.5), if anywhere.
+  void writeSummaryTo(std::filesystem::path path) {
+    summaryPath = std::move(path);
+  }
+
+  // Records the run from now on (P6.3): the setup and every tick's command,
+  // saved to `path` when the run ends. Reset starts the recording again.
+  void recordTo(const std::filesystem::path &path);
+
+  // Draws the control panel into screenshots too (for demo pictures).
+  void showPanelInScreenshots() { panelInScreenshots = true; }
+
+  // A scripted run's length in ticks (the scenario's run_seconds), if any.
+  std::optional<std::uint64_t> scriptedRunTicks() const;
+
+  // The pixel look (P7.9): rows to draw the scene at, 0 for full
+  // resolution (from --pixel; a scenario's "look" sets it too).
+  void setPixelHeight(int rows) { pixelHeight = rows; }
+
+  // Turns a debug overlay on or off (from --show / --hide).
+  void setOverlay(Overlay overlay, bool on) { overlays.set(overlay, on); }
+
   // Draws one frame without showing a window, saves it as a PPM image and
   // returns the exit code (0 on success). For checking rendering automatically.
-  int saveScreenshot(const std::filesystem::path &path);
+  // ticks: how many simulation steps to run before drawing.
+  int saveScreenshot(const std::filesystem::path &path, int ticks = 0);
 
 private:
   // void = does not return value
@@ -49,13 +125,23 @@ private:
   void shutdown();
 
   void updateCamera();
-  void update(double deltaTimeSeconds);
+  // Rebuilds the scene from the scenario (or the demo scene), back to tick 0.
+  void resetScene();
+  void applyCamera(const CameraSpec &view);
+  // Dear ImGui: set up after the window, shut down before it goes.
+  void startPanel();
+  void stopPanel();
+  // Describes this frame's panel and acts on its clicks; then draws it.
+  void updatePanel(const FrameSnapshot &frame, bool fixedSize);
+  void drawPanel();
+  // Shows the tick, simulated time and pause state in the window title.
+  void showStatus(const FrameSnapshot &frame);
+  // Runs one world step, adding its time (and its parts') to `sections`.
+  void timedStep(const InputCommand &command, FrameSections &sections);
 
   // stores whether the app should keep looping
   bool isRunning;
   GLFWwindow *window;
-  int frameCount;
-  double totalTimeSeconds;
 
   // steady_clock is a clock from the cpp library
   // time_point stores one moment in time
@@ -65,11 +151,92 @@ private:
   // Everything on the GPU. Empty until startup() creates it; reset before the
   // OpenGL context is destroyed.
   std::optional<Renderer> renderer;
-  // What to draw each frame.
-  std::vector<DrawItem> scene;
+  // Refilled every frame; kept so its memory is reused.
+  DebugLines debugLines;
+  TrajectoryTrails trails; // recent positions, for the trails overlay
+  // The floor map (P7.10): built with the scene, updated before drawing.
+  std::optional<OccupancyGrid> floorMap;
+  std::optional<Texture> mapNow;   // its picture, for the panel
+  std::optional<Texture> mapStart; // and as it was at the start
+  void updateFloorMap(const FrameSnapshot &frame);
+  SettleTimer settling;  // times chain reactions (P7.12)
+  RunMetrics runMetrics; // counts, contacts, displacement, graph (P7.15)
+  // Starts settling, the run metrics and the path timeline from the world
+  // as it is now (after a reset or a replay jump).
+  void restartMeasurements();
+  // The run's measurements, the same lines in every mode (P7.14):
+  // occupancy, the path and its timeline, settling.
+  std::vector<std::string> metricLines();
+  // The window's input: a replay, the scenario's drive with a takeover, or
+  // the keyboard.
+  std::unique_ptr<InputSource> liveCommands();
+  // In the window: says when you take over; at the scripted run's end,
+  // prints the metrics and pauses (once per run).
+  void checkScriptedRun();
+  bool reportedRun = false;
+  std::optional<std::filesystem::path> csvPath;     // P8.3
+  std::optional<std::filesystem::path> summaryPath; // P8.5
+  bool announcedTakeover = false;
+  PathTimeline pathTimeline; // the path's clearance over time (P7.13)
+  // Adds a sample to pathTimeline when one is due (updating the floor map).
+  void samplePath();
+  // The scenario's path to clear (P7.11), if it has one.
+  const PathSpec *pathToClear() const;
+  OverlaySettings overlays; // which debug overlays are on
+  FrameProfile profile;     // where recent frames' time went (P5.10)
+  RobotAnimator robot;      // how the robot model stands (P7.8)
+  // Moves the robot's pose on by `seconds` from the pusher in `frame`.
+  void animateRobot(const FrameSnapshot &frame, float seconds);
+  // The simulation and how to colour it.
+  Scene scene;
+  // Decides how many simulation steps each frame runs.
+  FixedStepClock clock;
+  // Space pauses and resumes; N runs one tick while paused.
+  PauseControl pause;
+  // What the title shows, to skip retitling when nothing changed.
+  std::uint64_t shownTenths = ~std::uint64_t{0};
+  bool shownPaused = false;
+  // Where each tick's command comes from: the keyboard, once the window exists.
+  std::unique_ptr<InputSource> commands;
 
   Input input;
   OrbitCamera camera;
+
+  // Where the scene came from, so Reset can rebuild it; empty for the demo.
+  std::optional<Scenario> scenario;
+  std::string scenarioText;  // the scenario file as loaded, for recordings
+  std::string catalogueText; // the object catalogue it used (P7.5)
+  // The recording in progress and where it goes (P6.3); empty if not asked.
+  std::optional<Recording> recording;
+  std::filesystem::path recordPath;
+  // Saves the recording, if there is one, and says where. False on failure.
+  bool finishRecording();
+  // The recording being played (P6.4) and its checkpoint checks (P6.5);
+  // empty when not replaying.
+  std::optional<Recording> replay;
+  std::optional<ReplayVerifier> verifier;
+  // Snapshots of the replayed world every 120 ticks (P6.6), for jumping
+  // around the timeline. Kept across resets: the replay is the same run.
+  KeyframeStore keyframes;
+  // The replay's commands, looked up by tick when jumping around.
+  std::optional<ReplayInput> replayInput;
+  std::vector<std::uint64_t> seekTargets; // --seek, in order
+  // Moves the replay to `tick` (clamped to its length) through the
+  // keyframes; returns what the jump did.
+  SeekResult seekReplay(std::uint64_t tick);
+  // Replay keys: arrows step a tick (a second with Shift), Home/End.
+  void scrubWithKeys();
+  // Makes `loaded` the scene's source, with the text it came from; `source`
+  // names it in warnings.
+  void useScenario(Scenario loaded, std::string text,
+                   const std::string &source);
+  // What steers the robot with no keyboard: the replay, or the demo drive.
+  std::unique_ptr<InputSource> scriptedCommands() const;
+  std::vector<CameraSpec> cameraPresets;
+  bool panelStarted = false;
+  bool panelInScreenshots = false;
+  int pixelHeight = 0;   // the pixel look's rows; 0 for off
+  int pixelOnRows = 240; // what P switches it to when it's off
 };
 
 } // namespace rubblesim

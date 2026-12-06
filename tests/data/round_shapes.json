@@ -1,0 +1,20 @@
+// Used by tests/check_shapes.py (P4.9): a ball and a capsule, seen straight
+// from the front, to check they are drawn round and not as cylinders. Nothing
+// moves: the picture is taken before the first step.
+{
+  "name": "Round shapes",
+  "seed": 1,
+  "arena": { "width": 12, "depth": 12, "wall_height": 0.6, "wall_thickness": 0.2 },
+  "objects": [
+    // A ball 1 m across, centre at x = -1.
+    { "shape": "sphere", "position": [-1, 0.5, 0], "size": [1, 1, 1],
+      "mass": 5, "color": [0.9, 0.2, 0.2] },
+    // A capsule 1 m across and 2.4 m long, standing up at x = 1.2.
+    { "shape": "capsule", "position": [1.2, 1.2, 0], "size": [1, 2.4, 1],
+      "mass": 5, "color": [0.2, 0.8, 0.3] }
+  ],
+  "cameras": [
+    { "name": "front", "target": [0, 1.2, 0], "yaw_degrees": 0, "pitch_degrees": 0,
+      "distance": 8 }
+  ]
+}

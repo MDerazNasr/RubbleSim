@@ -1,0 +1,22 @@
+// Used by tests/check_grid.py (P5.5): three small crates, seen straight from
+// the front, in 1 m broadphase cells. Two share cell (1, 0, 0); one is alone
+// in cell (-1, 0, 0); cell (0, 0, 0) between them is empty. The arena is wide
+// so the walls' own cells stay far from the camera.
+{
+  "name": "Grid cells",
+  "seed": 1,
+  "cell_size": 1.0,
+  "arena": { "width": 16, "depth": 16, "wall_height": 0.6, "wall_thickness": 0.2 },
+  "objects": [
+    { "shape": "box", "position": [1.25, 0.2, 0.5], "size": [0.4, 0.4, 0.4],
+      "mass": 10, "color": [0.2, 0.3, 0.8] },
+    { "shape": "box", "position": [1.75, 0.2, 0.5], "size": [0.4, 0.4, 0.4],
+      "mass": 10, "color": [0.2, 0.3, 0.8] },
+    { "shape": "box", "position": [-0.5, 0.2, 0.5], "size": [0.4, 0.4, 0.4],
+      "mass": 10, "color": [0.2, 0.3, 0.8] }
+  ],
+  "cameras": [
+    { "name": "front", "target": [0.5, 0.5, 0], "yaw_degrees": 0, "pitch_degrees": 0,
+      "distance": 5 }
+  ]
+}

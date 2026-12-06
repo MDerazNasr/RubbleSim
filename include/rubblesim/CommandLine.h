@@ -1,0 +1,54 @@
+#pragma once
+
+#include "rubblesim/rendering/Overlays.h"
+
+#include <glm/vec3.hpp>
+
+#include <cstdint>
+#include <filesystem>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+namespace rubblesim {
+
+// What the user asked for on the command line.
+struct Options {
+  std::optional<std::filesystem::path> scenario;   // --scenario FILE
+  std::optional<std::uint64_t> seed;               // --seed N
+  std::optional<std::int64_t> ticks;               // --ticks N
+  bool headless = false;                           // --headless
+  bool checkDeterminism = false;                   // --check-determinism
+  std::optional<std::filesystem::path> record;     // --record FILE
+  std::optional<std::filesystem::path> replay;     // --replay FILE
+  std::vector<std::uint64_t> seeks;                // each --seek TICK, in order
+  std::optional<std::filesystem::path> screenshot; // --screenshot FILE
+  std::optional<glm::vec3> view; // --view YAW PITCH DISTANCE (degrees, metres)
+  bool panel = false;            // --panel
+  bool benchmark = false;        // --benchmark (P8.2)
+  std::int64_t warmup = 120;     // --warmup N: ticks dropped first
+  std::optional<std::filesystem::path> csv;     // --csv FILE (P8.3)
+  std::optional<std::filesystem::path> summary; // --summary FILE (P8.5)
+  std::optional<int> pixelHeight;               // --pixel ROWS (0: off)
+  // --show NAME / --hide NAME, in order: each overlay switched on or off.
+  std::vector<std::pair<Overlay, bool>> overlayChanges;
+  bool help = false; // --help or -h
+};
+
+// Either options, or the reason the command line is wrong.
+struct ParsedCommandLine {
+  Options options;
+  std::string error; // empty when the command line is fine
+};
+
+// Reads the arguments after the program's name. Unknown options, missing or
+// malformed values and combinations that make no sense are errors.
+ParsedCommandLine parseCommandLine(std::span<const std::string_view> args);
+
+// The text --help prints.
+std::string usageText();
+
+} // namespace rubblesim

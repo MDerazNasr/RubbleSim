@@ -1,0 +1,23 @@
+// Overlap test (P3.6): crates placed deep inside each other, and one half in a
+// wall, are pushed apart gently over a few ticks without flying apart.
+// Units: metres, kilograms, seconds; angles in degrees.
+{
+  "name": "Overlap test",
+  "seed": 1,
+  "arena": { "width": 6, "depth": 6, "wall_height": 0.6, "wall_thickness": 0.2 },
+
+  "objects": [
+    // A tangle of four crates around the middle: up to 40 cm deep in each other.
+    { "shape": "box", "position": [0, 0.4, 0], "size": [0.8, 0.8, 0.8], "mass": 40,
+      "color": [0.55, 0.30, 0.15] },
+    { "shape": "box", "position": [0.45, 0.3, 0.1], "size": [0.6, 0.6, 0.6], "mass": 10 },
+    { "shape": "box", "position": [-0.35, 0.25, 0.3], "size": [0.5, 0.5, 0.5], "mass": 5,
+      "color": [0.95, 0.85, 0.55] },
+    { "shape": "box", "position": [0.1, 0.25, -0.45], "size": [0.5, 0.5, 0.5], "mass": 5,
+      "color": [0.78, 0.40, 0.18] },
+
+    // A crate half inside the right-hand wall is pushed back into the arena.
+    { "shape": "box", "position": [2.9, 0.3, -1.5], "size": [0.6, 0.6, 0.6], "mass": 15,
+      "color": [0.35, 0.55, 0.75] }
+  ]
+}

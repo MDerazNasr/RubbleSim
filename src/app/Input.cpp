@@ -3,6 +3,8 @@
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 
+#include <algorithm>
+
 namespace rubblesim {
 
 namespace {
@@ -28,6 +30,18 @@ void Input::attach(GLFWwindow *newWindow) {
     auto *input = static_cast<Input *>(glfwGetWindowUserPointer(source));
     input->pendingScroll += static_cast<float>(yOffset);
   });
+
+  // A key press is also an event: polling would miss a tap shorter than a
+  // frame.
+  glfwSetKeyCallback(
+      window, [](GLFWwindow *source, int key, int, int action, int) {
+        auto *input = static_cast<Input *>(glfwGetWindowUserPointer(source));
+        if (action == GLFW_PRESS) {
+          input->pendingPresses.push_back(key);
+        } else if (action == GLFW_REPEAT) {
+          input->pendingRepeats.push_back(key);
+        }
+      });
 }
 
 void Input::update() {
@@ -37,6 +51,21 @@ void Input::update() {
 
   frameScroll = pendingScroll;
   pendingScroll = 0.0F;
+
+  framePresses.swap(pendingPresses);
+  pendingPresses.clear();
+  frameRepeats.swap(pendingRepeats);
+  pendingRepeats.clear();
+}
+
+bool Input::wasPressed(int key) const {
+  return std::find(framePresses.begin(), framePresses.end(), key) !=
+         framePresses.end();
+}
+
+bool Input::wasPressedOrRepeated(int key) const {
+  return wasPressed(key) || std::find(frameRepeats.begin(), frameRepeats.end(),
+                                      key) != frameRepeats.end();
 }
 
 bool Input::isOrbiting() const {

@@ -80,6 +80,59 @@ assert near_line((2.0, 0.0, 0.5)), "grid line x = 2 is missing"
 assert near_line((2.0, 0.0, -1.5)), "grid line x = 2 is missing further away"
 assert not near_line((1.5, 0.0, -0.5)), "grid line in the middle of a square"
 
+# The debug axes (P5.1): the red x axis, 1 cm above the floor, shows where it
+# reaches out past the crate. A line is one pixel wide, so look within one
+# pixel of where it should be for the axis colour, (1.0, 0.2, 0.2): exactly,
+# because a line's colour is unlit. (A line coloured by its own position,
+# (1.2, 0.01, 0), would also look red; its green and blue would be 0.)
+def reddish_near(point):
+    px, py = project(point)
+    for y in range(py - 1, py + 2):
+        for x in range(px - 1, px + 2):
+            start = (y * width + x) * 3
+            r, g, b = data[start : start + 3]
+            if r == 255 and abs(g - 51) <= 2 and abs(b - 51) <= 2:
+                return True
+    return False
+
+
+assert reddish_near((1.2, 0.01, 0.0)), "red x axis is missing past the crate"
+assert not reddish_near((1.2, 0.01, 1.0)), "red away from the x axis"
+# Inside the crate the axis is hidden: debug lines use the depth test.
+assert not reddish_near((0.25, 0.01, 0.0)), "x axis drawn through the crate"
+
+# Bounds (P5.2): the crate is awake at the start, so its bounds are drawn in
+# the awake green, (0.3, 1.0, 0.4), along its edges. The top front edge lies
+# exactly on two faces; debug lines are nudged towards the camera so they
+# still show.
+def colour_near(point, expected):
+    px, py = project(point)
+    for y in range(py - 1, py + 2):
+        for x in range(px - 1, px + 2):
+            start = (y * width + x) * 3
+            if all(abs(a - e) <= 2 for a, e in zip(data[start : start + 3], expected)):
+                return True
+    return False
+
+
+AWAKE = (76, 255, 102)
+# All along the edge, not just here and there: without the nudge the line
+# and the faces fight for each pixel and the line breaks up.
+along = [-0.45 + 0.9 * i / 29 for i in range(30)]
+missing = [x for x in along if not colour_near((x, 1.0, 0.5), AWAKE)]
+assert not missing, f"crate's bounds broken at x = {missing}"
+assert not colour_near((0.0, 0.5, 0.5), AWAKE), "bounds line across the face"
+# The walls' bounds lie on their faces. Where an edge runs along a face, not
+# along the outline, only the nudge towards the camera keeps it showing:
+# without it this edge vanished completely. The left wall's bottom inner
+# edge (x = -5.01, y = 0), where it is in the picture, in the static grey.
+STATIC = (191, 191, 204)
+points = [(-5.01, 0.0, -4.0 + 8.0 * i / 39) for i in range(40)]
+seen = [p for p in points if 1 <= project(p)[0] < width - 1 and 1 <= project(p)[1] < height - 1]
+assert len(seen) >= 20, "the left wall's edge should be in the picture"
+missing = [p[2] for p in seen if not colour_near(p, STATIC)]
+assert not missing, f"left wall's bounds broken at z = {missing}"
+
 # The inside of the back wall (z = -5) faces +Z.
 x, y = project((1.0, 0.5, -5.0))
 check("back wall", x, y, lit(2, (0.34, 0.36, 0.40)))

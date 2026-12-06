@@ -27,9 +27,9 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 echo "==> Checking formatting"
 if command -v clang-format >/dev/null; then
-  if ! git ls-files '*.cpp' '*.h' | xargs clang-format --dry-run --Werror; then
+  if ! git ls-files --cached --others --exclude-standard '*.cpp' '*.h' | xargs clang-format --dry-run --Werror; then
     echo "Some files are not formatted. Fix them with:" >&2
-    echo "  git ls-files '*.cpp' '*.h' | xargs clang-format -i" >&2
+    echo "  git ls-files --cached --others --exclude-standard '*.cpp' '*.h' | xargs clang-format -i" >&2
     exit 1
   fi
 else

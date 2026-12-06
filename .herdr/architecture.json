@@ -1,20 +1,218 @@
 {
   "title": "RubbleSim architecture",
   "nodes": [
-    { "id": "app", "label": "App + input", "paths": ["src/main.cpp", "src/app/**", "include/rubblesim/app/**", "include/rubblesim/Application.h"] },
-    { "id": "config", "label": "Scenarios", "paths": ["configs/**", "**/ScenarioLoader.*"] },
-    { "id": "build", "label": "Build + tests", "paths": ["CMakeLists.txt", "tests/**", "scripts/**", ".clang-format"], "cmds": ["cmake", "ctest", "scripts/build.sh"] },
-    { "id": "replay", "label": "Replay", "paths": ["src/replay/**", "include/rubblesim/replay/**"], "cmds": ["--replay", "--record"] },
-    { "id": "world", "label": "Sim world", "paths": ["src/sim/**", "include/rubblesim/sim/**"] },
-    { "id": "collision", "label": "Collision", "paths": ["src/collision/**", "include/rubblesim/collision/**", "src/physics/**", "include/rubblesim/physics/**"] },
-    { "id": "render", "label": "Renderer", "paths": ["src/rendering/**", "include/rubblesim/rendering/**", "shaders/**"] },
-    { "id": "profile", "label": "Profiling", "paths": ["src/profiling/**", "include/rubblesim/profiling/**"], "cmds": ["--benchmark", "run_benchmark"] },
-    { "id": "export", "label": "Export", "paths": ["src/export/**", "include/rubblesim/export/**"], "cmds": ["--export-frame"] },
-    { "id": "ui", "label": "Debug UI", "paths": ["src/ui/**", "include/rubblesim/ui/**"] }
+    {
+      "id": "app",
+      "label": "App + input",
+      "paths": [
+        "src/main.cpp",
+        "src/app/**",
+        "include/rubblesim/app/**",
+        "include/rubblesim/Application.h"
+      ]
+    },
+    {
+      "id": "config",
+      "label": "Scenarios",
+      "paths": [
+        "configs/**",
+        "**/Scenario.*",
+        "**/SceneBuilder.*"
+      ]
+    },
+    {
+      "id": "build",
+      "label": "Build + tests",
+      "paths": [
+        "CMakeLists.txt",
+        "tests/**",
+        "scripts/**",
+        ".clang-format"
+      ],
+      "cmds": [
+        "cmake",
+        "ctest",
+        "scripts/build.sh"
+      ]
+    },
+    {
+      "id": "replay",
+      "label": "Replay",
+      "paths": [
+        "src/replay/**",
+        "include/rubblesim/replay/**"
+      ],
+      "cmds": [
+        "--replay",
+        "--record"
+      ]
+    },
+    {
+      "id": "world",
+      "label": "Sim world",
+      "paths": [
+        "src/sim/**",
+        "include/rubblesim/sim/**"
+      ]
+    },
+    {
+      "id": "collision",
+      "label": "Collision",
+      "paths": [
+        "tests/sim/test_spatial_hash.cpp",
+        "include/rubblesim/sim/SpatialHash.h",
+        "src/sim/SpatialHash.cpp",
+        "tests/sim/test_support.cpp",
+        "include/rubblesim/sim/Support.h",
+        "src/sim/Support.cpp",
+        "tests/sim/test_pusher_contacts.cpp",
+        "tests/sim/test_position_correction.cpp",
+        "tests/sim/test_friction.cpp",
+        "tests/sim/test_sleep.cpp",
+        "include/rubblesim/sim/Sleep.h",
+        "src/sim/Sleep.cpp",
+        "src/sim/Solver.cpp",
+        "include/rubblesim/sim/Solver.h",
+        "tests/sim/test_solver.cpp",
+        "src/sim/Contact.cpp",
+        "include/rubblesim/sim/Contact.h",
+        "tests/sim/test_contact.cpp",
+        "src/sim/Broadphase.cpp",
+        "include/rubblesim/sim/Broadphase.h",
+        "tests/sim/test_broadphase.cpp",
+        "src/sim/Aabb.cpp",
+        "include/rubblesim/sim/Aabb.h",
+        "tests/sim/test_aabb.cpp",
+        "src/collision/**",
+        "include/rubblesim/collision/**",
+        "include/rubblesim/sim/ContactGraph.h",
+        "src/sim/ContactGraph.cpp",
+        "tests/sim/test_contact_graph.cpp"
+      ]
+    },
+    {
+      "id": "mujoco",
+      "label": "Physics engines",
+      "paths": [
+        "src/physics/**",
+        "include/rubblesim/physics/**",
+        "tests/physics/**",
+        "**/WorldState.h"
+      ],
+      "cmds": [
+        "mujoco"
+      ]
+    },
+    {
+      "id": "render",
+      "label": "Renderer",
+      "paths": [
+        "src/rendering/**",
+        "include/rubblesim/rendering/**",
+        "shaders/**",
+        "assets/**"
+      ]
+    },
+    {
+      "id": "profile",
+      "label": "Profiling",
+      "paths": [
+        "src/profiling/**",
+        "include/rubblesim/profiling/**"
+      ],
+      "cmds": [
+        "--benchmark",
+        "run_benchmark"
+      ]
+    },
+    {
+      "id": "export",
+      "label": "Export",
+      "paths": [
+        "src/export/**",
+        "include/rubblesim/export/**"
+      ],
+      "cmds": [
+        "--export-frame"
+      ]
+    },
+    {
+      "id": "ui",
+      "label": "Debug UI",
+      "paths": [
+        "src/ui/**",
+        "include/rubblesim/ui/**",
+        "**/ControlPanel.*"
+      ]
+    },
+    {
+      "id": "occupancy",
+      "label": "Occupancy + metrics",
+      "paths": [
+        "**/Occupancy.*",
+        "tests/sim/test_occupancy.cpp",
+        "**/RunMetrics.*",
+        "**/Settling.*",
+        "**/PathTimeline.*",
+        "**/OccupancyView.*",
+        "tests/sim/test_run_metrics.cpp",
+        "tests/sim/test_settling.cpp",
+        "tests/sim/test_path_timeline.cpp",
+        "tests/sim/test_path_clearance.cpp",
+        "tests/check_scripted_runs.py",
+        "tests/check_replay_measurements.py",
+        "tests/check_occupancy_view.py"
+      ]
+    }
   ],
   "edges": [
-    ["app", "replay"], ["replay", "world"], ["config", "world"],
-    ["world", "collision"], ["world", "render"], ["world", "profile"], ["world", "export"],
-    ["render", "ui"], ["profile", "ui"]
+    [
+      "app",
+      "replay"
+    ],
+    [
+      "replay",
+      "world"
+    ],
+    [
+      "config",
+      "world"
+    ],
+    [
+      "world",
+      "collision"
+    ],
+    [
+      "world",
+      "render"
+    ],
+    [
+      "world",
+      "profile"
+    ],
+    [
+      "world",
+      "export"
+    ],
+    [
+      "render",
+      "ui"
+    ],
+    [
+      "profile",
+      "ui"
+    ],
+    [
+      "world",
+      "mujoco"
+    ],
+    [
+      "world",
+      "occupancy"
+    ],
+    [
+      "occupancy",
+      "ui"
+    ]
   ]
 }

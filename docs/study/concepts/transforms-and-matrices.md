@@ -109,6 +109,29 @@ is why engines store orientation as **quaternions**. RubbleSim V1 doesn't rotate
 bodies dynamically, so Euler angles are enough. This is a good interview
 follow-up to have ready.)
 
+### What scaling can't do: capsules (P4.9)
+
+Scaling stretches everything in the mesh by the same factor along an axis.
+That's fine for a box or a cylinder (a longer cylinder is a stretched short
+one) and for a ball scaled equally every way. It is **wrong for a capsule**:
+a capsule 2 m long isn't a 1 m capsule stretched, because its round ends stay
+round. Stretching one mesh would turn the ends into ovals (an ellipsoid
+"pill"). The usual fixes: build a mesh for each proportion, or draw the
+capsule from **pieces**, each with its own model matrix: a cylinder for the
+straight part and a ball at each end. RubbleSim draws pieces (P4.9).
+
+### Building a ball: the UV sphere (P4.9)
+
+A "UV sphere" is built like a globe: lines of latitude (rings, pole to pole)
+and longitude (segments, around). Each vertex is
+`(sin φ cos θ, cos φ, sin φ sin θ) × radius`, where φ goes 0 → π from the
+top pole and θ 0 → 2π around; its normal is the same direction (on a ball,
+"out" is "away from the centre"), which makes the shading smooth. Each
+patch between two rings and two segments is two triangles, except at the
+poles, where one of the two has no area. The alternative, an **icosphere**
+(a subdivided 20-sided solid), spreads triangles more evenly but has no
+simple grid; UV spheres are the common default.
+
 ## GLM, the maths library
 
 GLM copies GLSL's types and functions in C++:
@@ -128,6 +151,34 @@ order, even though it reads "translate first". That surprises everyone once.
 
 GLM stores matrices **column-major** (column by column in memory), which is
 what OpenGL expects, so a `glm::mat4` can be sent to a shader directly.
+
+## Models made of parts: parent and child transforms (P7.7)
+
+The robot is twelve boxes, a cylinder and a ball that move together with
+the blade. Each part is placed **relative to its parent** (here, the
+blade), then the parent's transform takes it into the world:
+
+```text
+world position = parent position + parent rotation * local position
+world rotation = parent rotation * local rotation
+```
+
+That is the composition of transforms from "Order matters" (parent ×
+child), written out for position and rotation. Turn the blade a quarter
+turn and every part turns with it about the blade's centre, without any
+part knowing the blade's heading. This is a **scene graph** (or
+**transform hierarchy**): game engines, robot description formats (URDF:
+links and joints) and animation skeletons all work this way, with chains
+several levels deep (blade → body → arm → hand).
+
+Two more tools the robot needs:
+
+- **Pointing a part along a direction:** an arm is a box whose long side
+  (its local +y) must point from shoulder to hand. The turn that takes +y
+  to a direction d is about the axis +y × d by the angle between them
+  (`atan2(|+y × d|, +y · d)`, robust even near 0° and 180°).
+- **Turning about a pivot:** leaning turns the upper body about the hips,
+  not about the world's origin: `pivot + turn * (point − pivot)`.
 
 ## How to say it in an interview
 

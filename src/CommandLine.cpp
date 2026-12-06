@@ -1,0 +1,255 @@
+#include "rubblesim/CommandLine.h"
+
+#include <charconv>
+#include <cstdlib>
+
+namespace rubblesim {
+
+namespace {
+
+// Whole-string conversions: "12abc" and "" are errors, not 12 and 0.
+template <typename Integer>
+std::optional<Integer> toInteger(std::string_view text) {
+  Integer value{};
+  const auto [end, error] =
+      std::from_chars(text.data(), text.data() + text.size(), value);
+  if (error != std::errc{} || end != text.data() + text.size()) {
+    return std::nullopt;
+  }
+  return value;
+}
+
+std::optional<float> toFloat(std::string_view text) {
+  // std::from_chars for floats is missing from some standard libraries
+  // (older libc++), so use strtof on a copy that ends in '\0'.
+  const std::string copy(text);
+  char *end = nullptr;
+  const float value = std::strtof(copy.c_str(), &end);
+  if (copy.empty() || end != copy.c_str() + copy.size()) {
+    return std::nullopt;
+  }
+  return value;
+}
+
+} // namespace
+
+std::string usageText() {
+  return "usage: rubblesim [options]\n"
+         "\n"
+         "  --scenario FILE      load a scenario (default: the demo scene)\n"
+         "  --seed N             use this seed instead of the scenario's\n"
+         "  --headless           run without a window; needs --ticks, unless\n"
+         "                       the scenario has \"run_seconds\"\n"
+         "  --check-determinism  run twice for --ticks ticks and report the\n"
+         "                       first tick and object that differ\n"
+         "  --ticks N            how many ticks to run (headless), or to run\n"
+         "                       before a screenshot\n"
+         "  --screenshot FILE    draw one frame offscreen to FILE (.ppm)\n"
+         "  --record FILE        save the run (setup and every tick's\n"
+         "                       command) to FILE when it ends (.json)\n"
+         "  --replay FILE        play a recording (with the window,\n"
+         "                       --headless or --screenshot)\n"
+         "  --seek TICK          after --ticks, jump the replay to TICK\n"
+         "                       (headless or screenshot); repeat to jump\n"
+         "                       several times, in order\n"
+         "  --view YAW PITCH D   screenshot camera: degrees, degrees, metres\n"
+         "  --panel              draw the control panel in the screenshot\n"
+         "  --benchmark          time a scenario's run, drawn offscreen (with\n"
+         "                       --headless: the simulation only); --ticks N\n"
+         "                       or its run_seconds\n"
+         "  --csv FILE           with --benchmark: write every measured frame\n"
+         "                       as a CSV row\n"
+         "  --summary FILE       with --benchmark: write the summary as a\n"
+         "                       one-row CSV\n"
+         "  --warmup N           ticks to run and drop before measuring\n"
+         "                       (default 120)\n"
+         "  --pixel ROWS         the pixel look: draw ROWS rows tall, scaled\n"
+         "                       up (0 turns it off)\n"
+         "  --show NAME          turn a debug overlay on (bounds, contacts,\n"
+         "                       graph, velocity, trails, grid, labels, axes,\n"
+         "                       occupancy)\n"
+         "  --hide NAME          turn one off\n"
+         "  -h, --help           show this help\n"
+         "\n"
+         "With no options, opens a window on the demo scene.\n";
+}
+
+ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
+  ParsedCommandLine result;
+  Options &options = result.options;
+  const auto failWith = [&result](std::string message) {
+    result.error = std::move(message);
+    return result;
+  };
+
+  for (std::size_t i = 0; i < args.size(); ++i) {
+    const std::string_view arg = args[i];
+    // The value after an option, if there is one.
+    const auto value =
+        [&](std::size_t offset) -> std::optional<std::string_view> {
+      if (i + offset >= args.size()) {
+        return std::nullopt;
+      }
+      return args[i + offset];
+    };
+
+    if (arg == "-h" || arg == "--help") {
+      options.help = true;
+    } else if (arg == "--headless") {
+      options.headless = true;
+    } else if (arg == "--check-determinism") {
+      options.checkDeterminism = true;
+    } else if (arg == "--panel") {
+      options.panel = true;
+    } else if (arg == "--scenario" || arg == "--screenshot" ||
+               arg == "--record" || arg == "--replay") {
+      const auto file = value(1);
+      if (!file || file->starts_with("--")) {
+        return failWith(std::string(arg) + " needs a file name");
+      }
+      (arg == "--scenario"     ? options.scenario
+       : arg == "--screenshot" ? options.screenshot
+       : arg == "--record"     ? options.record
+                               : options.replay) = std::filesystem::path(*file);
+      ++i;
+    } else if (arg == "--seed") {
+      const auto text = value(1);
+      const auto seed = text ? toInteger<std::uint64_t>(*text) : std::nullopt;
+      if (!seed) {
+        return failWith("--seed needs a whole number of 0 or more");
+      }
+      options.seed = *seed;
+      ++i;
+    } else if (arg == "--summary") {
+      const auto path = value(1);
+      if (!path) {
+        return failWith("--summary needs a file name");
+      }
+      options.summary = std::filesystem::path(*path);
+      ++i;
+    } else if (arg == "--csv") {
+      const auto path = value(1);
+      if (!path) {
+        return failWith("--csv needs a file name");
+      }
+      options.csv = std::filesystem::path(*path);
+      ++i;
+    } else if (arg == "--benchmark") {
+      options.benchmark = true;
+    } else if (arg == "--warmup") {
+      const auto text = value(1);
+      const auto ticks = text ? toInteger<std::int64_t>(*text) : std::nullopt;
+      if (!ticks || *ticks < 0) {
+        return failWith("--warmup needs a whole number of 0 or more");
+      }
+      options.warmup = *ticks;
+      ++i;
+    } else if (arg == "--pixel") {
+      const auto text = value(1);
+      const auto rows = text ? toInteger<int>(*text) : std::nullopt;
+      if (!rows || *rows < 0) {
+        return failWith("--pixel needs a number of rows, 0 or more");
+      }
+      options.pixelHeight = *rows;
+      ++i;
+    } else if (arg == "--seek") {
+      const auto text = value(1);
+      const auto tick = text ? toInteger<std::uint64_t>(*text) : std::nullopt;
+      if (!tick) {
+        return failWith("--seek needs a tick: a whole number of 0 or more");
+      }
+      options.seeks.push_back(*tick);
+      ++i;
+    } else if (arg == "--ticks") {
+      const auto text = value(1);
+      const auto ticks = text ? toInteger<std::int64_t>(*text) : std::nullopt;
+      if (!ticks || *ticks < 0) {
+        return failWith("--ticks needs a whole number of 0 or more");
+      }
+      options.ticks = *ticks;
+      ++i;
+    } else if (arg == "--show" || arg == "--hide") {
+      const auto name = value(1);
+      const auto overlay = name ? overlayNamed(*name) : std::nullopt;
+      if (!overlay) {
+        std::string names;
+        for (const OverlayInfo &info : overlayList()) {
+          names += (names.empty() ? "" : ", ") + std::string(info.name);
+        }
+        return failWith(std::string(arg) + " needs an overlay: " + names);
+      }
+      options.overlayChanges.emplace_back(*overlay, arg == "--show");
+      ++i;
+    } else if (arg == "--view") {
+      glm::vec3 view{};
+      for (int part = 0; part < 3; ++part) {
+        const auto text = value(1 + static_cast<std::size_t>(part));
+        const auto number = text ? toFloat(*text) : std::nullopt;
+        if (!number) {
+          return failWith("--view needs three numbers: yaw pitch distance");
+        }
+        view[part] = *number;
+      }
+      options.view = view;
+      i += 3;
+    } else {
+      return failWith("unknown option '" + std::string(arg) + "'");
+    }
+  }
+
+  // Combinations that can't be right.
+  if (options.record && (options.screenshot || options.checkDeterminism)) {
+    return failWith("--record works with a window or --headless only");
+  }
+  if (options.checkDeterminism && !options.ticks) {
+    return failWith("--check-determinism needs --ticks N: how long to run");
+  }
+  if (options.checkDeterminism && (options.headless || options.screenshot)) {
+    return failWith(
+        "--check-determinism can't be used with --headless or --screenshot");
+  }
+  if (!options.seeks.empty() &&
+      (!options.replay || !(options.headless || options.screenshot))) {
+    return failWith("--seek needs --replay, and --headless or --screenshot");
+  }
+  if (options.replay && (options.scenario || options.seed)) {
+    return failWith("--replay brings its own scenario and seed: leave out "
+                    "--scenario and --seed");
+  }
+  if (options.headless && !options.ticks && !options.replay &&
+      !options.scenario) {
+    return failWith("--headless needs --ticks N: how long to run");
+  }
+  if (options.csv && !options.benchmark) {
+    return failWith("--csv needs --benchmark: it holds a benchmark's frames");
+  }
+  if (options.summary && !options.benchmark) {
+    return failWith("--summary needs --benchmark: it summarises a benchmark");
+  }
+  if (options.benchmark && !options.scenario) {
+    return failWith("--benchmark needs --scenario: what to measure");
+  }
+  if (options.benchmark && (options.screenshot || options.replay ||
+                            options.record || options.checkDeterminism)) {
+    return failWith("--benchmark runs on its own (with --headless for the "
+                    "simulation only)");
+  }
+  if (options.headless && options.screenshot) {
+    return failWith("--headless and --screenshot can't be used together");
+  }
+  if (options.ticks && !options.headless && !options.screenshot &&
+      !options.checkDeterminism && !options.benchmark) {
+    return failWith(
+        "--ticks needs --headless, --screenshot, --check-determinism or "
+        "--benchmark");
+  }
+  if (options.seed && !options.scenario) {
+    return failWith("--seed needs --scenario: the demo scene has no seed");
+  }
+  if ((options.view || options.panel) && !options.screenshot) {
+    return failWith("--view and --panel only apply to --screenshot");
+  }
+  return result;
+}
+
+} // namespace rubblesim

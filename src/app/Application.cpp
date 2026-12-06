@@ -1,22 +1,54 @@
 #include "rubblesim/Application.h"
 #include "rubblesim/Version.h"
+#include "rubblesim/app/ControlPanel.h"
 #include "rubblesim/app/DemoScene.h"
+#include "rubblesim/app/KeyboardInput.h"
+#include "rubblesim/profiling/Benchmark.h"
+#include "rubblesim/profiling/BenchmarkCsv.h"
+#include "rubblesim/profiling/BenchmarkSummary.h"
+#include "rubblesim/profiling/Hardware.h"
+#include "rubblesim/profiling/ScopedTimer.h"
+#include "rubblesim/rendering/Camera.h"
+#include "rubblesim/rendering/OccupancyView.h"
+#include "rubblesim/rendering/OffscreenTarget.h"
+#include "rubblesim/rendering/RobotAnimator.h"
+#include "rubblesim/rendering/ScreenLabels.h"
 #include "rubblesim/rendering/Screenshot.h"
+#include "rubblesim/replay/Determinism.h"
+#include "rubblesim/replay/Player.h"
+#include "rubblesim/replay/StateHash.h"
+#include "rubblesim/sim/ContactGraph.h"
+#include "rubblesim/sim/Occupancy.h"
+#include "rubblesim/sim/PathTimeline.h"
+#include "rubblesim/sim/RunMetrics.h"
+#include "rubblesim/sim/Settling.h"
 
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 #include <glad/gl.h>
 
+#include <imgui.h>
+#include <imgui_impl_glfw.h>
+#include <imgui_impl_opengl3.h>
+
+#include <algorithm>
 #include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <functional>
 #include <iostream>
+#include <iterator>
+#include <random>
 
 namespace rubblesim {
 
 Application::Application()
-    : isRunning(true), window(nullptr), frameCount(0), totalTimeSeconds(0.0),
+    : isRunning(true), window(nullptr),
       previousFrameTime(std::chrono::steady_clock::now()),
-      scene(makeDemoScene()) {
+      scene(makeDemoScene()), clock(scene.world.timestepSeconds()) {
   camera.target = {0.0F, 0.5F, 0.0F}; // the middle of the crate
+  cameraPresets = demoCameras();
 }
 
 void Application::setView(float yawRadians, float pitchRadians,
@@ -24,6 +56,306 @@ void Application::setView(float yawRadians, float pitchRadians,
   camera.yawRadians = yawRadians;
   camera.pitchRadians = pitchRadians;
   camera.distance = distance;
+}
+
+bool Application::loadScenario(const std::filesystem::path &path,
+                               std::optional<std::uint64_t> seed) {
+  Scenario loaded;
+  try {
+    loaded = rubblesim::loadScenario(path);
+  } catch (const ScenarioError &error) {
+    std::cerr << error.what() << "\n";
+    return false;
+  }
+  catalogueText = defaultCatalogue().sourceJson;
+  if (seed) {
+    loaded.seed = *seed;
+  } else if (loaded.freshSeed) {
+    // "seed": "fresh" (P7.5): a different mix every run. random_device asks
+    // the system for unpredictable bits; six digits are easy to retype.
+    std::random_device entropy;
+    loaded.seed = 100000 + entropy() % 900000;
+    std::cout << "Seed " << loaded.seed << " (fresh: repeat this run with "
+              << "--seed " << loaded.seed << ")\n";
+  }
+  // The file's text too, so a recording can carry the scenario with it.
+  std::ifstream file(path, std::ios::binary);
+  useScenario(std::move(loaded),
+              std::string(std::istreambuf_iterator<char>(file), {}),
+              path.string());
+  return true;
+}
+
+void Application::useScenario(Scenario loaded, std::string text,
+                              const std::string &source) {
+  if (loaded.pixelHeight > 0) {
+    pixelHeight = loaded.pixelHeight;
+    pixelOnRows = loaded.pixelHeight;
+  }
+  scenario = std::move(loaded);
+  scenarioText = std::move(text);
+  resetScene();
+  for (const std::string &warning : scene.warnings) {
+    std::cerr << source << ": warning: " << warning << "\n";
+  }
+  cameraPresets = scenario->cameras;
+  cameraPresets.push_back(topCamera());
+  if (!scenario->cameras.empty()) {
+    applyCamera(scenario->cameras.front());
+  }
+  std::cout << "Loaded scenario \"" << scenario->name << "\" ("
+            << scene.world.objects().size() << " objects)\n";
+}
+
+bool Application::loadReplay(const std::filesystem::path &path) {
+  std::optional<Scenario> recorded;
+  try {
+    replay = loadRecording(path);
+    recorded = scenarioOf(*replay);
+  } catch (const RecordingError &error) {
+    std::cerr << error.what() << "\n";
+    replay.reset();
+    return false;
+  }
+  // Re-recording a replay keeps the catalogue it was made with.
+  catalogueText = replay->catalogueJson.value_or(defaultCatalogue().sourceJson);
+  if (recorded) {
+    useScenario(std::move(*recorded), *replay->scenarioJson, path.string());
+  } else {
+    resetScene(); // the demo scene
+  }
+  // Built from the file: does it start where the recording did?
+  for (const std::string &problem : checkReplayStart(*replay, scene.world)) {
+    std::cerr << path.string() << ": warning: " << problem << "\n";
+  }
+  verifier.emplace(replay->checkpoints);
+  replayInput.emplace(replay->commands);
+  keyframes.clear();
+  keyframes.capture(scene.world); // tick 0
+  std::cout << "Replaying " << replay->tickCount() << " ticks from "
+            << path.string() << ", checking " << replay->checkpoints.size()
+            << " checkpoints\n";
+  return true;
+}
+
+SeekResult Application::seekReplay(std::uint64_t tick) {
+  if (!replay) {
+    return {};
+  }
+  const SeekResult result =
+      seekTo(scene.world, std::min(tick, replay->tickCount()), keyframes,
+             *replayInput);
+  // A jump isn't motion: measure again from here.
+  restartMeasurements();
+  return result;
+}
+
+void Application::scrubWithKeys() {
+  const bool shift = glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS ||
+                     glfwGetKey(window, GLFW_KEY_RIGHT_SHIFT) == GLFW_PRESS;
+  std::optional<ScrubAction> action;
+  if (input.wasPressedOrRepeated(GLFW_KEY_LEFT)) {
+    action = shift ? ScrubAction::BackSecond : ScrubAction::BackTick;
+  } else if (input.wasPressedOrRepeated(GLFW_KEY_RIGHT)) {
+    action = shift ? ScrubAction::ForwardSecond : ScrubAction::ForwardTick;
+  } else if (input.wasPressed(GLFW_KEY_HOME)) {
+    action = ScrubAction::Start;
+  } else if (input.wasPressed(GLFW_KEY_END)) {
+    action = ScrubAction::End;
+  }
+  if (action) {
+    const std::uint64_t perSecond = static_cast<std::uint64_t>(
+        std::lround(1.0 / scene.world.timestepSeconds()));
+    seekReplay(scrubTarget(scene.world.tick(), replay->tickCount(), perSecond,
+                           *action));
+  }
+}
+
+std::uint64_t Application::replayLength() const {
+  return replay ? replay->tickCount() : 0;
+}
+
+std::unique_ptr<InputSource> Application::scriptedCommands() const {
+  if (replay) {
+    return std::make_unique<ReplayInput>(replay->commands);
+  }
+  if (scenario && !scenario->drive.empty()) { // the scenario's own (P7.11)
+    return std::make_unique<ScriptedInput>(
+        driveKeys(scenario->drive, scenario->stepsPerSecond));
+  }
+  return std::make_unique<ScriptedInput>(demoDrive());
+}
+
+void Application::resetScene() {
+  scene = scenario ? buildScene(*scenario) : makeDemoScene();
+  clock = FixedStepClock(scene.world.timestepSeconds());
+  trails.clear();
+  robot.reset();
+  // A new run: the script starts again from tick 0 (P7.14).
+  reportedRun = false;
+  announcedTakeover = false;
+  if (window != nullptr) {
+    commands = liveCommands();
+  }
+  profile.clear(); // a new scene may run on another engine: start again
+  // The floor map (P7.10), 10 cm cells over a scenario's arena; this first
+  // update is its "before".
+  floorMap.reset();
+  if (scenario) {
+    const glm::vec2 half{scenario->arena.width / 2.0F,
+                         scenario->arena.depth / 2.0F};
+    floorMap.emplace(-half, half, 0.1F, scene.world.physics().floorHeight);
+    updateFloorMap(scene.world.frame());
+  }
+  restartMeasurements(); // P7.12 to P7.15: from where everything starts
+  if (recording) {
+    recordTo(recordPath); // a reset is a new run: record it from tick 0
+  }
+  if (replay) {
+    verifier.emplace(replay->checkpoints); // checked again from the start
+  }
+}
+
+void Application::recordTo(const std::filesystem::path &path) {
+  recordPath = path;
+  recording = beginRecording(
+      scene.world,
+      scenario ? std::optional<std::string>(scenarioText) : std::nullopt,
+      scenario ? scenario->seed : 0,
+      // The catalogue too (P7.5): the replay then
+      // makes the same kinds even if
+      // configs/objects.json changes.
+      scenario ? std::optional<std::string>(catalogueText) : std::nullopt);
+}
+
+bool Application::finishRecording() {
+  if (!recording) {
+    return true;
+  }
+  recording->addCheckpoint(scene.world, true); // end on a checkpoint
+  try {
+    saveRecording(*recording, recordPath);
+  } catch (const RecordingError &error) {
+    std::cerr << error.what() << "\n";
+    return false;
+  }
+  std::cout << "Recorded " << recording->tickCount() << " ticks to "
+            << recordPath.string() << "\n";
+  return true;
+}
+
+void Application::applyCamera(const CameraSpec &view) {
+  camera.target = view.target;
+  setView(view.yawRadians, view.pitchRadians, view.distance);
+}
+
+int Application::runHeadless(std::int64_t ticks) {
+  const std::unique_ptr<InputSource> drive = scriptedCommands();
+  if (replay && static_cast<std::uint64_t>(ticks) > replay->tickCount()) {
+    std::cerr << "note: the recording ends at tick " << replay->tickCount()
+              << "; the robot stands still after that\n";
+  }
+  FrameSections total; // every step's time, added up
+  const auto start = std::chrono::steady_clock::now();
+  for (std::int64_t i = 0; i < ticks; ++i) {
+    timedStep(drive->commandFor(scene.world.tick()), total);
+  }
+  const std::chrono::duration<double> wall =
+      std::chrono::steady_clock::now() - start;
+  std::vector<SeekResult> jumps;
+  for (const std::uint64_t target : seekTargets) {
+    jumps.push_back(seekReplay(target));
+  }
+
+  const FrameSnapshot frame = scene.world.frame();
+  std::printf("scenario   %s\n",
+              scenario ? scenario->name.c_str() : "Demo scene");
+  if (scenario) {
+    std::printf("seed       %llu\n",
+                static_cast<unsigned long long>(scenario->seed));
+  }
+  std::printf("objects    %zu\n", frame.objects.size());
+  std::printf("ticks      %llu (%.2f s simulated)\n",
+              static_cast<unsigned long long>(frame.tick), frame.timeSeconds);
+  std::printf(
+      "wall time  %.2f ms (%.0f ticks per second)\n", wall.count() * 1000.0,
+      wall.count() > 0.0 ? static_cast<double>(ticks) / wall.count() : 0.0);
+  std::printf("stepping   %.2f ms", total.simulationSeconds * 1000.0);
+  if (total.phasesMeasured) {
+    std::printf(" (broadphase %.2f ms, contacts %.2f ms)",
+                total.broadphaseSeconds * 1000.0,
+                total.contactSeconds * 1000.0);
+  }
+  std::printf("\n");
+  if (frame.pusherId) {
+    const glm::vec3 &at = frame.objects[*frame.pusherId].transform.position;
+    std::printf("pusher at  (%.3f, %.3f, %.3f)\n", at.x, at.y, at.z);
+  }
+  for (std::size_t i = 0; i < jumps.size(); ++i) {
+    const std::uint64_t to =
+        std::min(seekTargets[i], replay ? replay->tickCount() : 0);
+    std::printf("seek       to tick %llu from %s %llu (%llu ticks simulated)\n",
+                static_cast<unsigned long long>(to),
+                jumps[i].fromKeyframe ? "keyframe" : "tick",
+                static_cast<unsigned long long>(jumps[i].startTick),
+                static_cast<unsigned long long>(jumps[i].ticksSimulated));
+  }
+  for (const std::string &line : metricLines()) {
+    std::printf("%s\n", line.c_str());
+  }
+  // The same scenario, seed and ticks always print the same hash (P6.1).
+  std::printf("state hash %s\n",
+              hashText(hashState(scene.world.state())).c_str());
+  bool matched = true;
+  if (verifier) {
+    if (const auto &mismatch = verifier->firstMismatch()) {
+      std::printf("verified   NO: differs from the recording at tick %llu\n",
+                  static_cast<unsigned long long>(mismatch->tick));
+      matched = false;
+    } else {
+      std::printf("verified   %zu of %zu checkpoints match\n",
+                  verifier->checkedCount(), verifier->total());
+    }
+    std::printf("keyframes  %zu (every %llu ticks)\n", keyframes.count(),
+                static_cast<unsigned long long>(keyframes.interval()));
+  }
+  return finishRecording() && matched ? 0 : 1;
+}
+
+int Application::checkDeterminism(std::int64_t ticks) {
+  // The command stream, worked out once, so both runs get exactly the same.
+  const std::unique_ptr<InputSource> drive = scriptedCommands();
+  std::vector<InputCommand> commands(static_cast<std::size_t>(ticks));
+  for (std::size_t i = 0; i < commands.size(); ++i) {
+    commands[i] = drive->commandFor(i);
+  }
+  // Two worlds built separately from the scenario, not one copied: building
+  // must be deterministic too.
+  Scene first = scenario ? buildScene(*scenario) : makeDemoScene();
+  Scene second = scenario ? buildScene(*scenario) : makeDemoScene();
+  const DeterminismReport report =
+      compareRuns(std::move(first.world), std::move(second.world), commands);
+
+  std::printf("scenario   %s\n",
+              scenario ? scenario->name.c_str() : "Demo scene");
+  if (scenario) {
+    std::printf("seed       %llu\n",
+                static_cast<unsigned long long>(scenario->seed));
+  }
+  std::printf("engine     %s\n",
+              scene.world.engine() == PhysicsEngine::Box ? "box" : "mujoco");
+  std::printf("compared   %llu states (start + %lld ticks)\n",
+              static_cast<unsigned long long>(report.ticksCompared),
+              static_cast<long long>(ticks));
+  if (!report.divergence) {
+    std::printf("result     identical; final hash %s\n",
+                hashText(report.finalHash).c_str());
+    return 0;
+  }
+  std::printf("result     DIVERGED at tick %llu\n",
+              static_cast<unsigned long long>(report.divergence->tick));
+  std::printf("first      %s\n", report.divergence->detail.c_str());
+  return 1;
 }
 
 int Application::run() {
@@ -36,15 +368,58 @@ int Application::run() {
   }
 
   shutdown();
-  return 0;
+  return finishRecording() ? 0 : 1;
 }
 
-int Application::saveScreenshot(const std::filesystem::path &path) {
+int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
   if (!startup(false)) {
     return 1;
   }
 
-  const bool saved = saveFrame(*renderer, scene, camera.toCamera(), path);
+  // No one is at the keyboard: the demo drive (or the replay) steers.
+  const std::unique_ptr<InputSource> drive = scriptedCommands();
+  for (int i = 0; i < ticks; ++i) {
+    // No window and no screen to wait for: each tick is timed as a frame of
+    // its own, so a screenshot's timing panel shows the steps' cost.
+    FrameSections sections;
+    timedStep(drive->commandFor(scene.world.tick()), sections);
+    profile.record(sections.simulationSeconds, sections);
+    trails.record(scene.world.frame());
+    // A tick at a time, so the robot's pose in the picture is the same
+    // however the picture is taken.
+    animateRobot(scene.world.frame(), scene.world.timestepSeconds());
+  }
+  for (const std::uint64_t target : seekTargets) {
+    seekReplay(target);
+    trails.record(scene.world.frame()); // backwards: the trails start again
+  }
+  updateFloorMap(scene.world.frame());
+  std::function<void()> overlay;
+  if (panelInScreenshots) {
+    startPanel();
+    overlay = [this] {
+      // ImGui sizes windows to fit on their first frame, so lay the panel out
+      // once without drawing, then for real.
+      updatePanel(scene.world.frame(), true);
+      ImGui::EndFrame();
+      updatePanel(scene.world.frame(), true);
+      drawPanel();
+    };
+  }
+  debugLinesFor(scene.world.frame(), trails, overlays, debugLines,
+                floorMap ? &*floorMap : nullptr, pathToClear());
+  renderer->setPixelHeight(pixelHeight);
+  const bool saved =
+      saveFrame(*renderer, drawList(scene.world.frame(), scene, robot.pose()),
+                debugLines, camera.toCamera(), path, overlay);
+  // The same measurements as a headless run of the same ticks (P7.14).
+  for (const std::string &line : metricLines()) {
+    std::cout << line << "\n";
+  }
+  if (scenario) {
+    std::cout << "state hash " << hashText(hashState(scene.world.state()))
+              << "\n";
+  }
 
   shutdown();
   return saved ? 0 : 1;
@@ -93,7 +468,12 @@ bool Application::startup(bool showWindow) {
 
   // RUBBLESIM_SHADER_DIR is the absolute path of the shaders/ folder, set in
   // CMakeLists.txt, so the app finds its shaders from any working directory.
-  renderer = Renderer::create(RUBBLESIM_SHADER_DIR);
+  // emplace: a Renderer can be moved but not assigned (it owns OpenGL
+  // objects).
+  if (std::optional<Renderer> made =
+          Renderer::create(RUBBLESIM_SHADER_DIR, RUBBLESIM_ASSET_DIR)) {
+    renderer.emplace(std::move(*made));
+  }
   if (!renderer) {
     glfwDestroyWindow(window);
     window = nullptr;
@@ -105,6 +485,17 @@ bool Application::startup(bool showWindow) {
             << GLAD_VERSION_MINOR(gladVersion) << "\n";
 
   glfwSwapInterval(1);
+  // A replay drives the robot from the file; a scenario with a drive drives
+  // itself until you take over; otherwise the keyboard does.
+  commands = liveCommands();
+  if (showWindow &&
+      dynamic_cast<const TakeoverInput *>(commands.get()) != nullptr) {
+    std::cout << "Scripted run: the robot follows the scenario's drive; "
+                 "press an arrow key to take over\n";
+  }
+  if (showWindow) {
+    startPanel();
+  }
 
   std::cout << "RubbleSim " << versionString() << " started\n";
   return true;
@@ -126,17 +517,390 @@ void Application::tick() {
   }
 
   updateCamera();
-  update(deltaTimeSeconds);
+  if (input.wasPressed(GLFW_KEY_SPACE)) {
+    pause.togglePause();
+    std::cout << (pause.isPaused() ? "Paused" : "Running") << " at tick "
+              << scene.world.tick() << "\n";
+  }
+  if (input.wasPressed(GLFW_KEY_N)) {
+    pause.requestSingleStep();
+  }
+  if (input.wasPressed(GLFW_KEY_R)) {
+    resetScene();
+  }
+  if (input.wasPressed(GLFW_KEY_P)) { // the pixel look on and off (P7.9)
+    if (pixelHeight > 0) {
+      pixelOnRows = pixelHeight;
+    }
+    pixelHeight = pixelHeight > 0 ? 0 : pixelOnRows;
+  }
+  if (replay) {
+    scrubWithKeys();
+  }
+  // Number keys 1 to 9 switch the debug overlays.
+  for (const OverlayInfo &info : overlayList()) {
+    if (input.wasPressed(GLFW_KEY_0 + (info.key - '0'))) {
+      overlays.toggle(info.overlay);
+    }
+  }
+
+  // Real time in, whole fixed steps out. At 60 frames a second that is two
+  // steps a frame; after a hitch, up to eight. While paused, only single steps.
+  int steps = pause.stepsToRun(clock.advance(deltaTimeSeconds));
+  if (replay) {
+    // Stop at the end of the recording rather than run on without it.
+    const std::uint64_t left =
+        replay->tickCount() - std::min(replay->tickCount(), scene.world.tick());
+    steps = static_cast<int>(
+        std::min<std::uint64_t>(static_cast<std::uint64_t>(steps), left));
+    if (left == 0 && !pause.isPaused()) {
+      pause.togglePause();
+      std::cout << "Replay finished at tick " << scene.world.tick() << "\n";
+    }
+  }
+  FrameSections sections; // where this frame's time goes, for the panel
+  // A scripted run stops at its end (P7.14), so the report is taken at the
+  // same tick as a headless run's.
+  if (const auto end = scriptedRunTicks(); end && !reportedRun) {
+    const std::uint64_t left = *end - std::min(*end, scene.world.tick());
+    steps = static_cast<int>(
+        std::min<std::uint64_t>(static_cast<std::uint64_t>(steps), left));
+  }
+  for (int i = 0; i < steps; ++i) {
+    timedStep(commands->commandFor(scene.world.tick()), sections);
+  }
+  checkScriptedRun();
 
   int framebufferWidth = 0;
   int framebufferHeight = 0;
   glfwGetFramebufferSize(window, &framebufferWidth, &framebufferHeight);
-  renderer->draw(scene, camera.toCamera(), framebufferWidth, framebufferHeight);
+  // From here on the world is only read: take this frame's view of it.
+  FrameSnapshot frame = scene.world.frame();
+  showStatus(frame);
+  updateFloorMap(frame);
+  updatePanel(frame, false);
+  // The panel's buttons (Reset, the replay timeline) can rebuild or move the
+  // world, leaving `frame` pointing at objects that no longer exist: take
+  // the snapshot again before drawing.
+  frame = scene.world.frame();
+  animateRobot(frame, static_cast<float>(deltaTimeSeconds));
+  {
+    // CPU time only: OpenGL queues the drawing and the GPU does it later, so
+    // this is the cost of building and sending the draw calls.
+    const ScopedTimer timer(sections.renderSeconds);
+    trails.record(frame);
+    debugLinesFor(frame, trails, overlays, debugLines,
+                  floorMap ? &*floorMap : nullptr, pathToClear());
+    // The look can change at any time (P, a reset, a new scenario).
+    renderer->setPixelHeight(pixelHeight);
+    renderer->draw(drawList(frame, scene, robot.pose()), debugLines,
+                   camera.toCamera(), framebufferWidth, framebufferHeight);
+    drawPanel(); // on top of the scene
+  }
   glfwSwapBuffers(window);
+  // The frame time is from the previous frame's start to this one's: what
+  // the screen actually showed, waiting for the display included.
+  profile.record(deltaTimeSeconds, sections);
+}
+
+void Application::animateRobot(const FrameSnapshot &frame, float seconds) {
+  if (!frame.pusherId) {
+    return;
+  }
+  const Object &blade = frame.objects[*frame.pusherId];
+  robot.update(blade.velocity, blade.transform.rotation, isPushing(frame),
+               seconds);
+}
+
+std::vector<std::string> Application::metricLines() {
+  std::vector<std::string> lines;
+  if (!floorMap) {
+    return lines; // the demo scene: no map, no path
+  }
+  updateFloorMap(scene.world.frame());
+  const OccupancyCounts cells = floorMap->counts();
+  const auto percent = [&cells](std::size_t n) {
+    return 100.0 * static_cast<double>(n) / static_cast<double>(cells.total());
+  };
+  char line[160];
+  std::snprintf(line, sizeof(line),
+                "occupancy  free %.1f%%, occupied %.1f%%, robot %.1f%%, "
+                "cleared %.1f%% (%d x %d cells of %.2f m)",
+                percent(cells.free), percent(cells.occupied),
+                percent(cells.robot), percent(cells.cleared), floorMap->width(),
+                floorMap->depth(), static_cast<double>(floorMap->cellSize()));
+  lines.emplace_back(line);
+  if (const PathSpec *path = pathToClear()) {
+    lines.push_back(describeClearance( // P7.11
+        path->name, floorMap->clearance(path->min, path->max)));
+    for (const std::string &sample : pathTimeline.describe(1.0)) { // P7.13
+      lines.push_back(sample);
+    }
+    const PathTimeline::Stretch flat = pathTimeline.longestFlat();
+    std::snprintf(line, sizeof(line),
+                  "flattest   %.2f s with no change in the path (%.2f s to "
+                  "%.2f s)",
+                  flat.length(), flat.fromSeconds, flat.toSeconds);
+    lines.emplace_back(line);
+  }
+  lines.push_back(settling.describe());                     // P7.12
+  for (const std::string &metric : runMetrics.describe()) { // P7.15
+    lines.push_back(metric);
+  }
+  return lines;
+}
+
+std::optional<std::uint64_t> Application::scriptedRunTicks() const {
+  return scenario ? runTicks(*scenario) : std::nullopt;
+}
+
+std::unique_ptr<InputSource> Application::liveCommands() {
+  if (replay) { // a replay drives the robot from the file
+    return std::make_unique<ReplayInput>(replay->commands);
+  }
+  auto keyboard = std::make_unique<KeyboardInput>(window);
+  if (scenario && !scenario->drive.empty()) {
+    // The scenario's drive, until an arrow key takes over (P7.14).
+    return std::make_unique<TakeoverInput>(scriptedCommands(),
+                                           std::move(keyboard));
+  }
+  return keyboard;
+}
+
+void Application::checkScriptedRun() {
+  const auto *takeover = dynamic_cast<const TakeoverInput *>(commands.get());
+  if (takeover == nullptr) {
+    return;
+  }
+  if (takeover->takenOverAt() && !announcedTakeover) {
+    announcedTakeover = true;
+    std::cout << "You took over at tick " << *takeover->takenOverAt()
+              << ": the rest of this run is yours, so its numbers won't "
+                 "match the scripted run (R starts it again)\n";
+  }
+  const std::optional<std::uint64_t> end = scriptedRunTicks();
+  if (!end || reportedRun || takeover->takenOverAt() ||
+      scene.world.tick() < *end) {
+    return;
+  }
+  reportedRun = true;
+  std::cout << "Scripted run finished at tick " << scene.world.tick() << " ("
+            << scene.world.frame().timeSeconds << " s):\n";
+  for (const std::string &line : metricLines()) {
+    std::cout << line << "\n";
+  }
+  std::cout << "state hash " << hashText(hashState(scene.world.state()))
+            << "\n";
+  if (!pause.isPaused()) {
+    pause.togglePause();
+    std::cout << "Paused: Space to carry on, R to run it again\n";
+  }
+}
+
+void Application::restartMeasurements() {
+  const double now = scene.world.frame().timeSeconds;
+  settling.reset();
+  settling.record(scene.world.objects(), now);
+  runMetrics.reset();
+  runMetrics.record(scene.world.objects(), scene.world.contacts(), now);
+  pathTimeline.clear();
+  samplePath();
+}
+
+void Application::samplePath() {
+  const PathSpec *path = pathToClear();
+  const double now = scene.world.frame().timeSeconds;
+  if (path == nullptr || !floorMap || !pathTimeline.due(now)) {
+    return;
+  }
+  updateFloorMap(scene.world.frame());
+  pathTimeline.record(now, floorMap->clearance(path->min, path->max));
+}
+
+const PathSpec *Application::pathToClear() const {
+  return scenario && scenario->path ? &*scenario->path : nullptr;
+}
+
+void Application::updateFloorMap(const FrameSnapshot &frame) {
+  if (floorMap) {
+    floorMap->update(frame.objects, frame.pusherId);
+  }
+}
+
+void Application::timedStep(const InputCommand &command,
+                            FrameSections &sections) {
+  if (recording) {
+    recording->addCommand(command);
+  }
+  {
+    const ScopedTimer timer(sections.simulationSeconds);
+    scene.world.step(command);
+  }
+  settling.record(scene.world.objects(), scene.world.frame().timeSeconds);
+  runMetrics.record(scene.world.objects(), scene.world.contacts(),
+                    scene.world.frame().timeSeconds);
+  samplePath();
+  // Checkpoints (P6.5): kept when recording, compared when replaying.
+  if (recording) {
+    recording->addCheckpoint(scene.world);
+  }
+  if (replay) {
+    keyframes.capture(scene.world); // every 120th tick
+  }
+  if (verifier) {
+    if (const auto mismatch = verifier->check(scene.world)) {
+      std::cerr << "warning: the replay no longer matches the recording at "
+                << "tick " << mismatch->tick << " (recorded "
+                << hashText(mismatch->expected) << ", now "
+                << hashText(mismatch->actual) << ")\n";
+    }
+  }
+  if (const std::optional<StepTimings> parts = scene.world.lastStepTimings()) {
+    sections.broadphaseSeconds += parts->broadphaseSeconds;
+    sections.contactSeconds += parts->contactSeconds;
+    sections.phasesMeasured = true;
+  }
+}
+
+int Application::runBenchmark(std::int64_t ticks, std::int64_t warmup,
+                              bool draw) {
+  // Drawing benchmarks draw every tick into an offscreen framebuffer in a
+  // hidden window: nothing appears, no vsync waits (nothing is swapped to a
+  // screen), and glFinish makes each frame wait for the GPU, so the frame
+  // time includes the GPU's work, not just queuing it.
+  if (draw && !startup(false)) {
+    return 1;
+  }
+  constexpr int kWidth = 1280;
+  constexpr int kHeight = 720;
+  std::optional<OffscreenTarget> target;
+  if (draw) {
+    target.emplace(kWidth, kHeight);
+    renderer->setPixelHeight(pixelHeight);
+  }
+  const std::unique_ptr<InputSource> drive = scriptedCommands();
+  BenchmarkRecorder recorder(static_cast<std::uint64_t>(warmup));
+  const auto wallStart = std::chrono::steady_clock::now();
+  for (std::int64_t i = 0; i < warmup + ticks; ++i) {
+    const auto frameStart = std::chrono::steady_clock::now();
+    BenchmarkSample sample;
+    {
+      // The step alone: no recording, replay checks or scenario metrics, so
+      // the benchmark times the simulation and nothing else.
+      const ScopedTimer timer(sample.sections.simulationSeconds);
+      scene.world.step(drive->commandFor(scene.world.tick()));
+    }
+    if (const auto parts = scene.world.lastStepTimings()) {
+      sample.sections.broadphaseSeconds = parts->broadphaseSeconds;
+      sample.sections.contactSeconds = parts->contactSeconds;
+      sample.sections.phasesMeasured = true;
+    }
+    if (draw) {
+      const ScopedTimer timer(sample.sections.renderSeconds);
+      const FrameSnapshot frame = scene.world.frame();
+      animateRobot(frame, scene.world.timestepSeconds());
+      debugLinesFor(frame, trails, overlays, debugLines);
+      target->bind();
+      renderer->draw(drawList(frame, scene, robot.pose()), debugLines,
+                     camera.toCamera(), kWidth, kHeight);
+      glFinish();
+      sample.drawCalls = renderer->lastDrawCalls();
+    }
+    const std::chrono::duration<double> frameTime =
+        std::chrono::steady_clock::now() - frameStart;
+    sample.frameSeconds = frameTime.count();
+    // Counting work, after the frame's clock has stopped.
+    sample.tick = scene.world.tick();
+    for (const Object &object : scene.world.objects()) {
+      sample.activeObjects +=
+          !object.isStatic && !object.isKinematic && !object.isSleeping;
+    }
+    // Pairs, not contact points: MuJoCo reports several points per pair.
+    sample.contacts =
+        countPairs(scene.world.objects(), scene.world.contacts()).all;
+    sample.candidatePairs = scene.world.frame().candidatePairs;
+    recorder.record(sample);
+  }
+  const std::chrono::duration<double> wall =
+      std::chrono::steady_clock::now() - wallStart;
+
+  std::printf("benchmark  %s, %s, %s\n",
+              scenario ? scenario->name.c_str() : "Demo scene",
+              draw ? "drawn offscreen at 1280 x 720" : "simulation only",
+              std::string(versionString()).c_str());
+  std::printf("ticks      %zu measured after %llu warm-up ticks (%.2f s "
+              "wall time in all)\n",
+              recorder.samples().size(),
+              static_cast<unsigned long long>(recorder.discarded()),
+              wall.count());
+  std::printf("frame      %.3f ms on average (%.0f frames per second)\n",
+              recorder.meanFrameSeconds() * 1000.0,
+              recorder.meanFrameSeconds() > 0.0
+                  ? 1.0 / recorder.meanFrameSeconds()
+                  : 0.0);
+  std::printf("simulation %.3f ms on average\n",
+              recorder.meanSimulationSeconds() * 1000.0);
+  if (!recorder.samples().empty()) { // P8.4
+    for (const std::string &line : describe(summarise(recorder.samples()))) {
+      std::printf("%s\n", line.c_str());
+    }
+  }
+  // The same scenario and ticks give the same world as any other run: the
+  // benchmark measures the real thing.
+  std::printf("state hash %s\n",
+              hashText(hashState(scene.world.state())).c_str());
+  int result = 0;
+  if (csvPath || summaryPath) {
+    BenchmarkInfo info;
+    info.scenario = scenario ? scenario->name : "Demo scene";
+    info.seed = scenario ? scenario->seed : 0;
+    info.engine = scenario && scenario->engine == PhysicsEngine::Mujoco
+                      ? "mujoco"
+                      : "box";
+    info.mode = draw ? "drawn" : "headless";
+    info.buildType = std::string(buildKind());
+    info.hardware = cpuName();
+    if (draw) {
+      const auto *gpu =
+          reinterpret_cast<const char *>(glGetString(GL_RENDERER));
+      info.hardware += std::string("; ") + (gpu != nullptr ? gpu : "GPU?");
+    }
+    const auto save = [&result](const std::filesystem::path &path,
+                                const auto &write) {
+      std::ofstream file(path);
+      write(file);
+      file.close();
+      if (file.fail()) {
+        std::cerr << "Cannot write " << path << "\n";
+        result = 1;
+      } else {
+        std::printf("wrote      %s\n", path.string().c_str());
+      }
+    };
+    if (csvPath) { // every frame (P8.3)
+      save(*csvPath, [&](std::ostream &out) {
+        writeBenchmarkCsv(out, info, recorder.samples());
+      });
+    }
+    if (summaryPath && !recorder.samples().empty()) { // one row (P8.5)
+      std::size_t objects = 0;
+      for (const Object &object : scene.world.objects()) {
+        objects += !object.isStatic && !object.isKinematic;
+      }
+      save(*summaryPath, [&](std::ostream &out) {
+        writeSummaryCsv(out, info, objects, summarise(recorder.samples()));
+      });
+    }
+  }
+  if (draw) {
+    shutdown();
+  }
+  return result;
 }
 
 void Application::shutdown() {
   // Delete GPU objects while the OpenGL context still exists.
+  stopPanel();
   renderer.reset();
 
   glfwDestroyWindow(window);
@@ -146,7 +910,167 @@ void Application::shutdown() {
   std::cout << "RubbleSim shutting down\n";
 }
 
+void Application::showStatus(const FrameSnapshot &frame) {
+  // Retitling the window is slow on some systems, so only when the text would
+  // change: each tenth of a simulated second, and on pause.
+  const std::uint64_t tenths = frame.tick / 12;
+  if (tenths == shownTenths && pause.isPaused() == shownPaused) {
+    return;
+  }
+  shownTenths = tenths;
+  shownPaused = pause.isPaused();
+  char title[96];
+  std::snprintf(title, sizeof(title), "RubbleSim | tick %llu | %.1f s%s",
+                static_cast<unsigned long long>(frame.tick), frame.timeSeconds,
+                shownPaused ? " | paused" : "");
+  glfwSetWindowTitle(window, title);
+}
+
+void Application::startPanel() {
+  IMGUI_CHECKVERSION();
+  ImGui::CreateContext();
+  ImGui::GetIO().IniFilename = nullptr; // don't save window positions to a file
+  ImGui::StyleColorsDark();
+  // true: ImGui adds its own GLFW callbacks and passes events on to ours.
+  ImGui_ImplGlfw_InitForOpenGL(window, true);
+  ImGui_ImplOpenGL3_Init("#version 330 core");
+  panelStarted = true;
+}
+
+void Application::stopPanel() {
+  if (!panelStarted) {
+    return;
+  }
+  ImGui_ImplOpenGL3_Shutdown();
+  ImGui_ImplGlfw_Shutdown();
+  ImGui::DestroyContext();
+  panelStarted = false;
+}
+
+void Application::updatePanel(const FrameSnapshot &frame, bool fixedSize) {
+  if (!panelStarted) {
+    return;
+  }
+  ImGui_ImplOpenGL3_NewFrame();
+  ImGui_ImplGlfw_NewFrame();
+  if (fixedSize) {
+    // Screenshots are 1280 x 720 pixels whatever the screen's pixel density.
+    ImGui::GetIO().DisplaySize = {1280.0F, 720.0F};
+    ImGui::GetIO().DisplayFramebufferScale = {1.0F, 1.0F};
+  }
+  ImGui::NewFrame();
+
+  PanelInfo info;
+  info.scenarioName = scenario ? scenario->name : "Demo scene";
+  if (replay) {
+    info.scenarioName += "   (replay)";
+    ReplayStatus status;
+    status.tick = frame.tick;
+    status.length = replay->tickCount();
+    status.ticksPerSecond = static_cast<std::uint64_t>(
+        std::lround(1.0 / scene.world.timestepSeconds()));
+    status.keyframes = keyframes.count();
+    status.checkpointsReached = verifier->checkedCount();
+    status.checkpoints = verifier->total();
+    if (const auto &mismatch = verifier->firstMismatch()) {
+      status.differsFrom = mismatch->tick;
+    }
+    info.replay = status;
+  }
+  info.tick = frame.tick;
+  info.timeSeconds = frame.timeSeconds;
+  info.objectCount = frame.objects.size();
+  info.stateHash = hashState(scene.world.state());
+  info.framesPerSecond = ImGui::GetIO().Framerate;
+  info.paused = pause.isPaused();
+  info.cameras = &cameraPresets;
+  info.overlays = overlays;
+  info.contacts = frame.contacts;
+  info.profile = &profile;
+  info.candidatePairs = frame.candidatePairs;
+  info.hasBroadphase = frame.gridCellSize > 0.0F;
+  if (const auto *takeover =
+          dynamic_cast<const TakeoverInput *>(commands.get())) {
+    info.drive = takeover->takenOverAt()
+                     ? "you (took over at tick " +
+                           std::to_string(*takeover->takenOverAt()) + ")"
+                     : "the scenario's script (arrow keys take over)";
+  }
+  info.settling = settling.describe().substr(11); // without "settling   "
+  if (scenario) {
+    info.metrics = runMetrics.describe();
+  }
+  if (floorMap) {
+    // Two small pictures, uploaded again each frame (80 x 80 pixels: far
+    // cheaper than anything else drawn).
+    mapNow.emplace(occupancyImage(*floorMap, OccupancyMoment::Now));
+    mapStart.emplace(occupancyImage(*floorMap, OccupancyMoment::Start));
+    OccupancyPanel &map = info.occupancy.emplace();
+    map.startTexture = mapStart->id();
+    map.nowTexture = mapNow->id();
+    map.width = floorMap->width();
+    map.depth = floorMap->depth();
+    map.counts = floorMap->counts();
+    if (const PathSpec *path = pathToClear()) {
+      info.occupancy->path = describeClearance(
+          path->name, floorMap->clearance(path->min, path->max));
+      for (const PathTimeline::Sample &sample : pathTimeline.all()) {
+        info.occupancy->freeOverTime.push_back(sample.freePercent);
+        info.occupancy->clearedOverTime.push_back(sample.clearedPercent);
+      }
+    }
+  }
+  const ContactGroups groups = findContactGroups(frame.objects, frame.contacts);
+  info.groupCount = groups.groupCount;
+  info.largestGroup = groups.largestGroup;
+  const PanelActions actions = drawControlPanel(info);
+
+  // Object ids over the scene, projected with the same camera, at the size
+  // ImGui draws at (window units, not framebuffer pixels).
+  const ImVec2 display = ImGui::GetIO().DisplaySize;
+  const Camera view = camera.toCamera();
+  const glm::mat4 viewProjection =
+      projectionMatrix(view, static_cast<int>(display.x),
+                       static_cast<int>(display.y)) *
+      viewMatrix(view);
+  if (overlays.isOn(Overlay::Labels)) {
+    drawScreenLabels(objectLabels(frame.objects, viewProjection, view.position,
+                                  display.x, display.y));
+  }
+
+  if (actions.togglePause) {
+    pause.togglePause();
+  }
+  if (actions.step) {
+    pause.requestSingleStep();
+  }
+  if (actions.reset) {
+    resetScene();
+  }
+  if (actions.toggleOverlay) {
+    overlays.toggle(*actions.toggleOverlay);
+  }
+  if (actions.seek) {
+    seekReplay(*actions.seek);
+  }
+  if (actions.cameraPreset >= 0) {
+    applyCamera(cameraPresets[static_cast<std::size_t>(actions.cameraPreset)]);
+  }
+}
+
+void Application::drawPanel() {
+  if (!panelStarted) {
+    return;
+  }
+  ImGui::Render();
+  ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+}
+
 void Application::updateCamera() {
+  // Dragging or scrolling over the panel is for the panel, not the camera.
+  if (panelStarted && ImGui::GetIO().WantCaptureMouse) {
+    return;
+  }
   if (input.isPanning()) {
     // Mouse movement is in screen units, so this needs the window size, not the
     // framebuffer size.
@@ -158,11 +1082,6 @@ void Application::updateCamera() {
     camera.orbit(input.mouseDelta());
   }
   camera.zoom(input.scrollSteps());
-}
-
-void Application::update(double deltaTimeSeconds) {
-  totalTimeSeconds = totalTimeSeconds + deltaTimeSeconds;
-  frameCount = frameCount + 1;
 }
 
 } // namespace rubblesim

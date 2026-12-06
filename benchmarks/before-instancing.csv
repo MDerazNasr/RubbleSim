@@ -1,0 +1,25 @@
+run,scenario,objects,seed,engine,mode,build_type,hardware,frames,fps,p50_ms,p95_ms,max_ms,simulation_ms,broadphase_ms,contact_ms,render_ms,contact_pairs,candidates,active,draw_calls
+1,Benchmark 50,50,1050,box,headless,optimised,Apple M4 (10 cores),1200,77279.2,0.011,0.023,0.060,0.013,0.005,0.007,0.000,22.1,193.8,13.6,0.0
+2,Benchmark 50,50,1050,box,headless,optimised,Apple M4 (10 cores),1200,127988.0,0.008,0.013,0.032,0.008,0.003,0.004,0.000,22.1,193.8,13.6,0.0
+3,Benchmark 50,50,1050,box,headless,optimised,Apple M4 (10 cores),1200,166802.7,0.006,0.010,0.013,0.006,0.002,0.003,0.000,22.1,193.8,13.6,0.0
+1,Benchmark 50,50,1050,box,drawn,optimised,Apple M4 (10 cores); Apple M4,1200,1903.1,0.454,0.702,6.003,0.009,0.004,0.004,0.517,22.1,193.8,13.6,59.0
+2,Benchmark 50,50,1050,box,drawn,optimised,Apple M4 (10 cores); Apple M4,1200,2666.6,0.366,0.425,1.674,0.007,0.003,0.004,0.368,22.1,193.8,13.6,59.0
+3,Benchmark 50,50,1050,box,drawn,optimised,Apple M4 (10 cores); Apple M4,1200,2682.3,0.370,0.407,0.763,0.007,0.003,0.004,0.366,22.1,193.8,13.6,59.0
+1,Benchmark 100,100,1100,box,headless,optimised,Apple M4 (10 cores),1200,96913.8,0.007,0.020,0.023,0.010,0.005,0.005,0.000,33.9,401.6,21.2,0.0
+2,Benchmark 100,100,1100,box,headless,optimised,Apple M4 (10 cores),1200,96675.9,0.007,0.020,0.025,0.010,0.005,0.005,0.000,33.9,401.6,21.2,0.0
+3,Benchmark 100,100,1100,box,headless,optimised,Apple M4 (10 cores),1200,95237.1,0.007,0.020,0.025,0.010,0.005,0.005,0.000,33.9,401.6,21.2,0.0
+1,Benchmark 100,100,1100,box,drawn,optimised,Apple M4 (10 cores); Apple M4,1200,2284.0,0.433,0.482,0.732,0.013,0.006,0.006,0.425,33.9,401.6,21.2,109.0
+2,Benchmark 100,100,1100,box,drawn,optimised,Apple M4 (10 cores); Apple M4,1200,2284.7,0.426,0.495,1.238,0.014,0.006,0.006,0.424,33.9,401.6,21.2,109.0
+3,Benchmark 100,100,1100,box,drawn,optimised,Apple M4 (10 cores); Apple M4,1200,2282.3,0.432,0.474,0.854,0.013,0.006,0.006,0.425,33.9,401.6,21.2,109.0
+1,Benchmark 250,250,1250,box,headless,optimised,Apple M4 (10 cores),1200,47725.6,0.013,0.048,0.058,0.021,0.012,0.008,0.000,56.2,1005.1,29.2,0.0
+2,Benchmark 250,250,1250,box,headless,optimised,Apple M4 (10 cores),1200,47675.8,0.013,0.048,0.055,0.021,0.012,0.008,0.000,56.2,1005.1,29.2,0.0
+3,Benchmark 250,250,1250,box,headless,optimised,Apple M4 (10 cores),1200,48014.8,0.013,0.048,0.056,0.021,0.012,0.008,0.000,56.2,1005.1,29.2,0.0
+1,Benchmark 250,250,1250,box,drawn,optimised,Apple M4 (10 cores); Apple M4,1200,1505.0,0.651,0.755,1.168,0.025,0.015,0.008,0.640,56.2,1005.1,29.2,259.0
+2,Benchmark 250,250,1250,box,drawn,optimised,Apple M4 (10 cores); Apple M4,1200,1437.2,0.651,1.050,1.885,0.024,0.015,0.008,0.671,56.2,1005.1,29.2,259.0
+3,Benchmark 250,250,1250,box,drawn,optimised,Apple M4 (10 cores); Apple M4,1200,1515.0,0.652,0.715,1.283,0.024,0.014,0.008,0.636,56.2,1005.1,29.2,259.0
+1,Benchmark 500,500,1500,box,headless,optimised,Apple M4 (10 cores),1200,25274.1,0.027,0.080,0.092,0.040,0.026,0.012,0.000,69.8,2021.6,38.7,0.0
+2,Benchmark 500,500,1500,box,headless,optimised,Apple M4 (10 cores),1200,25344.8,0.025,0.079,0.092,0.039,0.026,0.012,0.000,69.8,2021.6,38.7,0.0
+3,Benchmark 500,500,1500,box,headless,optimised,Apple M4 (10 cores),1200,25212.2,0.025,0.082,0.094,0.040,0.026,0.012,0.000,69.8,2021.6,38.7,0.0
+1,Benchmark 500,500,1500,box,drawn,optimised,Apple M4 (10 cores); Apple M4,1200,936.9,1.053,1.160,1.636,0.043,0.030,0.012,1.024,69.8,2021.6,38.7,509.0
+2,Benchmark 500,500,1500,box,drawn,optimised,Apple M4 (10 cores); Apple M4,1200,906.3,1.072,1.337,2.070,0.044,0.030,0.012,1.060,69.8,2021.6,38.7,509.0
+3,Benchmark 500,500,1500,box,drawn,optimised,Apple M4 (10 cores); Apple M4,1200,937.0,1.055,1.137,1.714,0.043,0.030,0.012,1.024,69.8,2021.6,38.7,509.0

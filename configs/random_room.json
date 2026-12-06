@@ -1,0 +1,53 @@
+// A different room every run (P7.5): 8 to 14 everyday objects drawn at
+// random from the object catalogue (configs/objects.json), each kind at most
+// twice, scattered in front of the robot. "seed": "fresh" picks a new seed
+// each time and prints it; --seed N repeats that run exactly (and a
+// recording keeps it).
+{
+  "name": "Random room",
+  "seed": "fresh",
+  "physics": "mujoco",
+  // The pixel look (P7.9): drawn 240 rows tall and scaled up, so the 3D
+  // shapes match the pixel-art textures. P switches it off and on.
+  "look": { "pixel_height": 240 },
+  "arena": { "width": 8, "depth": 8, "wall_height": 1.9, "wall_thickness": 0.2 },
+  // The cabin room (P7.6): plank floor and boarded walls repeating every
+  // metre, the near (south) wall cut down so the camera sees in, pictures on
+  // the walls, a rug, and furniture standing against the walls.
+  "room": {
+    "floor": "room/floor.png",
+    "wall": "room/wall.png",
+    "tile_metres": 1.0,
+    "cutaway": "south",
+    "cutaway_height": 0.25,
+    "pictures": [
+      { "texture": "room/window.png", "wall": "north", "along": -1.9, "height": 1.05,
+        "size": [1.6, 1.5] },
+      { "texture": "room/painting.png", "wall": "north", "along": 2.0, "height": 1.2,
+        "size": [1.0, 0.8] },
+      { "texture": "room/clock.png", "wall": "west", "along": -1.6, "height": 1.35,
+        "size": [0.45, 0.4] },
+      { "texture": "room/door.png", "wall": "east", "along": 2.4, "height": 0.85,
+        "size": [1.0, 1.7] }
+    ],
+    "furniture": [
+      { "texture": "room/bookshelf.png", "wall": "north", "along": 0.2, "size": [0.9, 1.3, 0.4] },
+      { "texture": "room/cabinet.png", "wall": "west", "along": 1.2, "size": [1.1, 0.8, 0.45] },
+      { "texture": "room/drawers.png", "wall": "east", "along": -1.3, "size": [1.1, 0.75, 0.45] }
+    ],
+    "rug": { "texture": "room/rug.png", "centre": [0, 0.3], "size": [3.0, 2.0] }
+  },
+  "pusher": { "position": [0, 3.2], "width": 1.4, "height": 0.5, "thickness": 0.15,
+              "max_speed": 1.5, "robot": true },
+  "random_objects": {
+    "count": [8, 14],
+    "area": { "min": [-3.2, -3.2], "max": [3.2, 2.2] },
+    "max_per_kind": 2
+  },
+  "cameras": [
+    { "name": "overview", "target": [0, 0.2, 0], "yaw_degrees": 15, "pitch_degrees": 40,
+      "distance": 7.5 },
+    { "name": "low", "target": [0, 0.2, 0.5], "yaw_degrees": 0, "pitch_degrees": 12,
+      "distance": 5 }
+  ]
+}

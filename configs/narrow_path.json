@@ -1,0 +1,49 @@
+// Narrow path (P7.13): a corridor 1.8 m wide between two long walls, with
+// clutter scattered along it. The robot's 1.4 m blade drives straight down
+// the corridor: some clutter is shoved ahead, some slips past the blade's
+// ends, and some wedges against the walls and jams. The report follows how
+// much of the corridor is free over time, so a jam shows as a flat stretch.
+// Units: metres, kilograms, seconds.
+{
+  "name": "Narrow path",
+  "seed": 11,
+  "physics": "box",
+  "arena": { "width": 8, "depth": 10, "wall_height": 0.6, "wall_thickness": 0.2 },
+
+  "pusher": { "position": [0, 4.3], "width": 1.4, "height": 0.5,
+              "thickness": 0.15, "max_speed": 2.0, "robot": true },
+
+  "objects": [
+    // The corridor's walls: 7 m long, 1.8 m apart inside.
+    { "shape": "box", "position": [-1.0, 0.4, 0], "size": [0.2, 0.8, 7.0], "static": true },
+    { "shape": "box", "position": [1.0, 0.4, 0], "size": [0.2, 0.8, 7.0], "static": true }
+  ],
+
+  // Clutter along the corridor, from the seed (P2.9): crates first, then
+  // small rubble. (Planks and pipes, up to 2 m long and turned at random,
+  // don't fit in the corridor's width.)
+  "generate": [
+    { "kind": "crate", "count": 3, "area": { "min": [-0.7, -2.8], "max": [0.7, 2.8] } },
+    { "kind": "rubble", "count": 12, "area": { "min": [-0.8, -3.0], "max": [0.8, 3.0] } }
+  ],
+
+  // The corridor's floor (P7.11): how much of it is free, over time (P7.13).
+  "path": { "name": "Corridor", "min": [-0.9, -3.5], "max": [0.9, 3.5] },
+
+  // Straight down the corridor at 1 m/s for 8 s, then stop.
+  "drive": [
+    { "at": 0.0, "move": [0, -0.5] },
+    { "at": 8.0, "move": [0, 0] }
+  ],
+
+  // How long the scripted run lasts (P7.14): the drive ends at 8 s; two seconds more to settle. Headless runs
+  // without --ticks go this far; the window prints the same report here.
+  "run_seconds": 10,
+
+  "cameras": [
+    { "name": "along", "target": [0, 0.3, 0.5], "yaw_degrees": 20,
+      "pitch_degrees": 40, "distance": 9 },
+    { "name": "top", "target": [0, 0, 0], "yaw_degrees": 0,
+      "pitch_degrees": 80, "distance": 11 }
+  ]
+}

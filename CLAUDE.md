@@ -45,6 +45,10 @@ is done we will start studying for interview prep."
   well under 1 MB) and give the command to try live; don't open the window unasked.
 - **The message to the learner** is brief plain English: what was added and why
   it matters, the demo, what passed or went wrong, what is next. No jargon.
+- **Graphics alerts** (asked for 2026-12-03): tell the learner clearly when it is
+  time to consider graphics, appearance or animation: at the visual checkpoint
+  after Phase 3, before P10.1, and whenever a task would be a natural moment for
+  it. Until then, keep visuals minimal; motion comes from the simulation.
 - Ask only when a decision is genuinely the learner's; otherwise pick the
   sensible default and say so.
 - Don't write code ahead of the current task. Try unfamiliar code in a scratch

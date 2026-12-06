@@ -1,0 +1,22 @@
+// Used by tests/check_textures.py (P7.2): textured shapes seen from the
+// front. The crate shows its front face (+Z) square on: the built-in
+// "checker" (8 x 8 squares) must show crisp squares of exactly two colours.
+// The ball has the checker too; the drum asks for a file that doesn't exist
+// and must still be drawn, plain, with a warning.
+{
+  "name": "Textured shapes",
+  "seed": 1,
+  "arena": { "width": 8, "depth": 8, "wall_height": 0.4, "wall_thickness": 0.2 },
+  "objects": [
+    { "shape": "box", "position": [0, 0.5, 0], "size": [1, 1, 1],
+      "mass": 10, "texture": "checker" },
+    { "shape": "sphere", "position": [1.4, 0.4, 0], "size": [0.8, 0.8, 0.8],
+      "mass": 2, "texture": "checker" },
+    { "shape": "cylinder", "position": [-1.4, 0.4, 0], "size": [0.6, 0.8, 0.6],
+      "mass": 5, "texture": "no_such_texture.png" }
+  ],
+  "cameras": [
+    { "name": "front", "target": [0, 0.5, 0], "yaw_degrees": 0, "pitch_degrees": 0,
+      "distance": 3 }
+  ]
+}

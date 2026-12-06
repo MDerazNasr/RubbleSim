@@ -1,6 +1,6 @@
 # Camera and projection
 
-Used in: P1.5 (camera), P1.7 (mouse controls), every draw call, P8.3 (depth
+Used in: P1.5 (camera), P1.7 (mouse controls), every draw call, P9.3 (depth
 export). Read [transforms-and-matrices.md](transforms-and-matrices.md) first.
 
 ## The problem
@@ -75,13 +75,32 @@ NDC depth depends on 1/distance, not on distance, so most of the precision is
 close to the near plane. With near 0.1 and far 100, half of the whole depth range
 is used up by things closer than 0.2 m. Far away, two close surfaces can round to the same
 depth and flicker: **z-fighting**. The fix is to push the **near** plane out;
-pulling in the far plane helps very little. P8.3 has to undo this curve to
+pulling in the far plane helps very little. P9.3 has to undo this curve to
 export depth in metres ("linearize").
 
 ## Perspective vs orthographic
 
 **Orthographic** projection has no divide: size doesn't change with distance and
 parallel lines stay parallel. Used for CAD, 2D and top-down maps.
+
+## Going the other way: a 3D point to a pixel (P5.7)
+
+The GPU does this for every vertex; doing it on the CPU lets you pin text
+(drawn in 2D) to a point in the 3D scene:
+
+1. **Clip space:** `clip = projection × view × (x, y, z, 1)`.
+2. **Behind the camera?** `clip.w` is the point's distance in front of the
+   camera. If it is zero or negative, stop: dividing by it would put the
+   point on screen upside down, or at infinity.
+3. **Perspective divide:** `ndc = clip.xyz / clip.w`, which runs from −1 to 1
+   across the picture. Outside that range (or `ndc.z > 1`, past the far
+   plane) the point is off screen.
+4. **Viewport:** `pixel.x = (ndc.x + 1) / 2 × width`, and
+   `pixel.y = (1 − ndc.y) / 2 × height`, flipped because NDC y points up
+   but screen rows count down.
+
+Use the size the 2D layer draws at: Dear ImGui works in window units, which
+on a high-density display are half the framebuffer's pixels.
 
 ## How to say it in an interview
 

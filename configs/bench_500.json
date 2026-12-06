@@ -1,0 +1,34 @@
+// Benchmark scene (P8.1), 500 objects: written by
+// scripts/make_bench_configs.py; edit the script, not this file.
+// A 18.3 m square field of rubble (1.5 objects per square
+// metre) on a 25 m floor; the robot drives through the middle for
+// 8 s. The same recipe at every size, so timings compare fairly.
+{
+  "name": "Benchmark 500",
+  "seed": 1500,
+  "physics": "box",
+  "cell_size": 1.0,
+  "arena": { "width": 25, "depth": 25, "wall_height": 0.6, "wall_thickness": 0.2 },
+
+  "pusher": { "position": [0, 10.63], "width": 1.4, "height": 0.5,
+              "thickness": 0.15, "max_speed": 2.0 },
+
+  "generate": [
+    { "kind": "crate", "count": 50, "area": { "min": [-9.13, -9.13], "max": [9.13, 9.13] } },
+    { "kind": "plank", "count": 25, "area": { "min": [-9.13, -9.13], "max": [9.13, 9.13] } },
+    { "kind": "pipe", "count": 25, "area": { "min": [-9.13, -9.13], "max": [9.13, 9.13] } },
+    { "kind": "box", "count": 150, "area": { "min": [-9.13, -9.13], "max": [9.13, 9.13] } },
+    { "kind": "rubble", "count": 250, "area": { "min": [-9.13, -9.13], "max": [9.13, 9.13] } }
+  ],
+
+  "drive": [
+    { "at": 0.0, "move": [0, -1.000] },
+    { "at": 8.0, "move": [0, 0] }
+  ],
+  "run_seconds": 10,
+
+  "cameras": [
+    { "name": "overview", "target": [0, 0, 0], "yaw_degrees": 20,
+      "pitch_degrees": 50, "distance": 23.7 }
+  ]
+}

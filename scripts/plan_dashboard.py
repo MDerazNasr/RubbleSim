@@ -48,6 +48,8 @@ STANDING_DOCS = [
     ROOT / "docs" / "PLAN.md",
 ]
 DEMO_IMAGE = re.compile(r"^!\[(.*?)\]\((demos/[^)]+)\)$", re.M)
+# Animations are linked, not embedded, in the build log: "Animation: [x.gif](demos/x.gif)."
+DEMO_ANIMATION = re.compile(r"\[([^\]]+\.gif)\]\((demos/[^)]+\.gif)\)")
 CONCEPT_LINK = re.compile(r"\(\.\./concepts/([\w-]+\.md)\)")
 OUTPUT = ROOT / ".herdr" / "output"
 
@@ -212,6 +214,12 @@ def demo_blocks():
         if not image.exists():
             sys.exit(f"{BUILD_LOG.name}: missing picture {path}")
         blocks.append({"type": "image", "path": str(image), "caption": caption})
+    for name, path in DEMO_ANIMATION.findall(entry):
+        animation = STUDY / path
+        if not animation.exists():
+            sys.exit(f"{BUILD_LOG.name}: missing animation {path}")
+        blocks.append({"type": "image", "path": str(animation),
+                       "caption": f"Animation: {name}"})
     return blocks
 
 
@@ -272,6 +280,8 @@ def main():
     reading = reading_list(source, active["number"] if active else None)
     status = dashboard(phases, targets, read_progress())
     status["blocks"][1:1] = demo_blocks() + [reading_block(reading)]
+    updated = time.strftime("%Y-%m-%d %H:%M")
+    status["blocks"].insert(0, {"type": "markdown", "text": f"*Updated {updated}*"})
     write(OUTPUT / "status.json", json.dumps(status, indent=2, ensure_ascii=False) + "\n")
     # Lessons are read from docs/; remove the copy older versions published.
     (OUTPUT / "lesson.md").unlink(missing_ok=True)

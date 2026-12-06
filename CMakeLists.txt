@@ -46,6 +46,12 @@ endif()
 # makes its CMake target available to our project.
 include(FetchContent)
 
+# Every dependency is built as a static library unless its own CMake insists
+# otherwise (MuJoCo does: libmujoco is always shared). GLFW's own default is
+# already OFF, but MuJoCo's default is ON, and whichever is added first would
+# set it for everyone; saying it here keeps that independent of their order.
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "Build dependencies as static libraries" FORCE)
+
 # GLAD's generator is a Python module. Prefer the Python interpreter available
 # from the command line so its installed modules are used during the build.
 find_program(RUBBLESIM_PYTHON_EXECUTABLE NAMES python3 REQUIRED)
@@ -127,6 +133,76 @@ set(DOCTEST_WITH_MAIN_IN_STATIC_LIB OFF CACHE BOOL "" FORCE)
 set(DOCTEST_NO_INSTALL ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(doctest)
 
+# stb_image and stb_image_write: read and write PNG files (P7.2). Two
+# public-domain header files; only rendering/Image.cpp compiles their code.
+# Pinned to one commit by its archive's hash.
+FetchContent_Declare(
+    stb
+    URL https://github.com/nothings/stb/archive/6b5799bae8a1fe3792691ef4b72ae26434c3e799.tar.gz
+    URL_HASH SHA256=87e9ecd2d2e0cb8fa35bf5a93ea6ca3999595ea4f0a4738ed1aac0a34cbd4da9
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+)
+FetchContent_MakeAvailable(stb)
+add_library(stb INTERFACE)
+# SYSTEM: their own warnings aren't ours to fix.
+target_include_directories(stb SYSTEM INTERFACE ${stb_SOURCE_DIR})
+
+# nlohmann/json: reads scenario files. Header-only; the release archive holds
+# just what is needed.
+FetchContent_Declare(
+    json
+    URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz
+    URL_HASH SHA256=d6c65aca6b1ed68e7a182f4757257b107ae403032760ed6ef121c9d55e81757d
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+)
+FetchContent_MakeAvailable(json)
+
+# Dear ImGui: the on-screen control panel. It has no CMake build of its own, so
+# we list its sources: the core plus the GLFW and OpenGL 3 backends.
+FetchContent_Declare(
+    imgui
+    GIT_REPOSITORY https://github.com/ocornut/imgui.git
+    GIT_TAG v1.91.9
+    GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(imgui)
+add_library(imgui STATIC
+    ${imgui_SOURCE_DIR}/imgui.cpp
+    ${imgui_SOURCE_DIR}/imgui_draw.cpp
+    ${imgui_SOURCE_DIR}/imgui_tables.cpp
+    ${imgui_SOURCE_DIR}/imgui_widgets.cpp
+    ${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp
+    ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp
+)
+# SYSTEM: warnings inside ImGui's headers are not ours to fix.
+target_include_directories(imgui SYSTEM
+    PUBLIC
+        ${imgui_SOURCE_DIR}
+        ${imgui_SOURCE_DIR}/backends
+)
+target_link_libraries(imgui PUBLIC glfw)
+
+# MuJoCo: the second physics engine (Phase 4, decision D38), for objects that
+# roll, tip and stack by shape. Its release archive is pinned by hash like GLM's.
+# SYSTEM: warnings inside MuJoCo's headers are not ours to fix. Only the core
+# library is needed: no examples, viewer, tests or Python helpers.
+FetchContent_Declare(
+    mujoco
+    URL https://github.com/google-deepmind/mujoco/archive/refs/tags/4.1.0.tar.gz
+    URL_HASH SHA256=9d99e3066fa5901b6cdaf98efd768779b1f6fff18d2f4765ee30f8e2f374b59e
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    SYSTEM
+)
+set(MUJOCO_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(MUJOCO_BUILD_SIMULATE OFF CACHE BOOL "" FORCE)
+set(MUJOCO_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(MUJOCO_TEST_PYTHON_UTIL OFF CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(mujoco)
+# MuJoCo always builds as a shared library (libmujoco.dylib). We never step
+# through its code in a debugger, so optimise it even in our Debug builds:
+# unoptimised physics would make Debug tests and the app needlessly slow.
+target_compile_options(mujoco PRIVATE $<$<CONFIG:Debug>:-O2>)
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -135,11 +211,63 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # headless benchmarks link only this library.
 # STATIC builds a .a archive that is copied into whatever links to it.
 add_library(rubblesim_core STATIC
+    src/CommandLine.cpp
     src/Version.cpp
+    src/profiling/Benchmark.cpp
+    src/profiling/BenchmarkCsv.cpp
+    src/profiling/BenchmarkSummary.cpp
+    src/profiling/Hardware.cpp
+    src/profiling/FrameProfile.cpp
+    src/replay/Determinism.cpp
+    src/replay/Keyframes.cpp
+    src/replay/Player.cpp
+    src/replay/Recording.cpp
+    src/replay/StateHash.cpp
+    src/replay/Timeline.cpp
+    src/rendering/Batching.cpp
     src/rendering/Camera.cpp
     src/rendering/OrbitCamera.cpp
+    src/rendering/Overlays.cpp
+    src/rendering/DebugLines.cpp
+    src/rendering/DebugOverlays.cpp
+    src/rendering/OccupancyView.cpp
+    src/rendering/ScreenLabels.cpp
+    src/rendering/TrajectoryTrails.cpp
+    src/rendering/DrawParts.cpp
+    src/rendering/Image.cpp
+    src/rendering/PixelLook.cpp
     src/rendering/PrimitiveFactory.cpp
+    src/rendering/RobotAnimator.cpp
+    src/rendering/RobotModel.cpp
+    src/sim/Aabb.cpp
+    src/sim/Broadphase.cpp
+    src/sim/Contact.cpp
+    src/sim/ContactGraph.cpp
+    src/sim/FixedStepClock.cpp
+    src/sim/Generator.cpp
+    src/sim/InputSource.cpp
+    src/sim/Object.cpp
+    src/sim/Occupancy.cpp
+    src/sim/PauseControl.cpp
+    src/sim/Pusher.cpp
+    src/sim/Random.cpp
+    src/sim/Scenario.cpp
+    src/sim/PathTimeline.cpp
+    src/sim/RunMetrics.cpp
+    src/sim/SceneBuilder.cpp
+    src/sim/Settling.cpp
+    src/sim/Shape.cpp
+    src/sim/Sleep.cpp
+    src/sim/Solver.cpp
+    src/sim/SpatialHash.cpp
+    src/sim/Support.cpp
     src/sim/Transform.cpp
+    src/sim/World.cpp
+    src/physics/BoxBackend.cpp
+    src/physics/MujocoBackend.cpp
+    src/physics/MujocoInfo.cpp
+    src/physics/MujocoModel.cpp
+    src/physics/PhysicsBackend.cpp
 )
 
 # PUBLIC: rubblesim_core needs these to build, and so does anything that links to
@@ -152,11 +280,20 @@ target_include_directories(rubblesim_core
 target_link_libraries(rubblesim_core
     PUBLIC
         glm::glm
+    # PRIVATE: only Scenario.cpp and Recording.cpp use it; no core header
+    # includes it.
+    PRIVATE
+        nlohmann_json::nlohmann_json
+        stb
+        # PRIVATE as well: MuJoCo stays behind our own headers (decision D38).
+        mujoco::mujoco
 )
 
-# Pass the version from project() into the code as a string literal.
+# Pass the version from project() into the code as a string literal, and
+# where the project's object catalogue is (P7.4).
 target_compile_definitions(rubblesim_core
     PRIVATE
+        "RUBBLESIM_DEFAULT_CATALOGUE=\"${CMAKE_SOURCE_DIR}/configs/objects.json\""
         "RUBBLESIM_VERSION=\"${PROJECT_VERSION}\""
 )
 
@@ -165,12 +302,17 @@ target_compile_definitions(rubblesim_core
 add_executable(rubblesim
     src/main.cpp
     src/app/Application.cpp
+    src/app/ControlPanel.cpp
     src/app/DemoScene.cpp
     src/app/Input.cpp
+    src/app/KeyboardInput.cpp
+    src/rendering/DebugLineBuffer.cpp
     src/rendering/Mesh.cpp
     src/rendering/Renderer.cpp
     src/rendering/Screenshot.cpp
     src/rendering/Shader.cpp
+    src/rendering/OffscreenTarget.cpp
+    src/rendering/Texture.cpp
 )
 
 # Where the app loads GLSL shader files from: the absolute path of shaders/ in
@@ -178,6 +320,7 @@ add_executable(rubblesim
 target_compile_definitions(rubblesim
     PRIVATE
         "RUBBLESIM_SHADER_DIR=\"${CMAKE_SOURCE_DIR}/shaders\""
+        "RUBBLESIM_ASSET_DIR=\"${CMAKE_SOURCE_DIR}/assets\""
 )
 
 # target_include_directories porvides lcoation contain ing you header files
@@ -188,11 +331,13 @@ target_include_directories(rubblesim
         include
 )
 
+# GLFW comes through imgui (PUBLIC there). Listing it here too would put it on
+# the link line twice, which macOS's linker warns about.
 target_link_libraries(rubblesim
     PRIVATE
         rubblesim_core
-        glfw
         glad_gl_core_33
+        imgui
 )
 
 # Warn about suspicious code in our own targets only. MSVC (Microsoft's compiler)

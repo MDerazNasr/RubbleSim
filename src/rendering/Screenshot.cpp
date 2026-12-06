@@ -27,8 +27,10 @@ bool writePpm(const std::filesystem::path &path, int width, int height,
 
 namespace rubblesim {
 
-bool saveFrame(const Renderer &renderer, const std::vector<DrawItem> &items,
-               const Camera &camera, const std::filesystem::path &path) {
+bool saveFrame(Renderer &renderer, const std::vector<DrawItem> &items,
+               const DebugLines &lines, const Camera &camera,
+               const std::filesystem::path &path,
+               const std::function<void()> &overlay) {
   constexpr int width = 1280;
   constexpr int height = 720;
 
@@ -54,7 +56,10 @@ bool saveFrame(const Renderer &renderer, const std::vector<DrawItem> &items,
 
   // An incomplete framebuffer makes the draw calls fail, which glGetError
   // reports below.
-  renderer.draw(items, camera, width, height);
+  renderer.draw(items, lines, camera, width, height);
+  if (overlay) {
+    overlay();
+  }
 
   std::vector<char> pixels(static_cast<std::size_t>(width) * height * 3);
   // Rows are tightly packed, not padded to a multiple of 4 bytes.

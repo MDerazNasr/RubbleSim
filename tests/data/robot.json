@@ -1,0 +1,13 @@
+// Used by tests/check_robot.py (P7.7): the robot alone, its blade at the
+// middle of the floor pushing towards -z, seen close up.
+{
+  "name": "Robot",
+  "seed": 1,
+  "arena": { "width": 6, "depth": 6, "wall_height": 0.3, "wall_thickness": 0.2 },
+  "pusher": { "position": [0, 0], "width": 1.4, "height": 0.5, "thickness": 0.15,
+              "max_speed": 1.5, "robot": true },
+  "cameras": [
+    { "name": "front", "target": [0, 0.6, 0.2], "yaw_degrees": 180, "pitch_degrees": 0,
+      "distance": 3 }
+  ]
+}

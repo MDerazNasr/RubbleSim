@@ -50,6 +50,12 @@ dig into), **L2** for the rest.
 | --- | --- | --- | --- |
 | 0 Foundation | P0.1–P0.8 | [phase-0.md](quizzes/phase-0.md) | [build-systems](concepts/build-systems.md) |
 | 1 3D scene | P1.1–P1.11 | [phase-1.md](quizzes/phase-1.md) | [transforms-and-matrices](concepts/transforms-and-matrices.md), [camera-and-projection](concepts/camera-and-projection.md), [lighting](concepts/lighting.md) |
+| 2 World and pusher | P2.1–P2.12 | [phase-2.md](quizzes/phase-2.md) | [simulation-loop](concepts/simulation-loop.md), [randomness-and-seeds](concepts/randomness-and-seeds.md) |
+| 3 Collision and physics | P3.1–P3.14 | [phase-3.md](quizzes/phase-3.md) | [collision-detection](concepts/collision-detection.md), [integration](concepts/integration.md), [collision-response](concepts/collision-response.md), [spatial-hashing](concepts/spatial-hashing.md) |
+| 4 MuJoCo and shapes | P4.1–P4.11 | [phase-4.md](quizzes/phase-4.md) | [rotation-and-mujoco](concepts/rotation-and-mujoco.md), [interfaces-and-ownership](concepts/interfaces-and-ownership.md) |
+| 5 Debug visualization | P5.1–P5.10 | [phase-5.md](quizzes/phase-5.md) | [debug-drawing](concepts/debug-drawing.md), [islands-and-union-find](concepts/islands-and-union-find.md), [profiling](concepts/profiling.md) |
+| 6 Deterministic replay | P6.1–P6.9 | [phase-6.md](quizzes/phase-6.md) | [state-hashing](concepts/state-hashing.md), [replay](concepts/replay.md) |
+| 7 Scenarios and occupancy (in progress) | P7.1– | [phase-7.md](quizzes/phase-7.md) | [occupancy-grids](concepts/occupancy-grids.md), [textures-and-uv-mapping](concepts/textures-and-uv-mapping.md) |
 
 **Note on Phase 0:** P0.1 and P0.2 lessons were written for the old workflow,
 where you typed the code yourself; read them as explanations of what's in
@@ -71,3 +77,228 @@ main ─> Application ── window, frame loop
 - **`rubblesim`** (the app): Application, Input, DemoScene, Renderer, Shader,
   Mesh, Screenshot.
 - Data flows one way: scene → renderer. Phase 2 replaces DemoScene with a World.
+
+## Architecture after Phase 2
+
+```text
+main ─> CommandLine ─> Options
+  └─> Application ── window, frame loop (or runHeadless: no window)
+        ├─ loadScenario ─> Scenario (JSON) ─> buildScene ─> Scene {World, colours}
+        │                                      └─ Generator + Random(seed)
+        ├─ every frame:
+        │    clock.advance(frame time) ─> PauseControl ─> n ticks
+        │    each tick: World.step(InputSource.commandFor(tick))
+        │               (KeyboardInput live, ScriptedInput for demos/tests)
+        │    World.frame() ─> FrameSnapshot (read-only) ─> drawList ─> Renderer
+        └─ ControlPanel (ImGui): shows the snapshot, returns actions
+```
+
+- **`rubblesim_core`** (no window or OpenGL, unit tested, headless): Transform,
+  Camera, OrbitCamera, PrimitiveFactory, Object, World, Pusher, FixedStepClock,
+  PauseControl, InputSource, FrameSnapshot, Scenario, SceneBuilder, Generator,
+  Random, CommandLine.
+- **`rubblesim`** (the app): Application, Input, KeyboardInput, ControlPanel,
+  DemoScene, Renderer, Shader, Mesh, Screenshot.
+- Determinism so far: fixed ticks, one command per tick, plain-data state in id
+  order, seeded generation with a portable generator. Phase 3 adds collisions;
+  Phase 6 adds state hashes and replay files.
+
+## Architecture after Phase 3
+
+```text
+World.step(command)
+  1. pusher: velocity and heading from the command
+  2. SpatialHash.findPairs ──> makeContacts ──> wakeObjects
+        (sorted pairs)          (normal, depth,   (hit or unsupported
+                                 point, rel. vel.)  sleepers wake)
+  3. accelerate: gravity, damping (awake loose objects)
+  4. unblockedPusherVelocity (walls, pinned crates)
+     solveContacts: floor + pair constraints, friction, restitution,
+                    8 passes, warm-started from last step's ContactSet
+  5. move by velocity; keepPusherOutOfStatics
+  6. correctPositions (40% beyond 5 mm slop); nudgeUnsupported (tipping
+     stand-in)
+  7. resolveFloor
+  8. updateSleep
+  ──> state: objects, ContactSet (kept for warm starting)
+  ──> contactRecords(): tick, pair, point, normal, relative velocity, strength
+```
+
+- **New in `rubblesim_core`:** Aabb, Broadphase (brute force, the test
+  reference), SpatialHash, Contact (+ ContactRecord), Solver, Sleep, Support,
+  Pusher contact rules.
+- **Collision shape:** every object collides as its axis-aligned bounding box;
+  no rotation in V1.
+- **Determinism:** sorted pairs and contacts, fixed solver order, sorted grid
+  entries, no memory addresses in any ordering; the grid is scratch space
+  outside the world state.
+- **Known limits, measured:** stacks soften past about 10:1 mass ratios; towers
+  drop straight rather than tip; motion under 5 cm/s freezes when objects
+  sleep. Phase 4 adds MuJoCo as a second engine with real rotation
+  (decision D38).
+- **Speed:** finding pairs for 4,000 objects takes 0.8 ms with the grid (39 ms
+  brute force).
+
+## Architecture after Phase 4
+
+```text
+World.step(command)
+  pusher: velocity and heading from the command
+  backend->step(state)          (PhysicsBackend: chosen by "physics")
+    BoxBackend: the Phase 3 pipeline, unchanged (boxes, no rotation)
+    MujocoBackend:
+      1. (re)build the model if objects were added or changed
+         (buildMujocoModel: WorldState -> mjSpec -> mjModel)
+      2. reload mjData if the state was changed from outside
+      3. drive the pusher's motors (2 velocity servos, 1 heading servo)
+      4. mj_step x 4 (480 Hz, implicitfast); throw if unstable
+      5. copy positions, rotations, velocities, spin back (from qpos/qvel)
+      6. contacts: one per pair per tick (impulse, weighted point);
+         sleeping pairs keep theirs
+      7. sleep flags by RubbleSim's rule (a report only)
+  ──> state: objects (now with quaternion rotation and spin), contacts
+Renderer: drawParts splits capsules into a cylinder + 2 balls; UV sphere
+```
+
+- **New:** `PhysicsBackend` interface and factory, `BoxBackend`,
+  `MujocoModel`, `MujocoBackend`, `Shape` (sphere, capsule, volumes),
+  `DrawParts`; MuJoCo 4.1.0 fetched and built by CMake.
+- **State:** rotation is a quaternion, plus angular velocity, rolling
+  friction, density. Snapshots still hold RubbleSim's floats only, so a
+  restore on MuJoCo is close to but not bit-exact with the original run
+  (Phase 6 must decide).
+- **Determinism:** each engine repeats itself bit for bit; MuJoCo results
+  differ between debug and optimised builds.
+- **Measured (P4.11):** a knocked tower ends 2.4 m high in the box engine,
+  one crate high in MuJoCo; MuJoCo costs 11 to 135 µs a tick against the box
+  engine's 2 to 3 µs.
+
+## Architecture after Phase 5
+
+```text
+Application.tick()
+  input: keys 1-8 toggle overlays; Space/N/R; panel actions
+  timedStep x N  ──> World.step ──> backend (box engine times its
+                                     broadphase + contacts: StepTimings)
+  frame = World.frame()   read-only snapshot: objects, contacts,
+                          grid cells, candidate count (spans, no copies)
+  trails.record(frame)    app-side history, every 4 ticks, 2 s
+  debugLinesFor(frame, trails, overlays) ──> DebugLines
+      Scene layer (depth-tested): axes, bounds, grid cells, trails
+      OnTop layer (drawn last):  contacts + normals, velocities,
+                                 contact-graph links
+  renderer.draw: meshes, then scene lines, then on-top lines
+  ImGui panel: stats, contact table (clipper) + groups (union-find),
+               timing graph + table, cameras, overlay checkboxes;
+               object ids projected to screen (background draw list)
+  profile.record(frame time, sections)   240-frame ring buffers
+```
+
+- **New:** `rendering/DebugLines` (+ GL `DebugLineBuffer`),
+  `DebugOverlays`, `ScreenLabels`, `TrajectoryTrails`, `Overlays`;
+  `sim/ContactGraph`; `profiling/ScopedTimer`, `FrameProfile`; virtual
+  `PhysicsBackend::broadphaseGrid()` and `lastStepTimings()`.
+- **Rule kept:** the simulation never knows it is being drawn or timed.
+  Everything visual reads a snapshot; trails and timings live in the app;
+  timings are written, never read by the physics, so replays stay exact.
+- **Testing visuals:** offscreen screenshots checked pixel by pixel in
+  Python (8 picture checks), each proven by planted bugs.
+- **Measured (debug build):** the blocked doorway (30 objects) steps in
+  about 0.19 ms: broadphase 0.05 ms, contacts 0.11 ms.
+
+## Architecture after Phase 6
+
+```text
+Record (--record FILE)                   Replay (--replay FILE)
+  timedStep(command)                       loadReplay: scenario + seed from file,
+    recording.addCommand  (RLE runs)         checkReplayStart (hash, objects, build)
+    world.step                             commands = ReplayInput (binary search)
+    recording.addCheckpoint (every 60)     timedStep: step, then
+  on exit: saveRecording (JSON v2)           verifier.check (checkpoints)
+                                             keyframes.capture (every 120: World copy)
+                                           timeline / keys / --seek:
+                                             scrubTarget -> seekReplay -> seekTo
+                                               (keyframe or carry on, re-simulate)
+```
+
+- **New in `rubblesim_core` (`replay/`):** StateHash (FNV-1a), Determinism
+  (compareRuns, firstDifference), Recording (format v2, save/load), Player
+  (ReplayInput, scenarioOf, checkReplayStart, ReplayVerifier), Keyframes,
+  Timeline (seekTo, scrubTarget).
+- **Command line:** `--check-determinism`, `--record`, `--replay`, `--seek`.
+- **Guarantees, tested:** the same scenario, seed and commands give the same
+  hash every tick, in one process and across processes, on both engines; a
+  replay ends on the recorded hash and re-records to the same file; any
+  sequence of jumps lands on the straight run's state; a replay scrubbed
+  backwards still matches every checkpoint.
+- **Limits:** replays are exact only in the same kind of build (debug and
+  optimised round differently); MuJoCo keyframes cost about 340 KB each,
+  so very long MuJoCo replays would need a keyframe cap.
+
+## Architecture after Phase 7
+
+```text
+scenario file: objects, generate, random_objects, room, look,
+               path, drive, run_seconds
+      |
+buildScene -> World (box engine or MuJoCo)
+      |
+input: ScriptedInput(driveKeys)  |  TakeoverInput(script, keyboard)  |  ReplayInput
+      |
+timedStep: world.step -> settling.record -> runMetrics.record -> samplePath
+      |                                                     (floor map every 0.25 s)
+metricLines(): occupancy, path, over time, flattest, settling, metrics
+      -> headless report  |  screenshot  |  window at run_seconds (then pause)
+
+drawing (reads a snapshot only):
+  drawList: textured objects + robot model (RobotAnimator pose) + decals
+  debugLinesFor: overlays 1-9 (9 = occupancy squares + path outline)
+  Renderer: scene into a 240-row FBO -> blit GL_NEAREST -> ImGui panel
+  panel: floor map Start/Now, path line and curves, settling, metrics
+```
+
+- **New in `rubblesim_core`:** `sim/` Occupancy (grid, clearance,
+  baseline map), PathTimeline, Settling, RunMetrics, the catalogue and
+  random object sets, the room; `rendering/` Image, RobotModel,
+  RobotAnimator, PixelLook, OccupancyView.
+- **Scenarios:** blocked doorway (box engine), stack collapse (MuJoCo),
+  narrow path (box), pipe and plank jam (MuJoCo), plus the random room.
+- **Guarantees, tested:** each scripted scenario prints identical metrics
+  in two headless processes and a drawn run; replay jumps restart the
+  measurements; the views match the maps pixel for pixel.
+- **Limits:** drives are open-loop (fragile on chaotic piles); settling
+  times are sensitive to inputs; the window's end-of-run report is the same
+  code as the tested modes but isn't itself run by the tests.
+
+## Architecture after Phase 8
+
+```text
+configs/bench_<N>.json  <- scripts/make_bench_configs.py (one recipe)
+        |
+rubblesim --benchmark [--headless] [--warmup W] [--ticks N]
+          [--csv frames.csv] [--summary row.csv]
+   per tick: world.step (timed alone) -> [draw offscreen + glFinish]
+             -> BenchmarkSample -> BenchmarkRecorder (drops warm-up)
+   end:      summarise (p50/p95/max, fps = frames / time, means)
+             writeBenchmarkCsv, writeSummaryCsv
+        |
+scripts/run_benchmark.sh  (Release; sizes x {headless, drawn} x 3 runs)
+   -> benchmarks/results/raw/*.csv, summary.csv
+   -> scripts/benchmark_table.py -> README table (ctest --check)
+
+Renderer (P8.6): batchItems -> DrawBatch{mesh, texture, tiling, InstanceData[]}
+   -> one glDrawElementsInstanced per batch; decals one by one
+```
+
+- **New in `rubblesim_core`:** `profiling/` Benchmark, BenchmarkCsv,
+  BenchmarkSummary, Hardware; `rendering/` Batching. In the app:
+  OffscreenTarget, `runBenchmark`, instanced Mesh drawing.
+- **Results (Release, M4):** 500 objects: 0.041 ms a step, 0.443 ms a
+  drawn frame (p95 0.507), 5 draw calls.
+- **Guarantees, tested:** the benchmark's final state equals a plain run's;
+  the summary equals Python's percentiles on the CSV; 50 and 500 objects
+  make the same number of draw calls; the README table matches the CSV;
+  the percentile code is clean under AddressSanitizer.
+- **Limits:** numbers are for one machine; tiny (microsecond) timings are
+  noisy; drawn benchmarks run offscreen (no compositor or vsync).
+

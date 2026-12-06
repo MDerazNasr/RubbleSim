@@ -1,0 +1,40 @@
+// Support test (P3.10): boxes resting partly on others. RubbleSim objects
+// don't rotate, so a box whose centre hangs past its support's edge is slid
+// off instead of tipping. Left to right: centre past the edge (falls), centre
+// just over the support (stays), a bridge across two crates (stays), and a
+// leaning staircase of three (the top two come down).
+// Units: metres, kilograms, seconds; angles in degrees.
+{
+  "name": "Support test",
+  "seed": 1,
+  "arena": { "width": 9, "depth": 4, "wall_height": 0.4, "wall_thickness": 0.2 },
+
+  "objects": [
+    // Centre 0.15 m past the edge.
+    { "shape": "box", "position": [-3.5, 0.3, 0], "size": [0.6, 0.6, 0.6], "mass": 20 },
+    { "shape": "box", "position": [-3.05, 0.9, 0], "size": [0.6, 0.6, 0.6], "mass": 10,
+      "color": [0.95, 0.85, 0.55] },
+
+    // Centre 0.15 m inside the edge.
+    { "shape": "box", "position": [-1.6, 0.3, 0], "size": [0.6, 0.6, 0.6], "mass": 20 },
+    { "shape": "box", "position": [-1.45, 0.9, 0], "size": [0.6, 0.6, 0.6], "mass": 10,
+      "color": [0.55, 0.75, 0.45] },
+
+    // A plank across two crates, centred over the gap.
+    { "shape": "box", "position": [0.2, 0.3, 0], "size": [0.6, 0.6, 0.6], "mass": 20 },
+    { "shape": "box", "position": [1.4, 0.3, 0], "size": [0.6, 0.6, 0.6], "mass": 20 },
+    { "shape": "box", "position": [0.8, 0.675, 0], "size": [1.8, 0.15, 0.5], "mass": 8,
+      "color": [0.35, 0.55, 0.75] },
+
+    // A staircase leaning right: each box 0.4 m further out than the one below.
+    { "shape": "box", "position": [2.8, 0.25, 0], "size": [0.5, 0.5, 0.5], "mass": 20 },
+    { "shape": "box", "position": [3.2, 0.75, 0], "size": [0.5, 0.5, 0.5], "mass": 15 },
+    { "shape": "box", "position": [3.6, 1.25, 0], "size": [0.5, 0.5, 0.5], "mass": 10,
+      "color": [0.95, 0.85, 0.55] }
+  ],
+
+  "cameras": [
+    { "name": "side", "target": [0, 0.6, 0], "yaw_degrees": 0, "pitch_degrees": 12,
+      "distance": 8 }
+  ]
+}
