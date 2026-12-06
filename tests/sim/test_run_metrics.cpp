@@ -1,5 +1,10 @@
 // P7.15: a scenario run's measurements.
+#include "rubblesim/sim/InputSource.h"
+#include "rubblesim/sim/Occupancy.h"
 #include "rubblesim/sim/RunMetrics.h"
+#include "rubblesim/sim/Scenario.h"
+#include "rubblesim/sim/SceneBuilder.h"
+#include "rubblesim/sim/Settling.h"
 
 #include <doctest/doctest.h>
 
@@ -93,4 +98,46 @@ TEST_CASE("Run metrics: counts, the peak, displacement, the report") {
   metrics.record(objects, {}, 3.1); // a new start: nothing has moved
   CHECK(metrics.displacement().total == 0.0);
   CHECK(metrics.peakPairs() == 0);
+}
+
+TEST_CASE("The pipe and plank jam: a stacked heap that wedges at the gap") {
+  // P7.16: the stress scene. The run's own drive, for its own length.
+  const rubblesim::Scenario scenario =
+      rubblesim::loadScenario(RUBBLESIM_CONFIG_DIR "/pipe_plank_jam.json");
+  rubblesim::Scene scene = rubblesim::buildScene(scenario);
+  CHECK(scene.warnings.empty()); // every loose piece found room
+  REQUIRE(scenario.path);
+  REQUIRE(rubblesim::runTicks(scenario));
+  const glm::vec2 half{scenario.arena.width / 2.0F,
+                       scenario.arena.depth / 2.0F};
+  rubblesim::OccupancyGrid grid(-half, half, 0.1F);
+  const auto pusher = scene.world.frame().pusherId;
+  grid.update(scene.world.objects(), pusher);
+  rubblesim::ScriptedInput drive(
+      rubblesim::driveKeys(scenario.drive, scenario.stepsPerSecond));
+  RunMetrics metrics;
+  rubblesim::SettleTimer settling;
+  metrics.record(scene.world.objects(), scene.world.contacts(), 0.0);
+  settling.record(scene.world.objects(), 0.0);
+  const std::uint64_t ticks = *rubblesim::runTicks(scenario);
+  for (std::uint64_t i = 0; i < ticks; ++i) {
+    scene.world.step(drive.commandFor(scene.world.tick()));
+    const double t = scene.world.frame().timeSeconds;
+    metrics.record(scene.world.objects(), scene.world.contacts(), t);
+    settling.record(scene.world.objects(), t);
+  }
+  grid.update(scene.world.objects(), pusher);
+  const rubblesim::PathClearance path =
+      grid.clearance(scenario.path->min, scenario.path->max);
+  CAPTURE(rubblesim::describeClearance("approach", path));
+  CAPTURE(settling.describe());
+  // A stress scene: 15 stacked long pieces and 6 loose ones, crowded.
+  CHECK(metrics.freeCount() == 21);
+  CHECK(metrics.peakPairs() >= 25);
+  // Jammed: the pushed heap wedges against the blocks, so the approach is
+  // nowhere near clear.
+  CHECK(path.freePercent() < 70.0);
+  CHECK(path.clearedPercent() < 70.0);
+  // It all comes to rest within the run.
+  CHECK(settling.settled());
 }
