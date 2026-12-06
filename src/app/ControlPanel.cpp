@@ -102,6 +102,22 @@ void drawOccupancy(const OccupancyPanel &map) {
     ImGui::TextUnformatted(line.c_str() + start);
     ImGui::PopTextWrapPos();
   }
+  if (map.freeOverTime.size() >= 2) { // P7.13: the path over time
+    const auto plot = [](const char *id, const char *name,
+                         const std::vector<float> &values, float bottom) {
+      char caption[32];
+      std::snprintf(caption, sizeof(caption), "%s %.1f%%", name,
+                    static_cast<double>(values.back()));
+      ImGui::PlotLines(id, values.data(), static_cast<int>(values.size()), 0,
+                       caption, bottom, 100.0F, {340.0F, 40.0F});
+    };
+    // Cleared from 0 to 100%; free from just under its lowest, so its
+    // smaller changes show.
+    plot("##cleared", "cleared", map.clearedOverTime, 0.0F);
+    const float lowest =
+        *std::min_element(map.freeOverTime.begin(), map.freeOverTime.end());
+    plot("##free", "free", map.freeOverTime, std::max(0.0F, lowest - 5.0F));
+  }
 }
 
 } // namespace

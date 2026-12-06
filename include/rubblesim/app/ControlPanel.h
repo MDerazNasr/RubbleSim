@@ -37,6 +37,9 @@ struct OccupancyPanel {
   OccupancyCounts counts;
   // The scenario's path to clear and how clear it is (P7.11).
   std::optional<std::string> path;
+  // The path's free share over time, oldest first (P7.13).
+  std::vector<float> freeOverTime;
+  std::vector<float> clearedOverTime;
 };
 
 // What the control panel shows this frame.

@@ -37,6 +37,7 @@ add_executable(rubblesim_tests
     sim/test_aabb.cpp
     sim/test_occupancy.cpp
     sim/test_path_clearance.cpp
+    sim/test_path_timeline.cpp
     sim/test_settling.cpp
     sim/test_broadphase.cpp
     sim/test_catalogue.cpp
@@ -260,3 +261,11 @@ add_test(NAME rubblesim_stack_settles
         --headless --ticks 1200)
 set_tests_properties(rubblesim_stack_settles PROPERTIES
     PASS_REGULAR_EXPRESSION "settling   moved at 1\\.[0-9]+ s, settled [2-7]\\.[0-9]+ s later \\(at [0-9.]+ s\\); 18 of 18 objects moved")
+
+# The narrow path's report follows the corridor over time and finds the
+# jam (P7.13).
+add_test(NAME rubblesim_narrow_path_jams
+    COMMAND rubblesim --scenario "${CMAKE_SOURCE_DIR}/configs/narrow_path.json"
+        --headless --ticks 1200)
+set_tests_properties(rubblesim_narrow_path_jams PROPERTIES
+    PASS_REGULAR_EXPRESSION "over time   5\\.0 s: .*flattest   [3-9]\\.[0-9]+ s with no change in the path \\([0-6]\\.[0-9]+ s to")

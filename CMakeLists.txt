@@ -247,6 +247,7 @@ add_library(rubblesim_core STATIC
     src/sim/Pusher.cpp
     src/sim/Random.cpp
     src/sim/Scenario.cpp
+    src/sim/PathTimeline.cpp
     src/sim/SceneBuilder.cpp
     src/sim/Settling.cpp
     src/sim/Shape.cpp

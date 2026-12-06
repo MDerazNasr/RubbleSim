@@ -14,6 +14,7 @@
 #include "rubblesim/replay/StateHash.h"
 #include "rubblesim/sim/ContactGraph.h"
 #include "rubblesim/sim/Occupancy.h"
+#include "rubblesim/sim/PathTimeline.h"
 #include "rubblesim/sim/Settling.h"
 
 #define GLFW_INCLUDE_NONE
@@ -141,6 +142,8 @@ SeekResult Application::seekReplay(std::uint64_t tick) {
   // A jump isn't motion: time the settling again from here.
   settling.reset();
   settling.record(scene.world.objects(), scene.world.frame().timeSeconds);
+  pathTimeline.clear();
+  samplePath();
   return result;
 }
 
@@ -197,6 +200,8 @@ void Application::resetScene() {
     floorMap.emplace(-half, half, 0.1F, scene.world.physics().floorHeight);
     updateFloorMap(scene.world.frame());
   }
+  pathTimeline.clear(); // P7.13
+  samplePath();
   if (recording) {
     recordTo(recordPath); // a reset is a new run: record it from tick 0
   }
@@ -315,6 +320,15 @@ int Application::runHeadless(std::int64_t ticks) {
       std::printf("%s\n", describeClearance(path.name, occupancy->clearance(
                                                            path.min, path.max))
                               .c_str());
+    }
+    if (scenario->path) { // P7.13: the path over time
+      for (const std::string &line : pathTimeline.describe(1.0)) {
+        std::printf("%s\n", line.c_str());
+      }
+      const PathTimeline::Stretch flat = pathTimeline.longestFlat();
+      std::printf("flattest   %.2f s with no change in the path (%.2f s to "
+                  "%.2f s)\n",
+                  flat.length(), flat.fromSeconds, flat.toSeconds);
     }
     std::printf("%s\n", settling.describe().c_str()); // P7.12
   }
@@ -609,6 +623,16 @@ void Application::animateRobot(const FrameSnapshot &frame, float seconds) {
                seconds);
 }
 
+void Application::samplePath() {
+  const PathSpec *path = pathToClear();
+  const double now = scene.world.frame().timeSeconds;
+  if (path == nullptr || !floorMap || !pathTimeline.due(now)) {
+    return;
+  }
+  updateFloorMap(scene.world.frame());
+  pathTimeline.record(now, floorMap->clearance(path->min, path->max));
+}
+
 const PathSpec *Application::pathToClear() const {
   return scenario && scenario->path ? &*scenario->path : nullptr;
 }
@@ -629,6 +653,7 @@ void Application::timedStep(const InputCommand &command,
     scene.world.step(command);
   }
   settling.record(scene.world.objects(), scene.world.frame().timeSeconds);
+  samplePath();
   // Checkpoints (P6.5): kept when recording, compared when replaying.
   if (recording) {
     recording->addCheckpoint(scene.world);
@@ -748,12 +773,19 @@ void Application::updatePanel(const FrameSnapshot &frame, bool fixedSize) {
     // cheaper than anything else drawn).
     mapNow.emplace(occupancyImage(*floorMap, OccupancyMoment::Now));
     mapStart.emplace(occupancyImage(*floorMap, OccupancyMoment::Start));
-    info.occupancy =
-        OccupancyPanel{mapStart->id(),    mapNow->id(),       floorMap->width(),
-                       floorMap->depth(), floorMap->counts(), std::nullopt};
+    OccupancyPanel &map = info.occupancy.emplace();
+    map.startTexture = mapStart->id();
+    map.nowTexture = mapNow->id();
+    map.width = floorMap->width();
+    map.depth = floorMap->depth();
+    map.counts = floorMap->counts();
     if (const PathSpec *path = pathToClear()) {
       info.occupancy->path = describeClearance(
           path->name, floorMap->clearance(path->min, path->max));
+      for (const PathTimeline::Sample &sample : pathTimeline.all()) {
+        info.occupancy->freeOverTime.push_back(sample.freePercent);
+        info.occupancy->clearedOverTime.push_back(sample.clearedPercent);
+      }
     }
   }
   const ContactGroups groups = findContactGroups(frame.objects, frame.contacts);

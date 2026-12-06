@@ -24,6 +24,7 @@
 #include "rubblesim/sim/FixedStepClock.h"
 #include "rubblesim/sim/InputSource.h"
 #include "rubblesim/sim/Occupancy.h"
+#include "rubblesim/sim/PathTimeline.h"
 #include "rubblesim/sim/PauseControl.h"
 #include "rubblesim/sim/Settling.h"
 
@@ -140,7 +141,10 @@ private:
   std::optional<Texture> mapNow;   // its picture, for the panel
   std::optional<Texture> mapStart; // and as it was at the start
   void updateFloorMap(const FrameSnapshot &frame);
-  SettleTimer settling; // times chain reactions (P7.12)
+  SettleTimer settling;      // times chain reactions (P7.12)
+  PathTimeline pathTimeline; // the path's clearance over time (P7.13)
+  // Adds a sample to pathTimeline when one is due (updating the floor map).
+  void samplePath();
   // The scenario's path to clear (P7.11), if it has one.
   const PathSpec *pathToClear() const;
   OverlaySettings overlays; // which debug overlays are on
