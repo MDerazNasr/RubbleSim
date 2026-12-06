@@ -1171,3 +1171,19 @@ records the reasoning in a form you can say out loud.
   hand-written files (drift); MuJoCo versions now (P8.2 can add an engine
   switch; the plan's sizes are about our engine's scaling first).
 - **Why:** a fair scaling curve needs exactly one variable.
+
+## D86. Benchmark mode: offscreen, one tick a frame, glFinish (P8.2)
+
+- **Chose:** `--benchmark` runs warm-up (default 120, dropped) plus
+  `--ticks` or run_seconds, one tick per frame, timing `world.step` alone;
+  drawn mode renders each tick into an `OffscreenTarget` (1280 × 720) in a
+  hidden window with `glFinish`; `--headless` skips drawing. Samples
+  (frame, sections, active objects, candidates, contacts, draw calls) are
+  kept by a `BenchmarkRecorder` for P8.3's CSV and P8.4's summaries.
+- **Alternatives:** a visible window with swap interval 0 (opens a window
+  during tests and steals focus; compositors can still throttle); GPU
+  timer queries (precise GPU time but async and more code; glFinish is
+  enough for whole frames); timing through `timedStep` (includes
+  recording and scenario metrics).
+- **Why:** repeatable, never disturbs the learner, and times exactly the
+  work being compared.

@@ -135,6 +135,35 @@ A first look (debug build, so only relative): stepping cost grew from
 about four times the cost, because the robot only touches a strip of the
 field and resting objects sleep.
 
+## A benchmark run (P8.2)
+
+The live panel's timings are for watching; a benchmark is for comparing.
+It controls everything that could blur the number:
+
+- **A fixed workload.** The scenario's own drive, a fixed number of ticks.
+- **One tick per frame.** In the window, the number of ticks per frame
+  depends on how fast frames come (P1's fixed-step clock); a benchmark
+  steps exactly once per frame so every frame does the same kind of work.
+- **No vsync.** Waiting for the screen would make every frame 16.7 ms.
+  The drawing benchmark draws into an offscreen framebuffer in a hidden
+  window: nothing is swapped to a screen, so nothing waits.
+- **Wait for the GPU.** OpenGL queues work and returns at once; `glFinish`
+  after each frame makes the frame time include the GPU's work.
+- **Warm-up dropped.** The first ticks are slower (cold caches, memory
+  being allocated, the driver compiling shaders, the CPU raising its
+  clock): the first 120 are run but not counted.
+- **Only the step timed.** The benchmark calls `world.step` directly,
+  without recording, replay checks or the scenario metrics, so it times
+  the simulation and nothing else.
+- **Two variants.** `--benchmark --headless` times the simulation alone;
+  `--benchmark` adds drawing, so the difference is the cost of rendering.
+- **Same result.** It prints the final state hash: the benchmark's world is
+  exactly a normal run's.
+
+A lesson from doing it: the same 500-object run measured 1.48 ms a tick
+while the laptop was busy building, and 0.68 ms when it wasn't. Benchmarks
+need a quiet machine and repeat runs (P8.5).
+
 ## How to say it in an interview
 
 - **Robotics/simulation:** "Each step's broadphase and contact phases are

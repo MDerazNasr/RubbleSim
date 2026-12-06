@@ -1880,3 +1880,24 @@ A first, rough look: ten times the objects costs about four times as much
 per tick (0.34 ms at 50, 1.48 ms at 500, in the slower debug build).
 
 **Tests:** a new check (all 24 pass). Three planted changes, all caught.
+
+## P8.2 Benchmark mode
+
+A new `--benchmark` option times a scenario properly: one simulation step
+per frame, the first 120 steps thrown away as warm-up, no waiting for the
+screen, and the graphics card waited for so drawing time is real. With
+`--headless` it times the simulation alone; without, it also draws every
+frame (invisibly, so it never opens a window). It prints the final state
+fingerprint too, proving it measured the real simulation.
+
+![Simulation only vs with drawing, at each size](demos/P8.2-benchmark.png)
+
+At 500 objects the simulation takes 0.66 ms a step and drawing brings the
+frame to 3.6 ms (debug build): drawing is the bigger cost.
+
+**Try it:** `./build/rubblesim --scenario configs/bench_500.json
+--benchmark`
+
+**Tests:** 2 new unit tests and a new check; all 25 automatic checks pass.
+Four planted bugs: three caught, one (render time) only becomes testable
+with the CSV in the next task.

@@ -36,3 +36,50 @@ not 10×, or 100×?
 > contacts grow much slower than N. Brute force pairs would be ~100×.
 
 You:
+
+## P8.2 Benchmark mode
+
+**Q8.2a** Why drop the first ticks (the warm-up)?
+
+> They're slower for reasons unrelated to steady running: cold caches,
+> first allocations, shader compilation in the driver, the CPU raising its
+> clock speed.
+
+You:
+
+**Q8.2b** Why call glFinish after each drawn frame?
+
+> OpenGL calls only queue work for the GPU; without waiting, the frame time
+> measures queuing, not drawing.
+
+You:
+
+**Q8.2c** How does the drawing benchmark avoid vsync?
+
+> It draws into its own offscreen framebuffer in a hidden window; nothing
+> is swapped to the screen, so nothing waits for the display.
+
+You:
+
+**Q8.2d** Why one tick per frame?
+
+> The live loop runs as many fixed ticks as real time demands, which
+> varies with frame speed; one per frame keeps every frame's work the same.
+
+You:
+
+**Q8.2e** How do you know the benchmark measured the real simulation?
+
+> It prints the final state hash, and a check compares it with a plain
+> headless run of the same ticks.
+
+You:
+
+**Q8.2f** *Interview:* The same benchmark gave 1.48 ms one time and 0.68 ms
+another. What do you do?
+
+> Suspect the environment (other load, thermal throttling, power mode):
+> run on a quiet machine, repeat, report the spread or percentiles, and
+> record the hardware and build type with the numbers.
+
+You:
