@@ -1922,3 +1922,27 @@ for P8.6, fixing the worst slowdown.
 **Tests:** 4 new unit tests, and the benchmark check now reads the CSV;
 all 25 automatic checks pass. Four planted bugs, all caught, including the
 one P8.2 couldn't catch yet.
+
+## P8.4 Summaries
+
+Each benchmark now ends with the numbers people quote: **average frames
+per second**, the **typical frame** (p50: half are faster), the **slow
+tail** (p95: 1 frame in 20 is slower), the **worst frame**, and averages
+of where the time and work went.
+
+![1,200 frames and the lines the summary draws through them](demos/P8.4-percentiles.png)
+
+For 500 objects with drawing: 255 fps, typical frame 3.7 ms, 1 in 20 over
+5.4 ms, worst 14.7 ms (debug build).
+
+The percentile maths is checked three ways: worked examples, properties
+over random data, and against Python's own statistics on the same file.
+One planted bug (reading one past the end of a list) slipped past all of
+them because it gave the right answer by luck; a new test built with a
+memory checker (AddressSanitizer) catches it.
+
+**Try it:** `./build/rubblesim --scenario configs/bench_500.json
+--benchmark`
+
+**Tests:** 5 new unit tests, a sanitized test build, and the Python
+comparison; all 26 automatic checks pass. Six planted bugs, all caught.

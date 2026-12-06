@@ -114,3 +114,60 @@ You:
 > simulation + render. A planted "render not timed" now fails.
 
 You:
+
+## P8.4 Summaries `[core]`
+
+**Q8.4a** Compute the 95th percentile of 1, 2, 3, 4 by our definition.
+
+> rank = 0.95 × (4 − 1) = 2.85; between v[2] = 3 and v[3] = 4, 85% of the
+> way: 3.85.
+
+You:
+
+**Q8.4b** *Interview:* Why report p95 and not just the mean frame time?
+
+> The mean hides the slow tail: a regular 30 ms hitch barely moves it. p95
+> says how slow 1 frame in 20 is, which is what players notice.
+
+You:
+
+**Q8.4c** Frames take 1 ms and 3 ms. What's the FPS, and what's the wrong
+answer?
+
+> 2 frames in 4 ms = 500 fps. Averaging 1000 and 333 fps gives 667: rates
+> average harmonically.
+
+You:
+
+**Q8.4d** Why are the parts (simulation, render) reported as means rather
+than percentiles?
+
+> Means add up (mean frame = mean simulation + mean render), percentiles
+> don't: the p95 frame isn't the p95 simulation plus the p95 render.
+
+You:
+
+**Q8.4e** Why linear interpolation (type 7) rather than nearest rank?
+
+> It's NumPy's and spreadsheets' default, so anyone can reproduce our
+> numbers; nearest rank jumps in steps and with few values collapses to
+> the maximum.
+
+You:
+
+**Q8.4f** How did the test prove the C++ percentiles are right?
+
+> Hand-worked values (29, 48, 3.85), ends and medians, properties over
+> random lists (within min and max, never falling as p rises, input not
+> modified), and the benchmark check recomputes p50, p95, max and fps from
+> the CSV with Python's statistics module and compares.
+
+You:
+
+**Q8.4g** *Interview:* Sorting costs O(n log n). How would you get one
+percentile faster?
+
+> std::nth_element: O(n) on average, partially orders around one position.
+> For several percentiles of 1,200 values, one sort is simpler and fast.
+
+You:

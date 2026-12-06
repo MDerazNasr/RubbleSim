@@ -104,3 +104,4 @@ Targets: L4 for `[core]` tasks, L2 for plumbing.
 | P8.1 | plumbing | yes | — | Lesson + quiz: Phase 8 |
 | P8.2 | plumbing | yes | — | Lesson + quiz: Phase 8 |
 | P8.3 | plumbing | yes | — | Lesson + quiz: Phase 8 |
+| P8.4 | core | yes | — | Lesson + quiz: Phase 8 |

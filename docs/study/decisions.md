@@ -1199,3 +1199,18 @@ records the reasoning in a form you can say out loud.
   runs); JSON lines (bigger, less tool support for quick plots); per-run
   summary only (loses the distribution).
 - **Why:** trivially loaded and merged; each row self-describing.
+
+## D88. Summaries: type-7 percentiles, fps from total time (P8.4)
+
+- **Chose:** `percentile(values, p)` with linear interpolation between
+  ranks (rank = p/100 × (n − 1), NumPy's default), throwing for no values
+  or p outside 0–100; `summarise` gives frames, average fps (frames ÷
+  total time), frame p50/p95/max, mean simulation/broadphase/contact/
+  render ms, and mean contact pairs, candidates, awake objects and draw
+  calls. Benchmark samples now count touching pairs, not contact points
+  (CSV column `contact_pairs`).
+- **Alternatives:** nearest-rank percentiles (steppy, disagrees with
+  tools); mean of per-frame fps (overweights fast frames); `nth_element`
+  per percentile (faster per call, no gain at n = 1,200).
+- **Why:** standard, checkable against Python, and each number answers a
+  real question (typical, slow tail, worst, where the time goes).
