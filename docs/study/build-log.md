@@ -2040,3 +2040,26 @@ series of exported PNGs).
 **Tests:** 2 new unit tests and an extended picture check; all 30
 automatic checks pass. Four planted bugs, all caught (one only after I made
 the check stricter about file types).
+
+## P9.3 Depth export
+
+The sensor can now save **how far away every pixel is**, the way a robot's
+depth camera does: exact millimetres in a 16-bit image (0 where nothing
+was hit), plus a preview picture where nearer is brighter. The graphics
+card stores depth in a squashed, non-linear form, so it's converted back
+to real distances first.
+
+![Colour and depth of the same moment](demos/P9.3-depth.png)
+
+Animation: [P9.3-depth.gif](demos/P9.3-depth.gif) (the stack collapse in
+depth).
+
+To prove the distances are right without trusting the renderer, a test
+works out the true distance of 287 pixels by hand-written geometry: the
+export agrees to within half a millimetre.
+
+**Try it:** `./build/rubblesim --scenario configs/pipe_plank_jam.json
+--screenshot window.ppm --sensor colour.png --depth depth.pgm --ticks 400`
+
+**Tests:** 6 new unit tests and the geometry check; all 31 automatic
+checks pass. Six planted bugs, all caught.

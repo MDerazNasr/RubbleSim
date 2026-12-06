@@ -1278,3 +1278,18 @@ records the reasoning in a form you can say out loud.
   `stbi_flip_vertically_on_write` (a global flag affecting every write).
 - **Why:** one explicit, testable flip; everything after it is
   conventional image data.
+
+## D94. Depth: axis depth in millimetres, 16-bit PGM, 0 = no return (P9.3)
+
+- **Chose:** read GL_DEPTH_COMPONENT as floats from the sensor's FBO,
+  `linearDepth` (inverse projection), `depthFromBuffer` (flip, round to
+  mm, cap 65,535, background 0), `savePgm16` (P5, big-endian),
+  `depthPreview` (stretched to the image's own nearest → white and
+  furthest → dark grey; nothing → black); `--depth FILE.pgm` with
+  `--sensor`, preview beside it.
+- **Alternatives:** float32 files (TIFF/EXR, bigger, more dependencies);
+  write linear depth from the fragment shader into a colour target (an
+  extra pass, precision games); range along the ray (less common in
+  datasets); 16-bit PNG (stb can't write it).
+- **Why:** matches depth-camera conventions; exact and simple to read;
+  validated analytically.

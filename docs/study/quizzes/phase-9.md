@@ -73,3 +73,56 @@ You:
 > checks the dark background is at the top and the floor at the bottom.
 
 You:
+
+## P9.3 Depth export `[core]`
+
+**Q9.3a** *Interview:* Why can't you save the depth buffer as distances
+directly?
+
+> It holds a nonlinear function of 1/distance mapped to 0..1 (most
+> precision near the camera), not metres.
+
+You:
+
+**Q9.3b** Write the linearization.
+
+> ndc = 2·stored − 1; d = 2nf / (f + n − ndc·(f − n)). Stored 0 → n,
+> stored 1 → f.
+
+You:
+
+**Q9.3c** With near 0.1 m and far 30 m, how far away is a stored value of
+0.5?
+
+> 2·0.1·30 / 30.1 ≈ 0.2 m: half the buffer covers the first 20 cm.
+
+You:
+
+**Q9.3d** Depth along the axis or along the ray, and why does it matter?
+
+> Along the axis (camera z), like depth cameras: a facing wall is uniform.
+> Range along the ray = depth / cos(angle off axis).
+
+You:
+
+**Q9.3e** Why 0 for the background?
+
+> Nothing was hit; depth cameras use 0 for "no return". Writing far would
+> invent a surface.
+
+You:
+
+**Q9.3f** Why 16-bit PGM and big-endian?
+
+> Millimetres up to 65.5 m need 16 bits; stb_image_write can't write
+> 16-bit PNG; PGM's standard byte order for maxval > 255 is high byte
+> first.
+
+You:
+
+**Q9.3g** How was the export validated without trusting the renderer?
+
+> Analytic ray casts in Python through each pixel centre against the
+> known boxes and floor; 287 pixels agree to 0.53 mm (rounding).
+
+You:
