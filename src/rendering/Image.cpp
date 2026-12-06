@@ -10,8 +10,11 @@
 #include <stb_image.h>
 #include <stb_image_write.h>
 
+#include <algorithm>
 #include <cstring>
+#include <fstream>
 #include <memory>
+#include <stdexcept>
 
 namespace rubblesim {
 
@@ -66,6 +69,49 @@ void savePng(const Image &image, const std::filesystem::path &path) {
   if (ok == 0) {
     throw ImageError("can't write " + path.string());
   }
+}
+
+void savePpm(const Image &image, const std::filesystem::path &path) {
+  std::ofstream file(path, std::ios::binary);
+  file << "P6\n" << image.width << " " << image.height << "\n255\n";
+  std::vector<char> row(static_cast<std::size_t>(image.width) * 3);
+  for (int y = 0; y < image.height; ++y) {
+    for (int x = 0; x < image.width; ++x) {
+      const glm::u8vec4 p = image.pixel(x, y);
+      row[static_cast<std::size_t>(x) * 3] = static_cast<char>(p.r);
+      row[static_cast<std::size_t>(x) * 3 + 1] = static_cast<char>(p.g);
+      row[static_cast<std::size_t>(x) * 3 + 2] = static_cast<char>(p.b);
+    }
+    file.write(row.data(), static_cast<std::streamsize>(row.size()));
+  }
+  file.close();
+  if (file.fail()) {
+    throw ImageError("can't write " + path.string());
+  }
+}
+
+Image fromBottomUpRows(int width, int height,
+                       std::span<const std::uint8_t> rgba) {
+  const std::size_t rowBytes = static_cast<std::size_t>(width) * 4;
+  if (width < 0 || height < 0 ||
+      rgba.size() != rowBytes * static_cast<std::size_t>(height)) {
+    throw std::invalid_argument("fromBottomUpRows: the pixels don't match "
+                                "the size");
+  }
+  Image image;
+  image.width = width;
+  image.height = height;
+  image.rgba.resize(rgba.size());
+  for (int y = 0; y < height; ++y) {
+    // OpenGL's row 0 is the bottom: it becomes the file's last row.
+    const std::size_t from =
+        static_cast<std::size_t>(height - 1 - y) * rowBytes;
+    std::copy_n(rgba.begin() + static_cast<std::ptrdiff_t>(from), rowBytes,
+                image.rgba.begin() +
+                    static_cast<std::ptrdiff_t>(static_cast<std::size_t>(y) *
+                                                rowBytes));
+  }
+  return image;
 }
 
 Image makeChecker(int size, int cells, glm::u8vec4 a, glm::u8vec4 b) {

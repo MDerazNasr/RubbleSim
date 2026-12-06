@@ -782,14 +782,23 @@ bool Application::saveSensorFrame(const std::filesystem::path &path) {
                  sensorCamera(sensor), sensor.width, sensor.height);
   renderer->setPixelHeight(pixelLook);
   renderer->setShowGrid(true);
-  std::vector<char> pixels(static_cast<std::size_t>(sensor.width) *
-                           static_cast<std::size_t>(sensor.height) * 3);
+  // RGBA, then turned the right way up (P9.2): OpenGL's first row is the
+  // bottom of the picture, a PNG's is the top.
+  std::vector<std::uint8_t> pixels(static_cast<std::size_t>(sensor.width) *
+                                   static_cast<std::size_t>(sensor.height) * 4);
   glPixelStorei(GL_PACK_ALIGNMENT, 1);
-  glReadPixels(0, 0, sensor.width, sensor.height, GL_RGB, GL_UNSIGNED_BYTE,
+  glReadPixels(0, 0, sensor.width, sensor.height, GL_RGBA, GL_UNSIGNED_BYTE,
                pixels.data());
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
-  if (!writePpm(path, sensor.width, sensor.height, pixels)) {
-    std::cerr << "Cannot write the sensor image: " << path << "\n";
+  const Image image = fromBottomUpRows(sensor.width, sensor.height, pixels);
+  try {
+    if (path.extension() == ".png") {
+      savePng(image, path);
+    } else {
+      savePpm(image, path);
+    }
+  } catch (const ImageError &error) {
+    std::cerr << "Cannot write the sensor image: " << error.what() << "\n";
     return false;
   }
   std::printf("sensor     %s (%d x %d)\n", path.string().c_str(), sensor.width,

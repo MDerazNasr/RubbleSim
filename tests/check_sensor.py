@@ -7,7 +7,9 @@ blue one to its right, and a 320 x 200 sensor. Taking a 1280 x 720
 screenshot with --sensor must also save the sensor's own image: its size,
 not the window's; the red crate in the middle, the blue one to the right;
 and none of the debug drawing, the floor grid or the pixel look, so the
-sensor image is the same whatever the window shows.
+sensor image is the same whatever the window shows. A .png name (P9.2)
+saves the same pixels as a PNG, the right way up: background at the top,
+floor at the bottom.
 """
 
 import pathlib
@@ -57,6 +59,33 @@ for extra in (["--show", "grid", "--show", "bounds", "--show", "contacts"],
               ["--pixel", "120"], ["--view", "90", "60", "3"]):
     if shoot("other", *extra)[2] != plain[2]:
         failures.append(f"the sensor image changed with {' '.join(extra)}")
+
+# P9.2: the PNG holds the PPM's pixels, top row first. (Read with the
+# standard library: the tests' Python may not have Pillow.)
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+from png_reader import read_png  # noqa: E402
+
+png = folder / "plain.png"
+subprocess.run([app, "--scenario", scenario, "--screenshot",
+                str(folder / "window.ppm"), "--sensor", str(png)],
+               check=True, capture_output=True)
+try:
+    pw, ph, channels, rows = read_png(png)
+except ValueError as error:
+    failures.append(str(error))
+else:
+    if (pw, ph) != (width, height):
+        failures.append(f"PNG is {pw} x {ph}")
+    rgb = b"".join(bytes(row[i] for i in range(len(row)) if i % channels < 3)
+                   for row in rows)
+    if rgb != plain[2]:
+        failures.append("the PNG's pixels differ from the PPM's")
+    middle = (width // 2) * channels
+    top = tuple(rows[0][middle:middle + 3])
+    bottom = tuple(rows[-1][middle:middle + 3])
+    print(f"PNG top {top}, bottom {bottom}")
+    if not (sum(top) < 90 and sum(bottom) > sum(top) + 30):
+        failures.append(f"PNG upside down? top {top}, bottom {bottom}")
 
 if failures:
     print("\n".join(failures))
