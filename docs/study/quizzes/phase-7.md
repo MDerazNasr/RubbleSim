@@ -644,3 +644,53 @@ to 4.1 s when you change one input slightly. Is that a bug?
 > perturbed runs.
 
 You:
+
+## P7.13 Narrow path
+
+**Q7.13a** In the narrow path, "cleared" rose to 72% while "free" stayed
+near 78%. What happened?
+
+> The clutter was pushed along the corridor: it left its starting cells
+> (cleared) but still sat in the corridor (not free).
+
+You:
+
+**Q7.13b** How do you spot a jam in the time series?
+
+> A long flat stretch in both free and cleared while the robot is still
+> driving forwards: here from 5.75 s, while the drive pushes until 8 s.
+
+You:
+
+**Q7.13c** Why compare each sample with the run's first sample, not the
+previous one?
+
+> A slow steady creep changes little between neighbours but a lot overall;
+> comparing with the start of the run catches it.
+
+You:
+
+**Q7.13d** Why does "is a sample due?" allow a millionth of a second?
+
+> A time kept as a running sum of 1/120 is 0.2499999... after 30 ticks, not
+> 0.25; without the allowance each sample would slip a tick. (The world uses
+> tick × timestep, a hair above, but the timeline shouldn't rely on that.)
+
+You:
+
+**Q7.13e** Why did the scenario drop planks and pipes?
+
+> Up to 2 m long and turned at random, they never fit within the 1.4 m
+> wide placement area, so the generator skipped them with a warning; a
+> test now checks the scene builds with no warnings.
+
+You:
+
+**Q7.13f** *Interview:* Why log a metric over time instead of just the end
+value?
+
+> The end value hides how you got there: shifting vs clearing vs jamming
+> look identical at the end but differ in the curve; time series also
+> catch regressions in when things happen, not just whether.
+
+You:

@@ -1104,3 +1104,16 @@ records the reasoning in a form you can say out loud.
   kinetic-energy threshold (mass-weighted: a heavy crate creeping hides a
   light one tumbling); settled = "below limit right now" (ends at pauses).
 - **Why:** comparable across engines, robust to pauses, simple to explain.
+
+## D81. The path over time: 0.25 s samples, longest flat stretch (P7.13)
+
+- **Chose:** `PathTimeline` samples the path's free and cleared shares
+  every 0.25 s (the app updates the floor map only for samples); the
+  headless report prints one line a second and the longest flat stretch;
+  the panel plots both curves. The narrow path is a 1.8 m corridor of
+  generated crates and rubble, box engine, driven straight for 8 s.
+- **Alternatives:** sample every tick (1,200 rasterizations for no extra
+  insight); write a CSV now (Phase 8 brings CSV output for benchmarks);
+  detect jams from the pusher's speed (depends on how each engine drives
+  the pusher, and the task is about the floor, not the robot).
+- **Why:** cheap, engine-independent, and shows shift vs clear vs jam.

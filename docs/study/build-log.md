@@ -1773,3 +1773,26 @@ first domino yourself.
 **Tests:** 3 new unit tests and a check of the printed line; all 20
 automatic checks pass. Six planted bugs: five caught, one (in replay
 seeking) not covered yet.
+
+## P7.13 Narrow path
+
+The third scenario: a narrow corridor full of crates and rubble. The robot
+drives straight down it. The program now follows **how clear the corridor
+is over time**, and the curve tells the story: for the first 4 seconds the
+rubble is just bulldozed along (it leaves its spot but stays in the
+corridor), then some pieces squeeze aside, and from 5.75 s the pile
+**jams** between the walls: nothing changes even though the robot keeps
+pushing until 8 s. The panel plots both curves.
+
+![Start, 3 s, 6 s, 10 s](demos/P7.13-narrow-path.png)
+
+![The panel's curves](demos/P7.13-narrow-path-panel.png)
+
+Animation: [P7.13-narrow-path.gif](demos/P7.13-narrow-path.gif).
+
+**Try it:** `./build/rubblesim --scenario configs/narrow_path.json
+--headless --ticks 1200` prints the timeline.
+
+**Tests:** 4 new unit tests and a check of the printed timeline; all 21
+automatic checks pass. Five planted bugs: four caught (one only after I
+made a test more realistic), one turned out to be harmless.

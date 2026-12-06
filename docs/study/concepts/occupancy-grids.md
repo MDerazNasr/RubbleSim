@@ -138,6 +138,34 @@ partly free. Reporting both tells the honest story.
 Edge case: a path with nothing blocked at the start is 100% cleared (all of
 nothing), not 0% or a division by zero.
 
+## The map over time (P7.13)
+
+One before/after number hides *how* the robot got there. Sampling the
+path's clearance every 0.25 s gives a **time series**, and its shape tells
+the story:
+
+| Shape | Meaning |
+| --- | --- |
+| cleared rises, free stays level | clutter **shifted** along the path, not out of it |
+| free jumps | something was shoved out of the path |
+| both flat while the robot still pushes | **jammed** |
+
+The narrow path shows all three: for 4 s the corridor stays about 78% free
+while "cleared" climbs to 72% (the rubble is bulldozed ahead), then free
+rises as pieces squeeze aside, then from 5.75 s nothing changes although
+the drive pushes until 8 s: the pile has wedged between the walls.
+
+**Finding the flat stretch.** Walk the samples, starting a run at each
+sample; the run continues while the free share stays within half a
+percentage point **of the run's first sample** (comparing with the previous
+sample instead would let a slow creep pass as flat). Keep the longest run.
+
+**Sampling on ticks.** 0.25 s is 30 ticks at 120 Hz. If time is kept as
+a running sum, adding 1/120 thirty times gives 0.2499999..., so "is a
+sample due?" allows a millionth of a second; without it every sample would
+land a tick late. (Our world computes tick × timestep, which happens to
+land a hair above, but the timeline shouldn't depend on that.)
+
 ## How to say it in an interview
 
 - **Robotics:** "An occupancy grid of the arena at 10 cm: each object's
