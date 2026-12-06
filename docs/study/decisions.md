@@ -1117,3 +1117,18 @@ records the reasoning in a form you can say out loud.
   detect jams from the pusher's speed (depends on how each engine drives
   the pusher, and the task is about the floor, not the robot).
 - **Why:** cheap, engine-independent, and shows shift vs clear vs jam.
+
+## D82. Scripted runs: drive + run_seconds, takeover for good (P7.14)
+
+- **Chose:** each Phase 7 scenario has `"drive"` (P7.11) and
+  `"run_seconds"`; headless without `--ticks` runs that long; the window
+  follows the drive through `TakeoverInput` (script until an arrow key
+  moves, then the keyboard for good), stops at the run's last tick, prints
+  `metricLines()` and the state hash, and pauses. Screenshots print the
+  same lines.
+- **Alternatives:** separate script files per scenario (one more file to
+  keep in step); recordings as the scripts (not hand-editable, and the
+  catalogue/seed baggage); give control back when you let go (replays moves
+  in a world the script didn't plan for).
+- **Why:** the scenario file is the whole demo, readable and editable;
+  one metrics function makes headless and window agree by construction.

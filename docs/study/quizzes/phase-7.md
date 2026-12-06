@@ -694,3 +694,44 @@ value?
 > catch regressions in when things happen, not just whether.
 
 You:
+
+## P7.14 Scripted runs
+
+**Q7.14a** Why does the window's run give exactly the headless numbers?
+
+> The simulation steps fixed ticks whatever the frame rate, the script is
+> indexed by tick, and the window stops at the same tick (run_seconds) and
+> prints the same lines from the same function.
+
+You:
+
+**Q7.14b** Why is taking over permanent?
+
+> The script was written for a world where it drove all along; handing it
+> back after you moved things would replay moves that no longer make sense.
+
+You:
+
+**Q7.14c** How does the check show the drawn run matches the headless one?
+
+> A screenshot run of the same length steps the same ticks with the same
+> drive and prints the metric lines; they are compared line by line, with
+> the state hash.
+
+You:
+
+**Q7.14d** Why stop the window's run at run_seconds rather than just
+printing as it passes?
+
+> The window steps several ticks a frame; capping the steps lands exactly
+> on the final tick, so the report is taken at the same tick as headless.
+
+You:
+
+**Q7.14e** *Interview:* How do you make a demo reproducible?
+
+> Deterministic simulation, fixed timestep, inputs as data indexed by tick,
+> a fixed run length, and one code path that produces the metrics; check it
+> by running twice in separate processes and comparing.
+
+You:

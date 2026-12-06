@@ -206,6 +206,29 @@ Libraries such as RapidCheck (C++) and Hypothesis (Python) also **shrink** a
 failing input to the smallest one that still fails; ours is simple enough
 not to need it.
 
+## Scripted runs (P7.14)
+
+A **scripted run** is a replay written by hand: the scenario file lists
+the robot's moves in seconds (`"drive"`) and how long the run lasts
+(`"run_seconds"`). Because the simulation is deterministic, the same script
+gives the same run, so the demo and its numbers repeat exactly.
+
+- **Headless:** `--headless` with no `--ticks` runs for `run_seconds` and
+  prints the measurements.
+- **In the window:** the robot follows the script, the run stops at
+  `run_seconds` and prints **the same lines**, then pauses. The window
+  steps the same fixed ticks (the fixed timestep from Phase 1), however
+  fast it draws.
+- **Taking over:** pressing an arrow key hands the robot to you for the
+  rest of the run. It's for good: if the script took back control when you
+  let go, it would continue from a world it never planned for. The window
+  says the numbers won't match the script any more; R starts again.
+
+One function builds the measurement lines for every mode, so "the same
+numbers" is a property of the code, not of keeping three print-outs in
+step. A check runs each scenario twice headless and once drawn and compares
+every line.
+
 ## How to say it in an interview
 
 - **Robotics/simulation:** "Because the simulation is deterministic, a

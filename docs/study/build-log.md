@@ -1796,3 +1796,26 @@ Animation: [P7.13-narrow-path.gif](demos/P7.13-narrow-path.gif).
 **Tests:** 4 new unit tests and a check of the printed timeline; all 21
 automatic checks pass. Five planted bugs: four caught (one only after I
 made a test more realistic), one turned out to be harmless.
+
+## P7.14 Scripted runs
+
+Each of the three scenarios is now a complete **scripted demo**: it knows
+how long it lasts, and it plays the same way and prints **the same
+numbers** every time, whether it runs without a window or in one. In the
+window the robot follows the script by itself; press an arrow key and you
+take over (the panel's "Driver" line says who's driving). At the end the
+window prints the results and pauses; R plays it again.
+
+![The three scripted runs](demos/P7.14-scripted-runs.png)
+
+![Who's driving](demos/P7.14-driver.png)
+
+Animation: [P7.14-scripted-runs.gif](demos/P7.14-scripted-runs.gif).
+
+**Try it:** `./build/rubblesim --scenario configs/stack_collapse.json`
+(watch it play, or grab the controls), or `--headless` for just the
+numbers.
+
+**Tests:** 3 new unit tests and a check that runs each scenario three times
+(twice without a window, once drawn) and compares every printed number; all
+22 automatic checks pass. Four planted bugs, all caught.
