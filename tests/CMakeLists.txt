@@ -341,3 +341,8 @@ add_test(NAME rubblesim_instancing
         "${CMAKE_CURRENT_SOURCE_DIR}/check_instancing.py"
         "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs")
 set_tests_properties(rubblesim_instancing PROPERTIES LABELS gpu)
+
+# The README's benchmark table is exactly what summary.csv says (P8.7).
+add_test(NAME rubblesim_benchmark_table
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/scripts/benchmark_table.py" --check)

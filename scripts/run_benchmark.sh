@@ -76,3 +76,9 @@ done
 mv "$summary.tmp" "$summary"
 rm "$summary.rows"
 echo "==> Wrote $summary ($(($(wc -l < "$summary") - 1)) runs) and $out/raw/"
+
+# The README's table comes from the default results only (P8.7), so a quick
+# run into another folder never rewrites it.
+if [[ "$out" == "benchmarks/results" ]]; then
+  python3 scripts/benchmark_table.py
+fi

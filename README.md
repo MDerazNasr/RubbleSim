@@ -9,8 +9,14 @@
 
 ## Project status
 
-RubbleSim is **in development**. Phases 0 (foundation), 1 (3D scene) and 2
-(world and pusher) of the [implementation plan](docs/PLAN.md) are built.
+RubbleSim is **in development**. Phases 0 to 8 of the
+[implementation plan](docs/PLAN.md) are built: the scene, our own physics
+(spatial-hash broadphase, sequential-impulse solver with friction, warm
+starting and sleeping), MuJoCo as a second engine, debug overlays and
+profiling, deterministic record and replay, four scored scenarios with an
+occupancy map and a pixel-art look, and the benchmarks below. Phase 9 (sensor
+and map export) and Phase 10 (polish) are next. The list below describes the
+first phases; [the build log](docs/study/build-log.md) has every step since.
 
 Working today:
 
@@ -220,11 +226,28 @@ play/pause, single-step, timeline scrubbing, camera changes, and frame export.
 
 ## Profiling and benchmarks
 
-Per-frame telemetry covers total, simulation, broadphase, contact, render, and
-export time alongside active objects, candidate/contact pairs, dirty objects,
-and draw calls. Fixed benchmark scenes target 50, 100, 250, and—if
-practical—500 objects. Reports include averages plus p50, p95, and maximum
-frame time.
+Per-frame telemetry covers total, simulation, broadphase, contact and render
+time alongside awake objects, candidate and contact pairs, and draw calls
+(`--benchmark --csv FILE`); each run ends with averages plus p50, p95 and
+maximum frame time. The benchmark scenes (`configs/bench_{50,100,250,500}.json`)
+are the same rubble field at four sizes, equally crowded, with the robot
+driving through it.
+
+<!-- benchmark-table:start -->
+| Objects | Simulation per step | Steps per second (headless) | Drawn frame p50 | p95 | max | Frames per second (drawn) | Draw calls |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 50 | 0.006 ms | 176,971 | 0.327 ms | 0.348 ms | 0.503 ms | 3,031 | 5 |
+| 100 | 0.010 ms | 96,840 | 0.327 ms | 0.374 ms | 0.662 ms | 2,976 | 5 |
+| 250 | 0.021 ms | 47,839 | 0.364 ms | 0.461 ms | 1.582 ms | 2,571 | 5 |
+| 500 | 0.041 ms | 24,510 | 0.443 ms | 0.507 ms | 0.811 ms | 2,214 | 5 |
+
+Median of 3 runs per cell; 1,200 frames per run after a warm-up; optimised build; CPU Apple M4 (10 cores), GPU Apple M4. Drawn frames are rendered offscreen at 1280 × 720 and wait for the GPU. Regenerate with `scripts/run_benchmark.sh` (raw frames land in `benchmarks/results/raw/`).
+<!-- benchmark-table:end -->
+
+Drawing used to make one draw call per object (509 at 500 objects, 1.06 ms a
+frame); batching objects by mesh and texture into instanced draws cut that to
+5 calls and 0.44 ms, with byte-identical pictures
+([before](benchmarks/before-instancing.csv)).
 
 ## Synthetic sensor and map export
 

@@ -19,6 +19,7 @@ app, root, out = sys.argv[1], pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3
 shutil.rmtree(out, ignore_errors=True)
 env = dict(os.environ, RUBBLESIM_BIN=app, SIZES="50 100", RUNS="2",
            TICKS="120", WARMUP="20")
+readme = (root / "README.md").read_bytes()
 subprocess.run([str(root / "scripts/run_benchmark.sh"), str(out)], env=env,
                check=True, capture_output=True, cwd=root)
 
@@ -50,6 +51,8 @@ leftovers = sorted(p.name for p in out.rglob("*")
                    p.name.endswith((".summary.csv", ".rows", ".tmp")))
 if leftovers:
     failures.append(f"left behind: {leftovers}")
+if (root / "README.md").read_bytes() != readme:
+    failures.append("a quick run into another folder rewrote README.md")
 print(f"{len(rows)} runs summarised")
 if failures:
     print("\n".join(failures))
