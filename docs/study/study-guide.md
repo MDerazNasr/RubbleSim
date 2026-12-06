@@ -270,3 +270,35 @@ drawing (reads a snapshot only):
   times are sensitive to inputs; the window's end-of-run report is the same
   code as the tested modes but isn't itself run by the tests.
 
+## Architecture after Phase 8
+
+```text
+configs/bench_<N>.json  <- scripts/make_bench_configs.py (one recipe)
+        |
+rubblesim --benchmark [--headless] [--warmup W] [--ticks N]
+          [--csv frames.csv] [--summary row.csv]
+   per tick: world.step (timed alone) -> [draw offscreen + glFinish]
+             -> BenchmarkSample -> BenchmarkRecorder (drops warm-up)
+   end:      summarise (p50/p95/max, fps = frames / time, means)
+             writeBenchmarkCsv, writeSummaryCsv
+        |
+scripts/run_benchmark.sh  (Release; sizes x {headless, drawn} x 3 runs)
+   -> benchmarks/results/raw/*.csv, summary.csv
+   -> scripts/benchmark_table.py -> README table (ctest --check)
+
+Renderer (P8.6): batchItems -> DrawBatch{mesh, texture, tiling, InstanceData[]}
+   -> one glDrawElementsInstanced per batch; decals one by one
+```
+
+- **New in `rubblesim_core`:** `profiling/` Benchmark, BenchmarkCsv,
+  BenchmarkSummary, Hardware; `rendering/` Batching. In the app:
+  OffscreenTarget, `runBenchmark`, instanced Mesh drawing.
+- **Results (Release, M4):** 500 objects: 0.041 ms a step, 0.443 ms a
+  drawn frame (p95 0.507), 5 draw calls.
+- **Guarantees, tested:** the benchmark's final state equals a plain run's;
+  the summary equals Python's percentiles on the CSV; 50 and 500 objects
+  make the same number of draw calls; the README table matches the CSV;
+  the percentile code is clean under AddressSanitizer.
+- **Limits:** numbers are for one machine; tiny (microsecond) timings are
+  noisy; drawn benchmarks run offscreen (no compositor or vsync).
+

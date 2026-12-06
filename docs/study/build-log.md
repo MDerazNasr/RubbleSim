@@ -1987,3 +1987,19 @@ and it now barely grows as objects are added. The pictures are
 **Tests:** 3 new unit tests and a check that 50 and 500 objects need the
 same number of draw calls; all 28 automatic checks pass. Four planted bugs,
 all caught.
+
+## P8.7 Record results
+
+Phase 8 is finished. The README now has a **performance table generated
+from the real benchmark runs**, and one command (`scripts/run_benchmark.sh`)
+reruns everything and rewrites the table. A test fails if the table ever
+disagrees with the saved results.
+
+![Final results](demos/P8.7-results.png)
+
+In short (fast build, your M4): 500 objects simulate in 0.04 ms a step
+and draw in 0.44 ms a frame; even the worst frame took 0.8 ms, far inside
+the 16.7 ms a 60 fps game allows.
+
+**Tests:** a new check that the README matches the results; all 29
+automatic checks pass.

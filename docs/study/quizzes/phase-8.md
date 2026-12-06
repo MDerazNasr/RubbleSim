@@ -252,3 +252,29 @@ You:
 > the physics.
 
 You:
+
+## P8.7 Record results
+
+**Q8.7a** Why generate the README table instead of typing it?
+
+> So it can't go stale or disagree with the data: one command rewrites
+> it from summary.csv, and a test fails if they differ.
+
+You:
+
+**Q8.7b** Why the median of three runs in each cell?
+
+> One disturbed run can't move it; the mean would be dragged by an
+> outlier.
+
+You:
+
+**Q8.7c** *Interview:* Summarise your engine's performance in two
+sentences.
+
+> 500 objects simulate in 0.04 ms a step (about 24,000 steps a second) and
+> draw in 0.44 ms a frame with 5 draw calls after instancing, on an Apple
+> M4 in Release; even the worst frame is 0.8 ms, far inside a 60 fps budget.
+> Profiling showed drawing was 96% of the frame before instancing.
+
+You:

@@ -3,7 +3,7 @@
 Rewritten with the learner at the end of each phase. Practise saying these out
 loud; an interviewer will interrupt, so each version should survive follow-ups.
 
-*Last updated: end of Phase 7. Draft by Claude; make it your own when you study.*
+*Last updated: end of Phase 8. Draft by Claude; make it your own when you study.*
 
 ## 30 seconds
 
@@ -26,6 +26,10 @@ robot would be: an occupancy grid of the floor gives "path cleared",
 plus settling time, contact counts and how far things moved, identical
 every run, headless or in the window, in a pixel-art room with a walking
 robot.
+
+Measured honestly: 500 objects simulate in 0.04 ms a step and draw in
+0.44 ms a frame in Release, after profiling showed draw calls were 96% of
+the frame and instanced rendering cut them from 509 to 5.
 
 ## 2 minutes
 
@@ -83,6 +87,18 @@ a pipe wedged (closed-loop control is the fix); and contact-rich piles are
 chaotic, so settling times are reported with the exact inputs. Visually,
 everything is drawn at 240 rows into an offscreen framebuffer and scaled up
 with nearest filtering, so 3D shapes match the pixel-art sprites.
+
+Phase 8 measured it properly: four benchmark scenes (50 to 500 objects,
+equally crowded), a benchmark mode that steps once per frame, drops a
+warm-up, draws offscreen and waits for the GPU, a CSV of every frame and a
+summary with p50, p95 and max (percentiles checked against Python, and a
+sanitizer build that caught an out-of-bounds read the normal tests missed).
+In Release the simulation was tiny and drawing was 96% of every frame,
+growing with draw calls; a sampling profile put two-thirds of the time in
+the driver's draw call. Instanced rendering cut 509 calls to 5 and the
+500-object frame from 1.06 to 0.44 ms, with screenshots byte-identical. One
+script reruns everything and regenerates the README table, and a test
+checks they match.
 
 I test performance and correctness separately: the grid finds pairs 47 times
 faster than brute force at 4,000 objects, and it is checked against the brute
@@ -160,4 +176,10 @@ ready.
    whose pose is derived from the blade's motion with frame-rate-independent
    exponential easing, never fed back into the simulation; render to a
    240-row FBO, blit up with GL_NEAREST.
-12. **Next (30 s).** Benchmarks (Phase 8), sensor-style maps (Phase 9).
+12. **Benchmarks (1.5 min).** Constant-crowding scenes; one tick per frame,
+   warm-up dropped, offscreen with glFinish, only `world.step` timed; CSV
+   per frame with context per row; type-7 percentiles and fps from total
+   time; Release, 3 runs, medians. Debug was 16× slower: never quote it.
+   Profile → 64% in glDrawElements → instancing (divisor-1 attributes,
+   orphaned buffer) → 509 → 5 calls, 2.4× → bit-identical output.
+13. **Next (30 s).** Sensor-style map export (Phase 9), polish (Phase 10).

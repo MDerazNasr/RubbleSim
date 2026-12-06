@@ -1244,3 +1244,13 @@ records the reasoning in a form you can say out loud.
   4.1); computing the normal matrix in the shader (an inverse per vertex).
 - **Why:** the plan allowed instancing only if draw calls dominate; they
   did, by far.
+
+## D91. The README's benchmark table is generated and checked (P8.7)
+
+- **Chose:** `scripts/benchmark_table.py` writes the table between
+  markers from `benchmarks/results/summary.csv` (medians of the runs);
+  `run_benchmark.sh` calls it for the default folder; ctest runs `--check`.
+  summary.csv is committed, raw frames aren't (3.5 MB, regenerable).
+- **Alternatives:** a hand-written table (drifts); committing raw frames
+  (large, churn on every run); best-of-runs (flatters).
+- **Why:** meets Phase 8's "done when" literally, and stays true.
