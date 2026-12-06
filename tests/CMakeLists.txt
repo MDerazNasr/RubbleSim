@@ -5,6 +5,7 @@ add_executable(rubblesim_tests
     test_command_line.cpp
     profiling/test_benchmark.cpp
     profiling/test_benchmark_csv.cpp
+    profiling/test_benchmark_summary.cpp
     profiling/test_frame_profile.cpp
     replay/test_determinism.cpp
     replay/test_keyframes.cpp
@@ -301,3 +302,26 @@ add_test(NAME rubblesim_benchmark
         "${CMAKE_CURRENT_SOURCE_DIR}/check_benchmark.py"
         "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs/bench_100.json")
 set_tests_properties(rubblesim_benchmark PROPERTIES LABELS gpu)
+
+# The percentile and summary tests again, built with AddressSanitizer and
+# UndefinedBehaviorSanitizer (P8.4): reading one past the end of a vector
+# usually "works" by luck, multiplied by 0, so only a sanitizer catches it.
+# Only the profiling code, so it builds in seconds (MuJoCo isn't involved).
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+    add_executable(rubblesim_summary_sanitized
+        test_main.cpp
+        profiling/test_benchmark_summary.cpp
+        "${CMAKE_SOURCE_DIR}/src/profiling/BenchmarkSummary.cpp"
+        "${CMAKE_SOURCE_DIR}/src/profiling/Benchmark.cpp")
+    target_include_directories(rubblesim_summary_sanitized
+        PRIVATE "${CMAKE_SOURCE_DIR}/include")
+    target_link_libraries(rubblesim_summary_sanitized
+        PRIVATE doctest::doctest glm::glm)
+    target_compile_options(rubblesim_summary_sanitized
+        PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer
+                -fno-sanitize-recover=all)
+    target_link_options(rubblesim_summary_sanitized
+        PRIVATE -fsanitize=address,undefined)
+    add_test(NAME rubblesim_summary_sanitized
+        COMMAND rubblesim_summary_sanitized)
+endif()

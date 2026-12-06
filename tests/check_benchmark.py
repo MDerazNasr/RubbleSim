@@ -11,12 +11,16 @@ Usage: check_benchmark.py <rubblesim executable> <scenario>
 - --csv (P8.3) writes one row per measured frame with consistent times
   (total >= simulation + render, broadphase + contacts <= simulation),
   render time and draw calls only when drawn, ticks in order, and the
-  run's scenario, seed, mode, build and hardware on every row.
+  run's scenario, seed, mode, build and hardware on every row;
+- the printed summary (P8.4) agrees with the CSV: the same p50, p95 and
+  max frame and average fps, worked out here with Python's own
+  percentiles (statistics.quantiles, "inclusive" = the same definition).
 """
 
 import csv
 import pathlib
 import re
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -85,6 +89,29 @@ for mode in (["--headless"], []):
         if problems:
             failures.append(f"{name} row {i}: {'; '.join(problems)}")
             break
+    frames = [float(row["total_ms"]) for row in rows]
+    cuts = statistics.quantiles(frames, n=100, method="inclusive")
+    ours = re.search(r"summary    (\d+) frames: ([0-9.]+) fps; frame p50 "
+                     r"([0-9.]+) ms, p95 ([0-9.]+) ms, max ([0-9.]+) ms", out)
+    if not ours:
+        failures.append(f"{name}: no summary line")
+    else:
+        count, fps, p50, p95, most = (float(g) for g in ours.groups())
+        python = {"p50": cuts[49], "p95": cuts[94], "max": max(frames),
+                  "fps": 1000 * len(frames) / sum(frames)}
+        print(f"{name}: summary p50 {p50} p95 {p95} max {most} fps {fps}; "
+              f"from the CSV {python}")
+        # The CSV rounds to a microsecond, so allow a little more.
+        for label, mine, theirs, slack in (("p50", p50, python["p50"], 0.002),
+                                           ("p95", p95, python["p95"], 0.002),
+                                           ("max", most, python["max"], 0.002),
+                                           ("fps", fps, python["fps"],
+                                            0.01 * python["fps"])):
+            if abs(mine - theirs) > slack:
+                failures.append(f"{name}: {label} {mine} but the CSV gives "
+                                f"{theirs:.4f}")
+        if count != TICKS:
+            failures.append(f"{name}: summary of {count} frames")
     if not mode:
         if "drawn offscreen at 1280 x 720" not in out:
             failures.append("drawn: doesn't say it drew")

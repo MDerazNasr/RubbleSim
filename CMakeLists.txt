@@ -215,6 +215,7 @@ add_library(rubblesim_core STATIC
     src/Version.cpp
     src/profiling/Benchmark.cpp
     src/profiling/BenchmarkCsv.cpp
+    src/profiling/BenchmarkSummary.cpp
     src/profiling/Hardware.cpp
     src/profiling/FrameProfile.cpp
     src/replay/Determinism.cpp

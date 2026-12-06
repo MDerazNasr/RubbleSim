@@ -17,7 +17,7 @@ struct BenchmarkSample {
   FrameSections sections;         // simulation, broadphase, contacts, render
   std::size_t activeObjects = 0;  // free and awake
   std::size_t candidatePairs = 0; // the broadphase's pairs (box engine)
-  std::size_t contacts = 0;       // contacts found this step
+  std::size_t contacts = 0;       // touching pairs after this step
   std::size_t drawCalls = 0;      // 0 when headless
 };
 

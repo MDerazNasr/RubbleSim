@@ -24,7 +24,7 @@ struct BenchmarkInfo {
 // The CSV's columns, in order.
 inline constexpr std::string_view kBenchmarkCsvHeader =
     "frame,total_ms,simulation_ms,broadphase_ms,contact_ms,render_ms,"
-    "export_ms,active,candidates,contacts,dirty,draw_calls,scenario,seed,"
+    "export_ms,active,candidates,contact_pairs,dirty,draw_calls,scenario,seed,"
     "tick,engine,mode,build_type,hardware";
 
 // One field: as is, or in double quotes (inner quotes doubled) when it holds

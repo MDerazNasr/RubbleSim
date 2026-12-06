@@ -5,6 +5,7 @@
 #include "rubblesim/app/KeyboardInput.h"
 #include "rubblesim/profiling/Benchmark.h"
 #include "rubblesim/profiling/BenchmarkCsv.h"
+#include "rubblesim/profiling/BenchmarkSummary.h"
 #include "rubblesim/profiling/Hardware.h"
 #include "rubblesim/profiling/ScopedTimer.h"
 #include "rubblesim/rendering/Camera.h"
@@ -814,7 +815,9 @@ int Application::runBenchmark(std::int64_t ticks, std::int64_t warmup,
       sample.activeObjects +=
           !object.isStatic && !object.isKinematic && !object.isSleeping;
     }
-    sample.contacts = scene.world.contacts().size();
+    // Pairs, not contact points: MuJoCo reports several points per pair.
+    sample.contacts =
+        countPairs(scene.world.objects(), scene.world.contacts()).all;
     sample.candidatePairs = scene.world.frame().candidatePairs;
     recorder.record(sample);
   }
@@ -837,6 +840,11 @@ int Application::runBenchmark(std::int64_t ticks, std::int64_t warmup,
                   : 0.0);
   std::printf("simulation %.3f ms on average\n",
               recorder.meanSimulationSeconds() * 1000.0);
+  if (!recorder.samples().empty()) { // P8.4
+    for (const std::string &line : describe(summarise(recorder.samples()))) {
+      std::printf("%s\n", line.c_str());
+    }
+  }
   // The same scenario and ticks give the same world as any other run: the
   // benchmark measures the real thing.
   std::printf("state hash %s\n",
