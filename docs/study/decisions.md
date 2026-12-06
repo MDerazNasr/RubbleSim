@@ -1091,3 +1091,16 @@ records the reasoning in a form you can say out loud.
   scripts to every scenario).
 - **Why:** the score is the occupancy map the learner can see; data-driven
   drives repeat exactly and can be edited without rebuilding.
+
+## D80. Settling measured from velocities, with a hold (P7.12)
+
+- **Chose:** `SettleTimer`: free objects only; moving if speed > 5 cm/s or
+  turn rate > 0.5 rad/s; start at the first motion, end at the last,
+  settled after 0.5 s of quiet; counts objects displaced over 5 cm. The app
+  records it after every step and prints/panels it; a replay seek restarts
+  it. Stack collapse is a domino line into two light towers, on MuJoCo,
+  pushed once by a drive that stops.
+- **Alternatives:** the engines' sleep flags (differ per engine);
+  kinetic-energy threshold (mass-weighted: a heavy crate creeping hides a
+  light one tumbling); settled = "below limit right now" (ends at pauses).
+- **Why:** comparable across engines, robust to pauses, simple to explain.

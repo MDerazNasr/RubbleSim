@@ -1751,3 +1751,25 @@ yourself with the arrow keys and press 9 to see the map.
 automatic checks pass. Six planted bugs, all caught. One of them showed the
 drive is fragile: moving one step by a hundredth of a second can leave a
 pipe wedged in the doorway.
+
+## P7.12 Stack collapse
+
+The second scenario: a line of eight dominoes leads to two towers of
+crates. The robot gives the first domino one gentle push and stops; the
+dominoes fall one after another and the last one brings both towers down.
+The program **times the chain reaction**: something first moved at 1.63 s,
+and everything was still again 4.78 s later, with all 18 objects moved.
+
+![Before, the push, the fall, settled](demos/P7.12-stack-collapse.png)
+
+![The panel's settling line](demos/P7.12-stack-collapse-panel.png)
+
+Animation: [P7.12-stack-collapse.gif](demos/P7.12-stack-collapse.gif).
+
+**Try it:** `./build/rubblesim --scenario configs/stack_collapse.json
+--headless --ticks 1200` prints the settling line. In the window, push the
+first domino yourself.
+
+**Tests:** 3 new unit tests and a check of the printed line; all 20
+automatic checks pass. Six planted bugs: five caught, one (in replay
+seeking) not covered yet.

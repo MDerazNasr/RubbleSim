@@ -598,3 +598,49 @@ simulation?
 > number.
 
 You:
+
+## P7.12 Stack collapse
+
+**Q7.12a** What counts as "moving", and why two limits?
+
+> A free object faster than 5 cm/s or turning faster than 0.5 rad/s. A
+> domino starting to tip turns quickly while its centre barely moves.
+
+You:
+
+**Q7.12b** Why the 0.5 s hold before calling it settled?
+
+> A crate can pause on an edge and then fall: without a quiet period the
+> count would end at the pause.
+
+You:
+
+**Q7.12c** Why not use the engines' sleep flags?
+
+> Each engine decides sleep its own way; velocity thresholds give one
+> definition, so the metric compares engines fairly.
+
+You:
+
+**Q7.12d** Why is the scenario on MuJoCo?
+
+> Toppling needs rotation; the box engine never turns objects.
+
+You:
+
+**Q7.12e** Why does the drive stop instead of backing away?
+
+> Backing away while the first domino leans on the blade dragged and flung
+> it; stopping lets it fall away.
+
+You:
+
+**Q7.12f** *Interview:* Your benchmark's settling time changes from 4.8 s
+to 4.1 s when you change one input slightly. Is that a bug?
+
+> Not necessarily: contact-rich scenes are chaotic. Determinism means the
+> same inputs give the same result, not that nearby inputs give nearby
+> results. Report the exact scenario and inputs, and measure spread over
+> perturbed runs.
+
+You:
