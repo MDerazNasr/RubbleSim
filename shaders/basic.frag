@@ -3,8 +3,8 @@
 in vec3 worldNormal;
 in vec3 worldPosition;
 in vec2 textureCoord;
+in vec3 color; // a tint when textured, else the colour (P8.6: per copy)
 
-uniform vec3 objectColor;      // a tint when textured, else the colour
 uniform vec3 directionToLight; // unit vector, world space; the same everywhere
 uniform bool useTexture;       // P7.2
 uniform sampler2D albedo;      // the object's picture (texture unit 0)
@@ -38,7 +38,7 @@ vec2 tiled(vec3 normal) {
 
 void main() {
   vec3 normal = normalize(worldNormal);
-  vec3 surface = objectColor;
+  vec3 surface = color;
   if (useTexture) {
     vec2 coord = tileMetres > 0.0 ? tiled(normal) : textureCoord;
     vec4 texel = texture(albedo, coord);
@@ -47,7 +47,7 @@ void main() {
     if (texel.a < 0.5) {
       discard;
     }
-    surface = texel.rgb * objectColor;
+    surface = texel.rgb * color;
   }
   // Lambert: brightness is the cosine of the angle between the surface normal
   // and the light. Faces turned away would be negative, so stop at 0.

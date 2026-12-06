@@ -1,5 +1,6 @@
 #include "rubblesim/rendering/Renderer.h"
 
+#include "rubblesim/rendering/Batching.h"
 #include "rubblesim/rendering/DrawParts.h"
 #include "rubblesim/rendering/PixelLook.h"
 #include "rubblesim/rendering/PrimitiveFactory.h"
@@ -35,7 +36,13 @@ Renderer::Renderer(Shader newLitShader, Shader newLineShader,
       cylinder(makeCylinder(32)), sphere(makeSphere(32, 16)),
       floorGrid(makeFloorGrid(5)), quad(makeQuad()),
       assets(std::move(assetDir)),
-      plainWhite(Image(1, 1, {255, 255, 255, 255})) {}
+      plainWhite(Image(1, 1, {255, 255, 255, 255})) {
+  // One buffer for every batch's instance data, refilled per batch (P8.6).
+  glGenBuffers(1, &instanceBuffer);
+  box.useInstances(instanceBuffer);
+  cylinder.useInstances(instanceBuffer);
+  sphere.useInstances(instanceBuffer);
+}
 
 const Texture *Renderer::textureFor(const std::string &name, bool repeat) {
   // A repeating and a clamped copy are different GPU textures.
@@ -60,6 +67,9 @@ const Texture *Renderer::textureFor(const std::string &name, bool repeat) {
 }
 
 Renderer::~Renderer() {
+  if (instanceBuffer != 0) {
+    glDeleteBuffers(1, &instanceBuffer);
+  }
   if (lowFramebuffer != 0) {
     glDeleteFramebuffers(1, &lowFramebuffer);
     glDeleteTextures(1, &lowColour);
@@ -77,6 +87,7 @@ Renderer::Renderer(Renderer &&other) noexcept
       debugLinesTop(std::move(other.debugLinesTop)),
       assets(std::move(other.assets)), plainWhite(std::move(other.plainWhite)),
       pixelHeight(other.pixelHeight), drawCalls(other.drawCalls),
+      instanceBuffer(std::exchange(other.instanceBuffer, 0)),
       lowFramebuffer(std::exchange(other.lowFramebuffer, 0)),
       lowColour(std::exchange(other.lowColour, 0)),
       lowDepth(std::exchange(other.lowDepth, 0)), lowSize(other.lowSize),
@@ -154,7 +165,35 @@ void Renderer::drawScene(const std::vector<DrawItem> &items,
   litShader.setVec3("directionToLight",
                     glm::normalize(glm::vec3(0.4F, 1.0F, 0.6F)));
   litShader.setInt("albedo", 0); // texture unit 0
-  for (const DrawItem &item : items) {
+  // Shapes (P8.6): one instanced draw call per batch of the same mesh,
+  // texture and tiling, with each copy's matrices and colour read from the
+  // instance buffer, instead of one call (and five uniform changes) per
+  // object.
+  const Batches batched = batchItems(items);
+  litShader.setInt("instanced", 1);
+  for (const DrawBatch &batch : batched.batches) {
+    const Texture *texture =
+        batch.texture.empty()
+            ? nullptr
+            : textureFor(batch.texture, batch.tileMetres > 0.0F);
+    litShader.setInt("useTexture", texture != nullptr ? 1 : 0);
+    litShader.setFloat("tileMetres", batch.tileMetres);
+    (texture != nullptr ? *texture : plainWhite).bind();
+    glBindBuffer(GL_ARRAY_BUFFER, instanceBuffer);
+    // Orphan and refill: a fresh buffer each time, so the GPU never waits
+    // for the previous batch to finish reading it.
+    glBufferData(
+        GL_ARRAY_BUFFER,
+        static_cast<GLsizeiptr>(batch.instances.size() * sizeof(InstanceData)),
+        batch.instances.data(), GL_STREAM_DRAW);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    meshFor(batch.mesh).drawInstanced(static_cast<int>(batch.instances.size()));
+    ++drawCalls;
+  }
+  // Flat pictures (a few decals): one by one, with uniforms, as before.
+  litShader.setInt("instanced", 0);
+  for (const std::size_t index : batched.flat) {
+    const DrawItem &item = items[index];
     litShader.setVec3("objectColor", item.color);
     const Texture *texture =
         item.texture.empty() ? nullptr
@@ -162,23 +201,11 @@ void Renderer::drawScene(const std::vector<DrawItem> &items,
     litShader.setInt("useTexture", texture != nullptr ? 1 : 0);
     litShader.setFloat("tileMetres", item.tileMetres);
     (texture != nullptr ? *texture : plainWhite).bind();
-    if (item.flat) {
-      const glm::mat4 model = modelMatrix(item.transform);
-      litShader.setMat4("model", model);
-      litShader.setMat3("normalMatrix", normalMatrix(model));
-      quad.draw();
-      ++drawCalls;
-      continue;
-    }
-    // The model matrix carries the rotation (P4.4), so turned and rolling
-    // objects are drawn turned. A capsule is several pieces.
-    for (const DrawPart &part : drawParts(item.shape, item.transform)) {
-      const glm::mat4 model = modelMatrix(part.transform);
-      litShader.setMat4("model", model);
-      litShader.setMat3("normalMatrix", normalMatrix(model));
-      meshFor(part.mesh).draw();
-      ++drawCalls;
-    }
+    const glm::mat4 model = modelMatrix(item.transform);
+    litShader.setMat4("model", model);
+    litShader.setMat3("normalMatrix", normalMatrix(model));
+    quad.draw();
+    ++drawCalls;
   }
 
   lineShader.use();

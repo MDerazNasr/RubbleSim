@@ -75,6 +75,7 @@ private:
   Texture plainWhite;
   int pixelHeight = 0;
   std::size_t drawCalls = 0;
+  unsigned int instanceBuffer = 0; // per-copy data for instanced draws
   // The pixel look's offscreen framebuffer: a colour texture and a depth
   // buffer, at lowSize.
   unsigned int lowFramebuffer = 0;

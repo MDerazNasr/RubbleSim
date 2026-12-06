@@ -34,6 +34,7 @@ add_executable(rubblesim_tests
     rendering/test_screen_labels.cpp
     rendering/test_trajectory_trails.cpp
     rendering/test_draw_parts.cpp
+    rendering/test_batching.cpp
     rendering/test_image.cpp
     rendering/test_primitive_factory.cpp
     sim/test_shape_bounds.cpp
@@ -333,3 +334,10 @@ add_test(NAME rubblesim_run_benchmark
         "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}"
         "${CMAKE_CURRENT_BINARY_DIR}/run_benchmark")
 set_tests_properties(rubblesim_run_benchmark PROPERTIES LABELS gpu)
+
+# Instanced drawing: as many draw calls for 500 objects as for 50 (P8.6).
+add_test(NAME rubblesim_instancing
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_instancing.py"
+        "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs")
+set_tests_properties(rubblesim_instancing PROPERTIES LABELS gpu)

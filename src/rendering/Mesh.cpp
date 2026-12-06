@@ -1,5 +1,7 @@
 #include "rubblesim/rendering/Mesh.h"
 
+#include "rubblesim/rendering/Batching.h"
+
 #include <glad/gl.h>
 
 #include <cstddef>
@@ -55,6 +57,42 @@ Mesh::Mesh(const MeshData &data)
 }
 
 Mesh::~Mesh() { release(); }
+
+void Mesh::useInstances(unsigned int buffer) {
+  glBindVertexArray(vertexArray);
+  glBindBuffer(GL_ARRAY_BUFFER, buffer);
+  const auto stride = static_cast<GLsizei>(sizeof(InstanceData));
+  const auto at = [](std::size_t offset) {
+    return reinterpret_cast<void *>(offset); // NOLINT
+  };
+  // A mat4 attribute takes four locations, one per column (3 to 6); the
+  // normal matrix's three columns take 7 to 9; the colour 10.
+  for (GLuint column = 0; column < 4; ++column) {
+    glVertexAttribPointer(
+        3 + column, 4, GL_FLOAT, GL_FALSE, stride,
+        at(offsetof(InstanceData, model) + column * 4 * sizeof(float)));
+  }
+  for (GLuint column = 0; column < 3; ++column) {
+    glVertexAttribPointer(
+        7 + column, 3, GL_FLOAT, GL_FALSE, stride,
+        at(offsetof(InstanceData, normalMatrix) + column * 3 * sizeof(float)));
+  }
+  glVertexAttribPointer(10, 3, GL_FLOAT, GL_FALSE, stride,
+                        at(offsetof(InstanceData, color)));
+  for (GLuint location = 3; location <= 10; ++location) {
+    glEnableVertexAttribArray(location);
+    // 1: advance once per copy, not once per vertex.
+    glVertexAttribDivisor(location, 1);
+  }
+  glBindVertexArray(0);
+  glBindBuffer(GL_ARRAY_BUFFER, 0);
+}
+
+void Mesh::drawInstanced(int count) const {
+  glBindVertexArray(vertexArray);
+  glDrawElementsInstanced(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, nullptr,
+                          count);
+}
 
 Mesh::Mesh(Mesh &&other) noexcept
     : vertexArray(std::exchange(other.vertexArray, 0)),
