@@ -94,6 +94,9 @@ int main(int argc, char **argv) {
     if (options.panel) {
       app.showPanelInScreenshots();
     }
+    if (options.sensor) {
+      app.saveSensorTo(*options.sensor);
+    }
     return app.saveScreenshot(*options.screenshot,
                               static_cast<int>(options.ticks.value_or(0)));
   }

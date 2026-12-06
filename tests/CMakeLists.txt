@@ -30,6 +30,7 @@ add_executable(rubblesim_tests
     rendering/test_occupancy_view.cpp
     rendering/test_pixel_look.cpp
     rendering/test_robot_animator.cpp
+    rendering/test_sensor.cpp
     rendering/test_robot_model.cpp
     rendering/test_screen_labels.cpp
     rendering/test_trajectory_trails.cpp
@@ -346,3 +347,11 @@ set_tests_properties(rubblesim_instancing PROPERTIES LABELS gpu)
 add_test(NAME rubblesim_benchmark_table
     COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
         "${CMAKE_SOURCE_DIR}/scripts/benchmark_table.py" --check)
+
+# The sensor camera: its own size and view, untouched by the window (P9.1).
+add_test(NAME rubblesim_sensor
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_sensor.py"
+        "$<TARGET_FILE:rubblesim>" "${CMAKE_CURRENT_SOURCE_DIR}/data/sensor.json"
+        "${CMAKE_CURRENT_BINARY_DIR}/sensor")
+set_tests_properties(rubblesim_sensor PROPERTIES LABELS gpu)

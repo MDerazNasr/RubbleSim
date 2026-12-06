@@ -240,3 +240,14 @@ TEST_CASE("--summary goes with --benchmark") {
   CHECK(parse({"--scenario", "a.json", "--headless", "--summary", "s.csv"})
             .error == "--summary needs --benchmark: it summarises a benchmark");
 }
+
+TEST_CASE("--sensor goes with --screenshot") {
+  const ParsedCommandLine parsed = parse(
+      {"--scenario", "a.json", "--screenshot", "w.ppm", "--sensor", "s.ppm"});
+  REQUIRE(parsed.error.empty());
+  REQUIRE(parsed.options.sensor);
+  CHECK(parsed.options.sensor->string() == "s.ppm");
+  CHECK(parse({"--scenario", "a.json", "--sensor", "s.ppm"}).error ==
+        "--sensor goes with --screenshot: it saves the sensor's view of the "
+        "same moment");
+}

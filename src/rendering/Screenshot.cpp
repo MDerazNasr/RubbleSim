@@ -6,7 +6,7 @@
 #include <fstream>
 #include <iostream>
 
-namespace {
+namespace rubblesim {
 
 // Saves RGB pixels as a binary PPM: a short text header, then the raw bytes.
 // OpenGL's first row is the bottom of the picture and PPM's is the top, so the
@@ -22,10 +22,6 @@ bool writePpm(const std::filesystem::path &path, int width, int height,
   file.close();
   return !file.fail();
 }
-
-} // namespace
-
-namespace rubblesim {
 
 bool saveFrame(Renderer &renderer, const std::vector<DrawItem> &items,
                const DebugLines &lines, const Camera &camera,

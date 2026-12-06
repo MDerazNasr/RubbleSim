@@ -85,6 +85,10 @@ public:
   void writeBenchmarkTo(std::filesystem::path path) {
     csvPath = std::move(path);
   }
+  // With a screenshot, also save the sensor camera's view (P9.1).
+  void saveSensorTo(std::filesystem::path path) {
+    sensorPath = std::move(path);
+  }
   // Where it writes its one-row summary (P8.5), if anywhere.
   void writeSummaryTo(std::filesystem::path path) {
     summaryPath = std::move(path);
@@ -176,6 +180,9 @@ private:
   bool reportedRun = false;
   std::optional<std::filesystem::path> csvPath;     // P8.3
   std::optional<std::filesystem::path> summaryPath; // P8.5
+  std::optional<std::filesystem::path> sensorPath;  // P9.1
+  // Draws the sensor's view offscreen and saves it as a PPM.
+  bool saveSensorFrame(const std::filesystem::path &path);
   bool announcedTakeover = false;
   PathTimeline pathTimeline; // the path's clearance over time (P7.13)
   // Adds a sample to pathTimeline when one is due (updating the floor map).

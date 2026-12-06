@@ -59,6 +59,8 @@ std::string usageText() {
          "                       or its run_seconds\n"
          "  --csv FILE           with --benchmark: write every measured frame\n"
          "                       as a CSV row\n"
+         "  --sensor FILE        with --screenshot: also save the sensor\n"
+         "                       camera's view (PPM)\n"
          "  --summary FILE       with --benchmark: write the summary as a\n"
          "                       one-row CSV\n"
          "  --warmup N           ticks to run and drop before measuring\n"
@@ -119,6 +121,13 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
         return failWith("--seed needs a whole number of 0 or more");
       }
       options.seed = *seed;
+      ++i;
+    } else if (arg == "--sensor") {
+      const auto path = value(1);
+      if (!path) {
+        return failWith("--sensor needs a file name");
+      }
+      options.sensor = std::filesystem::path(*path);
       ++i;
     } else if (arg == "--summary") {
       const auto path = value(1);
@@ -222,6 +231,10 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
   }
   if (options.csv && !options.benchmark) {
     return failWith("--csv needs --benchmark: it holds a benchmark's frames");
+  }
+  if (options.sensor && !options.screenshot) {
+    return failWith("--sensor goes with --screenshot: it saves the sensor's "
+                    "view of the same moment");
   }
   if (options.summary && !options.benchmark) {
     return failWith("--summary needs --benchmark: it summarises a benchmark");

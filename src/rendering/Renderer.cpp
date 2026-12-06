@@ -87,6 +87,7 @@ Renderer::Renderer(Renderer &&other) noexcept
       debugLinesTop(std::move(other.debugLinesTop)),
       assets(std::move(other.assets)), plainWhite(std::move(other.plainWhite)),
       pixelHeight(other.pixelHeight), drawCalls(other.drawCalls),
+      showGrid(other.showGrid),
       instanceBuffer(std::exchange(other.instanceBuffer, 0)),
       lowFramebuffer(std::exchange(other.lowFramebuffer, 0)),
       lowColour(std::exchange(other.lowColour, 0)),
@@ -208,12 +209,14 @@ void Renderer::drawScene(const std::vector<DrawItem> &items,
     ++drawCalls;
   }
 
-  lineShader.use();
-  lineShader.setMat4("view", view);
-  lineShader.setMat4("projection", projection);
-  lineShader.setVec3("lineColor", {0.30F, 0.34F, 0.38F});
-  floorGrid.drawLines();
-  ++drawCalls;
+  if (showGrid) { // the floor grid is a drawing aid, not part of the scene
+    lineShader.use();
+    lineShader.setMat4("view", view);
+    lineShader.setMat4("projection", projection);
+    lineShader.setVec3("lineColor", {0.30F, 0.34F, 0.38F});
+    floorGrid.drawLines();
+    ++drawCalls;
+  }
 
   // Debug lines last, with the depth test still on: they sit in the scene,
   // hidden where an object is in front of them, so it stays clear what is

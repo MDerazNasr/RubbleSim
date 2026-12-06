@@ -237,6 +237,7 @@ add_library(rubblesim_core STATIC
     src/rendering/Image.cpp
     src/rendering/PixelLook.cpp
     src/rendering/PrimitiveFactory.cpp
+    src/rendering/Sensor.cpp
     src/rendering/RobotAnimator.cpp
     src/rendering/RobotModel.cpp
     src/sim/Aabb.cpp

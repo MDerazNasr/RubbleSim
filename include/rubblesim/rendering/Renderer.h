@@ -35,6 +35,8 @@ public:
   // The pixel look (P7.9): draw the scene `height` rows tall and scale it
   // up to the window with each pixel a crisp square; 0 turns it off.
   void setPixelHeight(int height) { pixelHeight = height; }
+  // The floor grid (a drawing aid): on unless a sensor is drawing (P9.1).
+  void setShowGrid(bool on) { showGrid = on; }
   int pixelLook() const { return pixelHeight; }
   // How many draw calls the last draw() made (P8.2): one per mesh part, the
   // floor grid and each non-empty debug line layer.
@@ -75,6 +77,7 @@ private:
   Texture plainWhite;
   int pixelHeight = 0;
   std::size_t drawCalls = 0;
+  bool showGrid = true;
   unsigned int instanceBuffer = 0; // per-copy data for instanced draws
   // The pixel look's offscreen framebuffer: a colour texture and a depth
   // buffer, at lowSize.

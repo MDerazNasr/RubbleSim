@@ -14,6 +14,7 @@
 #include "rubblesim/rendering/RobotAnimator.h"
 #include "rubblesim/rendering/ScreenLabels.h"
 #include "rubblesim/rendering/Screenshot.h"
+#include "rubblesim/rendering/Sensor.h"
 #include "rubblesim/replay/Determinism.h"
 #include "rubblesim/replay/Player.h"
 #include "rubblesim/replay/StateHash.h"
@@ -412,6 +413,10 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
   const bool saved =
       saveFrame(*renderer, drawList(scene.world.frame(), scene, robot.pose()),
                 debugLines, camera.toCamera(), path, overlay);
+  bool sensorSaved = true;
+  if (sensorPath) { // P9.1: the sensor's view of the same moment
+    sensorSaved = saveSensorFrame(*sensorPath);
+  }
   // The same measurements as a headless run of the same ticks (P7.14).
   for (const std::string &line : metricLines()) {
     std::cout << line << "\n";
@@ -422,7 +427,7 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
   }
 
   shutdown();
-  return saved ? 0 : 1;
+  return saved && sensorSaved ? 0 : 1;
 }
 
 bool Application::startup(bool showWindow) {
@@ -760,6 +765,36 @@ void Application::timedStep(const InputCommand &command,
     sections.contactSeconds += parts->contactSeconds;
     sections.phasesMeasured = true;
   }
+}
+
+bool Application::saveSensorFrame(const std::filesystem::path &path) {
+  // The sensor (P9.1): its own camera and image size, drawn into its own
+  // framebuffer, so the window's size and view don't matter. A sensor sees
+  // the scene, not our debug drawing, and at full resolution.
+  const SensorSpec sensor = scenario ? sensorOf(*scenario) : SensorSpec{};
+  OffscreenTarget target(sensor.width, sensor.height);
+  target.bind();
+  const int pixelLook = renderer->pixelLook();
+  renderer->setPixelHeight(0);
+  renderer->setShowGrid(false);
+  const DebugLines none;
+  renderer->draw(drawList(scene.world.frame(), scene, robot.pose()), none,
+                 sensorCamera(sensor), sensor.width, sensor.height);
+  renderer->setPixelHeight(pixelLook);
+  renderer->setShowGrid(true);
+  std::vector<char> pixels(static_cast<std::size_t>(sensor.width) *
+                           static_cast<std::size_t>(sensor.height) * 3);
+  glPixelStorei(GL_PACK_ALIGNMENT, 1);
+  glReadPixels(0, 0, sensor.width, sensor.height, GL_RGB, GL_UNSIGNED_BYTE,
+               pixels.data());
+  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  if (!writePpm(path, sensor.width, sensor.height, pixels)) {
+    std::cerr << "Cannot write the sensor image: " << path << "\n";
+    return false;
+  }
+  std::printf("sensor     %s (%d x %d)\n", path.string().c_str(), sensor.width,
+              sensor.height);
+  return true;
 }
 
 int Application::runBenchmark(std::int64_t ticks, std::int64_t warmup,

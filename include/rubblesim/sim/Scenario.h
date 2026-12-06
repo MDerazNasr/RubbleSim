@@ -157,6 +157,19 @@ struct CameraSpec {
   float distance = 10.0F;
 };
 
+// The sensor camera (P9.1): a fixed viewpoint and image size for exported
+// frames, whatever the window shows. Like a robot's mounted camera: it
+// doesn't move with the user's view.
+struct SensorSpec {
+  glm::vec3 position{0.0F, 6.0F, 7.0F};
+  glm::vec3 lookAt{0.0F, 0.0F, 0.0F};
+  float verticalFovDegrees = 60.0F;
+  float nearMetres = 0.1F; // nothing closer is seen
+  float farMetres = 30.0F; // nor further: also the depth image's range
+  int width = 640;         // pixels
+  int height = 480;
+};
+
 // "Put a random mix of everyday objects here" (P7.5): how many, where, and
 // which kinds, drawn from the scene's seed.
 struct RandomObjectsRule {
@@ -192,7 +205,8 @@ struct Scenario {
   std::vector<ObjectSpec> objects;
   std::vector<GenerationRule> generate;
   std::vector<CameraSpec> cameras;
-  std::optional<PathSpec> path; // P7.11
+  std::optional<PathSpec> path;     // P7.11
+  std::optional<SensorSpec> sensor; // P9.1: see sensorOf
   // How the robot drives when no one is at the keyboard (headless runs,
   // screenshots), in time order; empty: the built-in demo drive.
   std::vector<DriveStep> drive;
@@ -212,6 +226,11 @@ public:
 // The object a kind makes, standing on the floor at the origin, upright,
 // coloured by the kind's first colour (if it lists any).
 ObjectSpec objectOfKind(const ObjectKind &kind);
+
+// The scenario's sensor (P9.1), or by default one above the arena's front
+// edge looking at its centre, seeing the whole floor: at height 0.8 x and
+// distance 0.8 x the arena's larger side.
+SensorSpec sensorOf(const Scenario &scenario);
 
 // A scenario's run length in ticks (P7.14): run_seconds at its rate,
 // rounded; nothing if it doesn't say.
