@@ -46,6 +46,20 @@ int main(int argc, char **argv) {
   if (options.checkDeterminism) {
     return app.checkDeterminism(*options.ticks);
   }
+  if (options.benchmark) { // P8.2
+    std::optional<std::int64_t> ticks = options.ticks;
+    if (!ticks) {
+      if (const auto run = app.scriptedRunTicks()) {
+        ticks = static_cast<std::int64_t>(*run);
+      }
+    }
+    if (!ticks) {
+      std::cerr << "rubblesim: --benchmark needs --ticks N: this scenario has "
+                   "no \"run_seconds\"\n";
+      return 2;
+    }
+    return app.runBenchmark(*ticks, options.warmup, !options.headless);
+  }
   if (options.headless) {
     // A replay runs to its end, a scripted scenario to its run_seconds,
     // unless --ticks says otherwise.

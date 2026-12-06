@@ -76,6 +76,12 @@ public:
   // Prints the result; returns 0 if they never differed, 1 if they did.
   int checkDeterminism(std::int64_t ticks);
 
+  // The benchmark (P8.2): `warmup` ticks, dropped, then `ticks` measured,
+  // with the scenario's drive. `draw`: each tick is a frame drawn offscreen
+  // (hidden window, no vsync, waiting for the GPU); otherwise the
+  // simulation only, with no window at all.
+  int runBenchmark(std::int64_t ticks, std::int64_t warmup, bool draw);
+
   // Records the run from now on (P6.3): the setup and every tick's command,
   // saved to `path` when the run ends. Reset starts the recording again.
   void recordTo(const std::filesystem::path &path);

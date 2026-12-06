@@ -3,6 +3,7 @@
 add_executable(rubblesim_tests
     test_main.cpp
     test_command_line.cpp
+    profiling/test_benchmark.cpp
     profiling/test_frame_profile.cpp
     replay/test_determinism.cpp
     replay/test_keyframes.cpp
@@ -292,3 +293,10 @@ add_test(NAME rubblesim_bench_configs
     COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/check_bench_configs.py"
         "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}")
+
+# The benchmark mode: counts, warm-up, and the real simulation (P8.2).
+add_test(NAME rubblesim_benchmark
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_benchmark.py"
+        "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs/bench_100.json")
+set_tests_properties(rubblesim_benchmark PROPERTIES LABELS gpu)

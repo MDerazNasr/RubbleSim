@@ -28,6 +28,8 @@ struct Options {
   std::optional<std::filesystem::path> screenshot; // --screenshot FILE
   std::optional<glm::vec3> view;  // --view YAW PITCH DISTANCE (degrees, metres)
   bool panel = false;             // --panel
+  bool benchmark = false;         // --benchmark (P8.2)
+  std::int64_t warmup = 120;      // --warmup N: ticks dropped first
   std::optional<int> pixelHeight; // --pixel ROWS (0: off)
   // --show NAME / --hide NAME, in order: each overlay switched on or off.
   std::vector<std::pair<Overlay, bool>> overlayChanges;

@@ -54,6 +54,11 @@ std::string usageText() {
          "                       several times, in order\n"
          "  --view YAW PITCH D   screenshot camera: degrees, degrees, metres\n"
          "  --panel              draw the control panel in the screenshot\n"
+         "  --benchmark          time a scenario's run, drawn offscreen (with\n"
+         "                       --headless: the simulation only); --ticks N\n"
+         "                       or its run_seconds\n"
+         "  --warmup N           ticks to run and drop before measuring\n"
+         "                       (default 120)\n"
          "  --pixel ROWS         the pixel look: draw ROWS rows tall, scaled\n"
          "                       up (0 turns it off)\n"
          "  --show NAME          turn a debug overlay on (bounds, contacts,\n"
@@ -110,6 +115,16 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
         return failWith("--seed needs a whole number of 0 or more");
       }
       options.seed = *seed;
+      ++i;
+    } else if (arg == "--benchmark") {
+      options.benchmark = true;
+    } else if (arg == "--warmup") {
+      const auto text = value(1);
+      const auto ticks = text ? toInteger<std::int64_t>(*text) : std::nullopt;
+      if (!ticks || *ticks < 0) {
+        return failWith("--warmup needs a whole number of 0 or more");
+      }
+      options.warmup = *ticks;
       ++i;
     } else if (arg == "--pixel") {
       const auto text = value(1);
@@ -187,13 +202,22 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
       !options.scenario) {
     return failWith("--headless needs --ticks N: how long to run");
   }
+  if (options.benchmark && !options.scenario) {
+    return failWith("--benchmark needs --scenario: what to measure");
+  }
+  if (options.benchmark && (options.screenshot || options.replay ||
+                            options.record || options.checkDeterminism)) {
+    return failWith("--benchmark runs on its own (with --headless for the "
+                    "simulation only)");
+  }
   if (options.headless && options.screenshot) {
     return failWith("--headless and --screenshot can't be used together");
   }
   if (options.ticks && !options.headless && !options.screenshot &&
-      !options.checkDeterminism) {
+      !options.checkDeterminism && !options.benchmark) {
     return failWith(
-        "--ticks needs --headless, --screenshot or --check-determinism");
+        "--ticks needs --headless, --screenshot, --check-determinism or "
+        "--benchmark");
   }
   if (options.seed && !options.scenario) {
     return failWith("--seed needs --scenario: the demo scene has no seed");

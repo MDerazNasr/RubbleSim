@@ -36,6 +36,9 @@ public:
   // up to the window with each pixel a crisp square; 0 turns it off.
   void setPixelHeight(int height) { pixelHeight = height; }
   int pixelLook() const { return pixelHeight; }
+  // How many draw calls the last draw() made (P8.2): one per mesh part, the
+  // floor grid and each non-empty debug line layer.
+  std::size_t lastDrawCalls() const { return drawCalls; }
 
   void draw(const std::vector<DrawItem> &items, const DebugLines &lines,
             const Camera &camera, int framebufferWidth, int framebufferHeight);
@@ -71,6 +74,7 @@ private:
   // some drivers warn when a sampler has nothing usable bound.
   Texture plainWhite;
   int pixelHeight = 0;
+  std::size_t drawCalls = 0;
   // The pixel look's offscreen framebuffer: a colour texture and a depth
   // buffer, at lowSize.
   unsigned int lowFramebuffer = 0;

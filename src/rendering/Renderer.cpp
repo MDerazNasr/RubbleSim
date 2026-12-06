@@ -76,7 +76,7 @@ Renderer::Renderer(Renderer &&other) noexcept
       debugLines(std::move(other.debugLines)),
       debugLinesTop(std::move(other.debugLinesTop)),
       assets(std::move(other.assets)), plainWhite(std::move(other.plainWhite)),
-      pixelHeight(other.pixelHeight),
+      pixelHeight(other.pixelHeight), drawCalls(other.drawCalls),
       lowFramebuffer(std::exchange(other.lowFramebuffer, 0)),
       lowColour(std::exchange(other.lowColour, 0)),
       lowDepth(std::exchange(other.lowDepth, 0)), lowSize(other.lowSize),
@@ -110,6 +110,7 @@ void Renderer::ensureLowResolution(glm::ivec2 size) {
 void Renderer::draw(const std::vector<DrawItem> &items, const DebugLines &lines,
                     const Camera &camera, int framebufferWidth,
                     int framebufferHeight) {
+  drawCalls = 0;
   const glm::ivec2 low =
       pixelResolution(framebufferWidth, framebufferHeight, pixelHeight);
   if (low == glm::ivec2(framebufferWidth, framebufferHeight)) {
@@ -166,6 +167,7 @@ void Renderer::drawScene(const std::vector<DrawItem> &items,
       litShader.setMat4("model", model);
       litShader.setMat3("normalMatrix", normalMatrix(model));
       quad.draw();
+      ++drawCalls;
       continue;
     }
     // The model matrix carries the rotation (P4.4), so turned and rolling
@@ -175,6 +177,7 @@ void Renderer::drawScene(const std::vector<DrawItem> &items,
       litShader.setMat4("model", model);
       litShader.setMat3("normalMatrix", normalMatrix(model));
       meshFor(part.mesh).draw();
+      ++drawCalls;
     }
   }
 
@@ -183,6 +186,7 @@ void Renderer::drawScene(const std::vector<DrawItem> &items,
   lineShader.setMat4("projection", projection);
   lineShader.setVec3("lineColor", {0.30F, 0.34F, 0.38F});
   floorGrid.drawLines();
+  ++drawCalls;
 
   // Debug lines last, with the depth test still on: they sit in the scene,
   // hidden where an object is in front of them, so it stays clear what is
@@ -191,9 +195,11 @@ void Renderer::drawScene(const std::vector<DrawItem> &items,
   debugShader.setMat4("view", view);
   debugShader.setMat4("projection", projection);
   debugLines.draw(lines.data(DebugLayer::Scene));
+  drawCalls += lines.data(DebugLayer::Scene).empty() ? 0 : 1;
   // Then the layer seen through everything: no depth test.
   glDisable(GL_DEPTH_TEST);
   debugLinesTop.draw(lines.data(DebugLayer::OnTop));
+  drawCalls += lines.data(DebugLayer::OnTop).empty() ? 0 : 1;
   glEnable(GL_DEPTH_TEST);
 }
 

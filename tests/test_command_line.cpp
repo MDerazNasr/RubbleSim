@@ -148,7 +148,8 @@ TEST_CASE("Combinations that make no sense are errors") {
   CHECK(parse({"--headless"}).error ==
         "--headless needs --ticks N: how long to run");
   CHECK(parse({"--ticks", "10"}).error ==
-        "--ticks needs --headless, --screenshot or --check-determinism");
+        "--ticks needs --headless, --screenshot, --check-determinism or "
+        "--benchmark");
   CHECK(parse({"--seed", "3"}).error ==
         "--seed needs --scenario: the demo scene has no seed");
   CHECK(parse({"--headless", "--ticks", "1", "--screenshot", "a.ppm"}).error ==
@@ -194,4 +195,26 @@ TEST_CASE("--headless with a scenario may leave out --ticks: run_seconds") {
       parse({"--scenario", "a.json", "--headless"});
   CHECK(parsed.error.empty());
   CHECK_FALSE(parsed.options.ticks);
+}
+
+TEST_CASE("--benchmark: a scenario, on its own, with an optional warm-up") {
+  const ParsedCommandLine drawn =
+      parse({"--scenario", "a.json", "--benchmark", "--ticks", "600"});
+  REQUIRE(drawn.error.empty());
+  CHECK(drawn.options.benchmark);
+  CHECK_FALSE(drawn.options.headless);
+  CHECK(drawn.options.warmup == 120); // the default
+  const ParsedCommandLine headless = parse(
+      {"--scenario", "a.json", "--benchmark", "--headless", "--warmup", "0"});
+  REQUIRE(headless.error.empty());
+  CHECK(headless.options.headless);
+  CHECK(headless.options.warmup == 0);
+  CHECK(parse({"--benchmark"}).error ==
+        "--benchmark needs --scenario: what to measure");
+  CHECK(parse({"--scenario", "a.json", "--benchmark", "--screenshot", "x.ppm"})
+            .error == "--benchmark runs on its own (with --headless for the "
+                      "simulation only)");
+  CHECK(
+      parse({"--scenario", "a.json", "--benchmark", "--warmup", "-1"}).error ==
+      "--warmup needs a whole number of 0 or more");
 }

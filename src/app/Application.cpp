@@ -3,9 +3,11 @@
 #include "rubblesim/app/ControlPanel.h"
 #include "rubblesim/app/DemoScene.h"
 #include "rubblesim/app/KeyboardInput.h"
+#include "rubblesim/profiling/Benchmark.h"
 #include "rubblesim/profiling/ScopedTimer.h"
 #include "rubblesim/rendering/Camera.h"
 #include "rubblesim/rendering/OccupancyView.h"
+#include "rubblesim/rendering/OffscreenTarget.h"
 #include "rubblesim/rendering/RobotAnimator.h"
 #include "rubblesim/rendering/ScreenLabels.h"
 #include "rubblesim/rendering/Screenshot.h"
@@ -483,7 +485,8 @@ bool Application::startup(bool showWindow) {
   // A replay drives the robot from the file; a scenario with a drive drives
   // itself until you take over; otherwise the keyboard does.
   commands = liveCommands();
-  if (dynamic_cast<const TakeoverInput *>(commands.get()) != nullptr) {
+  if (showWindow &&
+      dynamic_cast<const TakeoverInput *>(commands.get()) != nullptr) {
     std::cout << "Scripted run: the robot follows the scenario's drive; "
                  "press an arrow key to take over\n";
   }
@@ -754,6 +757,92 @@ void Application::timedStep(const InputCommand &command,
     sections.contactSeconds += parts->contactSeconds;
     sections.phasesMeasured = true;
   }
+}
+
+int Application::runBenchmark(std::int64_t ticks, std::int64_t warmup,
+                              bool draw) {
+  // Drawing benchmarks draw every tick into an offscreen framebuffer in a
+  // hidden window: nothing appears, no vsync waits (nothing is swapped to a
+  // screen), and glFinish makes each frame wait for the GPU, so the frame
+  // time includes the GPU's work, not just queuing it.
+  if (draw && !startup(false)) {
+    return 1;
+  }
+  constexpr int kWidth = 1280;
+  constexpr int kHeight = 720;
+  std::optional<OffscreenTarget> target;
+  if (draw) {
+    target.emplace(kWidth, kHeight);
+    renderer->setPixelHeight(pixelHeight);
+  }
+  const std::unique_ptr<InputSource> drive = scriptedCommands();
+  BenchmarkRecorder recorder(static_cast<std::uint64_t>(warmup));
+  const auto wallStart = std::chrono::steady_clock::now();
+  for (std::int64_t i = 0; i < warmup + ticks; ++i) {
+    const auto frameStart = std::chrono::steady_clock::now();
+    BenchmarkSample sample;
+    {
+      // The step alone: no recording, replay checks or scenario metrics, so
+      // the benchmark times the simulation and nothing else.
+      const ScopedTimer timer(sample.sections.simulationSeconds);
+      scene.world.step(drive->commandFor(scene.world.tick()));
+    }
+    if (const auto parts = scene.world.lastStepTimings()) {
+      sample.sections.broadphaseSeconds = parts->broadphaseSeconds;
+      sample.sections.contactSeconds = parts->contactSeconds;
+      sample.sections.phasesMeasured = true;
+    }
+    if (draw) {
+      const ScopedTimer timer(sample.sections.renderSeconds);
+      const FrameSnapshot frame = scene.world.frame();
+      animateRobot(frame, scene.world.timestepSeconds());
+      debugLinesFor(frame, trails, overlays, debugLines);
+      target->bind();
+      renderer->draw(drawList(frame, scene, robot.pose()), debugLines,
+                     camera.toCamera(), kWidth, kHeight);
+      glFinish();
+      sample.drawCalls = renderer->lastDrawCalls();
+    }
+    const std::chrono::duration<double> frameTime =
+        std::chrono::steady_clock::now() - frameStart;
+    sample.frameSeconds = frameTime.count();
+    // Counting work, after the frame's clock has stopped.
+    sample.tick = scene.world.tick();
+    for (const Object &object : scene.world.objects()) {
+      sample.activeObjects +=
+          !object.isStatic && !object.isKinematic && !object.isSleeping;
+    }
+    sample.contacts = scene.world.contacts().size();
+    sample.candidatePairs = scene.world.frame().candidatePairs;
+    recorder.record(sample);
+  }
+  const std::chrono::duration<double> wall =
+      std::chrono::steady_clock::now() - wallStart;
+
+  std::printf("benchmark  %s, %s, %s\n",
+              scenario ? scenario->name.c_str() : "Demo scene",
+              draw ? "drawn offscreen at 1280 x 720" : "simulation only",
+              std::string(versionString()).c_str());
+  std::printf("ticks      %zu measured after %llu warm-up ticks (%.2f s "
+              "wall time in all)\n",
+              recorder.samples().size(),
+              static_cast<unsigned long long>(recorder.discarded()),
+              wall.count());
+  std::printf("frame      %.3f ms on average (%.0f frames per second)\n",
+              recorder.meanFrameSeconds() * 1000.0,
+              recorder.meanFrameSeconds() > 0.0
+                  ? 1.0 / recorder.meanFrameSeconds()
+                  : 0.0);
+  std::printf("simulation %.3f ms on average\n",
+              recorder.meanSimulationSeconds() * 1000.0);
+  // The same scenario and ticks give the same world as any other run: the
+  // benchmark measures the real thing.
+  std::printf("state hash %s\n",
+              hashText(hashState(scene.world.state())).c_str());
+  if (draw) {
+    shutdown();
+  }
+  return 0;
 }
 
 void Application::shutdown() {

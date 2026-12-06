@@ -213,6 +213,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(rubblesim_core STATIC
     src/CommandLine.cpp
     src/Version.cpp
+    src/profiling/Benchmark.cpp
     src/profiling/FrameProfile.cpp
     src/replay/Determinism.cpp
     src/replay/Keyframes.cpp
@@ -306,6 +307,7 @@ add_executable(rubblesim
     src/rendering/Renderer.cpp
     src/rendering/Screenshot.cpp
     src/rendering/Shader.cpp
+    src/rendering/OffscreenTarget.cpp
     src/rendering/Texture.cpp
 )
 
