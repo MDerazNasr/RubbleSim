@@ -285,3 +285,10 @@ add_test(NAME rubblesim_replay_measurements
         "$<TARGET_FILE:rubblesim>"
         "${CMAKE_SOURCE_DIR}/configs/stack_collapse.json"
         "${CMAKE_CURRENT_BINARY_DIR}/measurements")
+
+# The benchmark scenarios are the script's output, load cleanly and hold
+# exactly 50, 100, 250 and 500 objects (P8.1).
+add_test(NAME rubblesim_bench_configs
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_bench_configs.py"
+        "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}")
