@@ -306,6 +306,9 @@ int Application::runHeadless(std::int64_t ticks) {
   for (const std::string &line : metricLines()) {
     std::printf("%s\n", line.c_str());
   }
+  if (!saveOccupancy()) { // P9.5: no window needed
+    return 1;
+  }
   // The same scenario, seed and ticks always print the same hash (P6.1).
   std::printf("state hash %s\n",
               hashText(hashState(scene.world.state())).c_str());
@@ -423,6 +426,7 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
   for (const std::string &line : metricLines()) {
     std::cout << line << "\n";
   }
+  sensorSaved = saveOccupancy() && sensorSaved; // P9.5
   if (scenario) {
     std::cout << "state hash " << hashText(hashState(scene.world.state()))
               << "\n";
@@ -655,6 +659,29 @@ std::vector<std::string> Application::metricLines() {
     lines.push_back(metric);
   }
   return lines;
+}
+
+bool Application::saveOccupancy() {
+  if (!occupancyPath) {
+    return true;
+  }
+  if (!floorMap) {
+    std::cerr << "--occupancy needs a scenario: the demo scene has no floor "
+                 "map\n";
+    return false;
+  }
+  // The core grid straight to a PNG (P9.5): no OpenGL, so it works headless.
+  updateFloorMap(scene.world.frame());
+  try {
+    savePng(occupancyImage(*floorMap, OccupancyMoment::Now), *occupancyPath);
+  } catch (const ImageError &error) {
+    std::cerr << "Cannot write the occupancy map: " << error.what() << "\n";
+    return false;
+  }
+  std::printf("occupancy  %s (%d x %d cells of %.2f m, north at the top)\n",
+              occupancyPath->string().c_str(), floorMap->width(),
+              floorMap->depth(), static_cast<double>(floorMap->cellSize()));
+  return true;
 }
 
 std::optional<std::uint64_t> Application::scriptedRunTicks() const {

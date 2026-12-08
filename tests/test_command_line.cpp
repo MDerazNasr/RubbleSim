@@ -274,3 +274,14 @@ TEST_CASE("--ids goes with --sensor") {
       parse({"--scenario", "a.json", "--screenshot", "w.ppm", "--ids", "i.pgm"})
           .error == "--ids goes with --sensor: it is the sensor's view");
 }
+
+TEST_CASE("--occupancy goes with --headless or --screenshot") {
+  CHECK(parse({"--scenario", "a.json", "--headless", "--occupancy", "o.png"})
+            .error.empty());
+  CHECK(parse({"--scenario", "a.json", "--screenshot", "w.ppm", "--occupancy",
+               "o.png"})
+            .error.empty());
+  CHECK(parse({"--scenario", "a.json", "--occupancy", "o.png"}).error ==
+        "--occupancy goes with --headless or --screenshot: it saves the floor "
+        "map at the end");
+}

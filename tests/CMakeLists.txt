@@ -373,3 +373,10 @@ add_test(NAME rubblesim_ids
         "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs"
         "${CMAKE_CURRENT_SOURCE_DIR}/data" "${CMAKE_CURRENT_BINARY_DIR}/ids")
 set_tests_properties(rubblesim_ids PROPERTIES LABELS gpu)
+
+# The floor map as a PNG, from a headless run (P9.5).
+add_test(NAME rubblesim_occupancy_export
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_occupancy_export.py"
+        "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs"
+        "${CMAKE_CURRENT_BINARY_DIR}/occupancy_export")
