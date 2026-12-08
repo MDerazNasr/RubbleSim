@@ -2063,3 +2063,25 @@ export agrees to within half a millimetre.
 
 **Tests:** 6 new unit tests and the geometry check; all 31 automatic
 checks pass. Six planted bugs, all caught.
+
+## P9.4 Object ID mask
+
+The sensor can now save **which object every pixel shows**: an image of
+object numbers (0 for nothing), plus a preview where each object has its
+own colour. This is the "labels" a robot's vision system learns from. The
+numbers are exact, even at the edges between objects, and the mask lines
+up perfectly with the colour picture.
+
+![Colour and object mask](demos/P9.4-ids.png)
+
+Animation: [P9.4-ids.gif](demos/P9.4-ids.gif) (the pipe and plank jam,
+object by object).
+
+**Try it:** `./build/rubblesim --scenario configs/random_room.json
+--screenshot window.ppm --sensor colour.png --ids ids.pgm --ticks 300`
+
+**Tests:** 4 new unit tests and a check that every red pixel belongs to
+the red crate and every value is a real object; all 32 automatic checks
+pass. Five planted bugs: four caught; one can't be caught on this computer
+(the graphics driver forgives it), so the code avoids it by following the
+rules strictly.

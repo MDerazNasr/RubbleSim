@@ -126,3 +126,42 @@ You:
 > known boxes and floor; 287 pixels agree to 0.53 mm (rounding).
 
 You:
+
+## P9.4 Object ID mask
+
+**Q9.4a** *Interview:* Why render IDs into an integer target rather than
+an 8-bit colour image?
+
+> Integer targets aren't blended, filtered or antialiased, so edge pixels
+> hold one real id; colour images can average two ids into a third.
+
+You:
+
+**Q9.4b** What does `flat` do on an integer varying, and why is it
+required?
+
+> Uses one corner's value for the whole triangle instead of interpolating;
+> integers can't be interpolated, so GLSL requires flat.
+
+You:
+
+**Q9.4c** Why glVertexAttribIPointer, not glVertexAttribPointer?
+
+> The plain version converts the data to floats; the shader's uint would
+> read a float's bit pattern. The I version passes integers unchanged.
+
+You:
+
+**Q9.4d** Why store id + 1?
+
+> So 0 can mean "nothing here" (background) while the floor, object 0,
+> is 1.
+
+You:
+
+**Q9.4e** How does the test show the mask lines up with the colour image?
+
+> Every red pixel in the colour image holds the red crate's id and every
+> blue pixel the blue crate's: 0 mismatches; and all values are real ids.
+
+You:

@@ -72,6 +72,34 @@ pixels, worst error 0.53 mm (just the rounding to whole millimetres). It
 also revealed that the drawn floor sits 1 cm below y = 0 (deliberately,
 under the grid), which the exported depth faithfully shows.
 
+## Object-ID masks (P9.4)
+
+A **segmentation mask** says, for every pixel, which object it shows:
+the training data of robot perception ("which pixels are the crate?").
+
+Rendering one is a second pass over the same geometry, but instead of a
+colour each object writes **its number**:
+
+- **An integer colour buffer** (`GL_R32UI`): one unsigned 32-bit integer
+  per pixel. Integer buffers can't blend, filter or antialias, so an edge
+  pixel holds one object's number or the other's, never a mixture. In an
+  8-bit colour image, an edge between object 3 and object 5 could average
+  to "4", an object that isn't there.
+- **A flat varying** in the shader: `flat out uint objectId`. Normal
+  outputs are interpolated across the triangle; integers can't be, so
+  `flat` takes the value from one corner, unchanged.
+- **An integer attribute**: `glVertexAttribIPointer` (with the I). The
+  ordinary `glVertexAttribPointer` converts to float on the way, and the
+  shader would read the float's bits as a nonsense integer.
+- **id + 1**: 0 is kept for "nothing here", so the floor (object 0) is 1.
+- **Same batches, same depth test** as the colour pass, and the same
+  cut-out holes in textures, so the mask lines up with the colour image
+  pixel for pixel.
+
+Saved as a 16-bit PGM (exact numbers) and a preview where each object
+gets its own colour, spaced round the colour wheel by the golden ratio so
+neighbouring numbers look different.
+
 ## How to say it in an interview
 
 > "The depth buffer stores a nonlinear function of 1/z, so I read it back

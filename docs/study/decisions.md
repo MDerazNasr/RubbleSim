@@ -1293,3 +1293,17 @@ records the reasoning in a form you can say out loud.
   datasets); 16-bit PNG (stb can't write it).
 - **Why:** matches depth-camera conventions; exact and simple to read;
   validated analytically.
+
+## D95. Object-ID mask: R32UI target, flat ids per instance, id + 1 (P9.4)
+
+- **Chose:** `DrawItem::maskId` (object id + 1; the robot model takes
+  the pusher's; wall pictures 0), carried per instance (location 11,
+  glVertexAttribIPointer); `id.vert/id.frag` write it with the same
+  batches, depth test and cut-out discard; an `OffscreenTarget` of kind
+  Ids (GL_R32UI); read with GL_RED_INTEGER; `idsFromBuffer`, `saveIdPgm`
+  (16-bit), `idPreview` (golden-ratio hues); `--ids FILE.pgm`.
+- **Alternatives:** encode ids as RGB colours (blending at edges unless
+  every state is perfect; harder to read back); a separate per-object
+  draw (one call per object again); 32-bit TIFF (more dependencies; 16
+  bits hold 65,535 objects).
+- **Why:** exact by construction, lined up with the colour image.

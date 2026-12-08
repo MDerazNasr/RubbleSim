@@ -369,7 +369,7 @@ Goal: write robot-relevant data for any chosen frame. Concepts: framebuffers, re
 - [x] **P9.1 Offscreen framebuffer** — fixed sensor camera at a fixed resolution, independent of the window.
 - [x] **P9.2 RGB export** — PNG, flipped to top-left origin.
 - [x] **P9.3 Depth export** — [core] linearize to meters and save 16-bit PGM in millimeters (stb cannot write 16-bit PNG); add an 8-bit preview PNG.
-- [ ] **P9.4 Object ID mask** — integer render target; save IDs without blending or antialiasing.
+- [x] **P9.4 Object ID mask** — integer render target; save IDs without blending or antialiasing.
 - [ ] **P9.5 Occupancy export** — PNG from the core grid, no OpenGL needed.
 - [ ] **P9.6 Contact heatmap** — accumulate impulse per cell over time; export a top-down PNG.
 - [ ] **P9.7 Pose and contact JSON** — per frame, following the PDF schema.
