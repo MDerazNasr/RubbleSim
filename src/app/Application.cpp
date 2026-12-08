@@ -10,6 +10,7 @@
 #include "rubblesim/profiling/ScopedTimer.h"
 #include "rubblesim/rendering/Camera.h"
 #include "rubblesim/rendering/Depth.h"
+#include "rubblesim/rendering/IdMask.h"
 #include "rubblesim/rendering/OccupancyView.h"
 #include "rubblesim/rendering/OffscreenTarget.h"
 #include "rubblesim/rendering/RobotAnimator.h"
@@ -824,6 +825,31 @@ bool Application::saveSensorFrame(const std::filesystem::path &path) {
   } catch (const ImageError &error) {
     std::cerr << "Cannot write the sensor image: " << error.what() << "\n";
     return false;
+  }
+  if (idsPath) { // P9.4: which object each pixel shows
+    OffscreenTarget idTarget(sensor.width, sensor.height,
+                             OffscreenTarget::Kind::Ids);
+    idTarget.bind();
+    renderer->drawIds(drawList(scene.world.frame(), scene, robot.pose()),
+                      sensorCamera(sensor), sensor.width, sensor.height);
+    std::vector<std::uint32_t> ids(static_cast<std::size_t>(sensor.width) *
+                                   static_cast<std::size_t>(sensor.height));
+    glPixelStorei(GL_PACK_ALIGNMENT, 4);
+    glReadPixels(0, 0, sensor.width, sensor.height, GL_RED_INTEGER,
+                 GL_UNSIGNED_INT, ids.data());
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    const IdImage mask = idsFromBuffer(sensor.width, sensor.height, ids);
+    std::filesystem::path preview = *idsPath;
+    preview.replace_extension(".preview.png");
+    try {
+      saveIdPgm(mask, *idsPath);
+      savePng(idPreview(mask), preview);
+    } catch (const ImageError &error) {
+      std::cerr << "Cannot write the object-ID mask: " << error.what() << "\n";
+      return false;
+    }
+    std::printf("ids        %s (object id + 1; 0 = nothing) and %s\n",
+                idsPath->string().c_str(), preview.string().c_str());
   }
   std::printf("sensor     %s (%d x %d)\n", path.string().c_str(), sensor.width,
               sensor.height);

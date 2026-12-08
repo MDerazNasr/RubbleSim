@@ -34,6 +34,7 @@ struct Options {
   std::optional<std::filesystem::path> summary; // --summary FILE (P8.5)
   std::optional<std::filesystem::path> sensor;  // --sensor FILE (P9.1)
   std::optional<std::filesystem::path> depth;   // --depth FILE (P9.3)
+  std::optional<std::filesystem::path> ids;     // --ids FILE (P9.4)
   std::optional<int> pixelHeight;               // --pixel ROWS (0: off)
   // --show NAME / --hide NAME, in order: each overlay switched on or off.
   std::vector<std::pair<Overlay, bool>> overlayChanges;

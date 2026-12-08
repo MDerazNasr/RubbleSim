@@ -42,12 +42,18 @@ public:
   // floor grid and each non-empty debug line layer.
   std::size_t lastDrawCalls() const { return drawCalls; }
 
+  // The object-ID pass (P9.4): into the bound framebuffer, which must have
+  // an unsigned-integer colour buffer, writes each pixel's DrawItem maskId
+  // (0 where nothing is drawn). Pictures on walls are left out.
+  void drawIds(const std::vector<DrawItem> &items, const Camera &camera,
+               int width, int height);
+
   void draw(const std::vector<DrawItem> &items, const DebugLines &lines,
             const Camera &camera, int framebufferWidth, int framebufferHeight);
 
 private:
   Renderer(Shader newLitShader, Shader newLineShader, Shader newDebugShader,
-           std::filesystem::path assetDir);
+           Shader newIdShader, std::filesystem::path assetDir);
 
   const Mesh &meshFor(Shape shape) const;
   // Everything draw() draws, into whatever framebuffer is bound, at this
@@ -64,6 +70,7 @@ private:
   Shader litShader;
   Shader lineShader;
   Shader debugShader;
+  Shader idShader; // the object-ID pass (P9.4)
   Mesh box;
   Mesh cylinder;
   Mesh sphere;

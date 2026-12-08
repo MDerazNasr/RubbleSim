@@ -37,6 +37,7 @@ add_executable(rubblesim_tests
     rendering/test_draw_parts.cpp
     rendering/test_batching.cpp
     rendering/test_depth.cpp
+    rendering/test_id_mask.cpp
     rendering/test_image.cpp
     rendering/test_primitive_factory.cpp
     sim/test_shape_bounds.cpp
@@ -364,3 +365,11 @@ add_test(NAME rubblesim_depth
         "$<TARGET_FILE:rubblesim>" "${CMAKE_CURRENT_SOURCE_DIR}/data/sensor.json"
         "${CMAKE_CURRENT_BINARY_DIR}/depth")
 set_tests_properties(rubblesim_depth PROPERTIES LABELS gpu)
+
+# The object-ID mask: exact ids, lined up with the colour image (P9.4).
+add_test(NAME rubblesim_ids
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_ids.py"
+        "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs"
+        "${CMAKE_CURRENT_SOURCE_DIR}/data" "${CMAKE_CURRENT_BINARY_DIR}/ids")
+set_tests_properties(rubblesim_ids PROPERTIES LABELS gpu)

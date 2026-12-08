@@ -235,6 +235,7 @@ add_library(rubblesim_core STATIC
     src/rendering/ScreenLabels.cpp
     src/rendering/TrajectoryTrails.cpp
     src/rendering/DrawParts.cpp
+    src/rendering/IdMask.cpp
     src/rendering/Image.cpp
     src/rendering/PixelLook.cpp
     src/rendering/PrimitiveFactory.cpp

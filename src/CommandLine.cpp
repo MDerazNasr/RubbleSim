@@ -63,6 +63,8 @@ std::string usageText() {
          "                       camera's view (PPM)\n"
          "  --depth FILE         with --sensor: also save its depth in\n"
          "                       millimetres (16-bit PGM) and a preview PNG\n"
+         "  --ids FILE           with --sensor: also save which object each\n"
+         "                       pixel shows (16-bit PGM) and a preview PNG\n"
          "  --summary FILE       with --benchmark: write the summary as a\n"
          "                       one-row CSV\n"
          "  --warmup N           ticks to run and drop before measuring\n"
@@ -123,6 +125,13 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
         return failWith("--seed needs a whole number of 0 or more");
       }
       options.seed = *seed;
+      ++i;
+    } else if (arg == "--ids") {
+      const auto path = value(1);
+      if (!path) {
+        return failWith("--ids needs a file name");
+      }
+      options.ids = std::filesystem::path(*path);
       ++i;
     } else if (arg == "--depth") {
       const auto path = value(1);
@@ -240,6 +249,9 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
   }
   if (options.csv && !options.benchmark) {
     return failWith("--csv needs --benchmark: it holds a benchmark's frames");
+  }
+  if (options.ids && !options.sensor) {
+    return failWith("--ids goes with --sensor: it is the sensor's view");
   }
   if (options.depth && !options.sensor) {
     return failWith("--depth goes with --sensor: it is the sensor's depth");

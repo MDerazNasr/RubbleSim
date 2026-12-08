@@ -263,3 +263,14 @@ TEST_CASE("--depth goes with --sensor") {
                "d.pgm"})
             .error == "--depth goes with --sensor: it is the sensor's depth");
 }
+
+TEST_CASE("--ids goes with --sensor") {
+  const ParsedCommandLine parsed =
+      parse({"--scenario", "a.json", "--screenshot", "w.ppm", "--sensor",
+             "s.png", "--ids", "i.pgm"});
+  REQUIRE(parsed.error.empty());
+  REQUIRE(parsed.options.ids);
+  CHECK(
+      parse({"--scenario", "a.json", "--screenshot", "w.ppm", "--ids", "i.pgm"})
+          .error == "--ids goes with --sensor: it is the sensor's view");
+}

@@ -7,7 +7,10 @@ namespace rubblesim {
 // it owns OpenGL names. Needs a current context.
 class OffscreenTarget {
 public:
-  OffscreenTarget(int width, int height);
+  // What each pixel holds: a colour (RGBA, 8 bits each), or one unsigned
+  // 32-bit integer (the object-ID mask, P9.4).
+  enum class Kind { Colour, Ids };
+  OffscreenTarget(int width, int height, Kind kind = Kind::Colour);
   ~OffscreenTarget();
   OffscreenTarget(const OffscreenTarget &) = delete;
   OffscreenTarget &operator=(const OffscreenTarget &) = delete;

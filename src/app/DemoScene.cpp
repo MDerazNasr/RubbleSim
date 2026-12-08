@@ -156,6 +156,7 @@ std::vector<DrawItem> drawList(const FrameSnapshot &frame, const Scene &scene,
     if (object.id < scene.tileMetres.size()) {
       item.tileMetres = scene.tileMetres[object.id];
     }
+    item.maskId = object.id + 1;
     items.push_back(std::move(item));
   }
   // The robot behind the blade (P7.7): drawn only.
@@ -167,6 +168,7 @@ std::vector<DrawItem> drawList(const FrameSnapshot &frame, const Scene &scene,
       item.transform = part.transform;
       item.color = part.color;
       item.texture = part.texture;
+      item.maskId = *frame.pusherId + 1; // the robot is the pusher
       items.push_back(std::move(item));
     }
   }
