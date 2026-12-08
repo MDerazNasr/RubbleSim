@@ -1307,3 +1307,14 @@ records the reasoning in a form you can say out loud.
   draw (one call per object again); 32-bit TIFF (more dependencies; 16
   bits hold 65,535 objects).
 - **Why:** exact by construction, lined up with the colour image.
+
+## D96. Occupancy export: the core grid's picture, one pixel per cell (P9.5)
+
+- **Chose:** `--occupancy FILE.png` with `--headless` or `--screenshot`
+  saves `occupancyImage(grid, Now)` (P7.10's picture) after the run; no
+  GPU; the demo scene (no map) is refused.
+- **Alternatives:** ROS-style grey levels (free 254, occupied 0, unknown
+  205: no "robot" or "cleared"); scaled-up images (bigger, same data);
+  a CSV of cells (bulkier, less viewable).
+- **Why:** reuses tested code; four states stay distinct; the metadata
+  will carry the legend and geometry.

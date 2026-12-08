@@ -2085,3 +2085,23 @@ the red crate and every value is a real object; all 32 automatic checks
 pass. Five planted bugs: four caught; one can't be caught on this computer
 (the graphics driver forgives it), so the code avoids it by following the
 rules strictly.
+
+## P9.5 Occupancy export
+
+The floor map can now be saved as a picture, **without any window or
+graphics card**: one pixel per 10 cm square, coloured free, occupied,
+robot or cleared, north at the top. This is the kind of map a robot's
+planner works from.
+
+![The four scenarios' maps](demos/P9.5-occupancy.png)
+
+Animation: [P9.5-occupancy.gif](demos/P9.5-occupancy.gif) (the narrow
+path's map as the robot drives).
+
+**Try it:** `./build/rubblesim --scenario configs/blocked_doorway.json
+--headless --occupancy map.png`
+
+**Tests:** a new check that runs with no window at all; all 33 automatic
+checks pass. Four planted bugs: three caught (one only after I added an
+asymmetric test, since the doorway scene looks the same upside down); one
+turned out harmless.

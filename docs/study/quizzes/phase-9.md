@@ -165,3 +165,27 @@ You:
 > blue pixel the blue crate's: 0 mismatches; and all values are real ids.
 
 You:
+
+## P9.5 Occupancy export
+
+**Q9.5a** Why does the occupancy export need no OpenGL?
+
+> The grid is computed in the core from object bounds; turning it into
+> an image is a loop over cells, so it works headless.
+
+You:
+
+**Q9.5b** What else does a tool need besides the PNG to use the map?
+
+> The cell size, the position of the grid's corner, which way rows run,
+> and the colour legend: the metadata (P9.8).
+
+You:
+
+**Q9.5c** How does the check know the PNG is right?
+
+> Its colour counts equal the shares the run prints, the dividing wall
+> shows as occupied across the middle (orientation), and the cleared
+> doorway has no occupied cells.
+
+You:

@@ -166,6 +166,23 @@ sample due?" allows a millionth of a second; without it every sample would
 land a tick late. (Our world computes tick × timestep, which happens to
 land a hair above, but the timeline shouldn't depend on that.)
 
+## Exporting the map (P9.5)
+
+The grid already lives in the core with no graphics, and P7.10 already
+turned it into an image (one pixel per cell). Exporting is just saving
+that image: `--occupancy map.png` works **headless**, with no window or
+GPU at all, which is how a robot's mapping pipeline would run.
+
+- **One pixel per cell**: 10 cm cells over a 10 × 10 m arena make a
+  100 × 100 PNG. Scaling it up for viewing is the viewer's job; the file
+  holds the data.
+- **Colours are labels**: free (38, 36, 40), occupied (214, 128, 52),
+  robot (70, 150, 240), cleared (90, 220, 110). The metadata (P9.8) will
+  record this legend with the cell size and the corner's position, so a
+  tool can turn pixels back into metres.
+- **North at the top**: row 0 is the lowest z. ROS map images put +y at
+  the top instead; converting is a flip, recorded in the metadata.
+
 ## How to say it in an interview
 
 - **Robotics:** "An occupancy grid of the arena at 10 cm: each object's
