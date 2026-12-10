@@ -26,5 +26,8 @@
  "room/painting.png": "picture",
  "room/rug.png": "picture",
  "room/wall.png": "tile",
- "room/window.png": "picture"
+ "room/window.png": "picture",
+ "rubble/concrete.png": "box",
+ "rubble/pipe.png": "cylinder",
+ "rubble/plank.png": "box"
 }

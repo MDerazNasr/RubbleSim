@@ -261,6 +261,7 @@ private:
   SensorSpec sensorSpec() const;
   // Draws the sensor's view offscreen and reads it back: the picture, and
   // depth and ids if asked (each read waits for the GPU).
+  bool showFloorGrid() const;
   SensorCapture captureSensor(bool withDepth, bool withIds);
   // The sensor window's picture (P9.10), redrawn while its overlay is on:
   // every call if `always`, else at most 10 times a second.

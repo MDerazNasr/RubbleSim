@@ -199,3 +199,17 @@ TEST_CASE("The look: a pixel height, or full resolution by default") {
                         base + R"(, "look": {"pixels": 240}})", "l.json"),
                     doctest::Contains("pixels"));
 }
+
+TEST_CASE("A generation rule may name a texture (P10.1)") {
+  const rubblesim::Scenario scenario = rubblesim::parseScenario(R"({
+    "name": "t", "generate": [
+      { "kind": "rubble", "count": 2, "area": { "min": [-1, -1], "max": [1, 1] },
+        "texture": "rubble/concrete.png" } ] })",
+                                                                "t.json");
+  CHECK(scenario.generate[0].texture == "rubble/concrete.png");
+  CHECK_THROWS(rubblesim::parseScenario(R"({
+    "name": "t", "generate": [
+      { "kind": "rubble", "count": 2, "area": { "min": [-1, -1], "max": [1, 1] },
+        "texture": "" } ] })",
+                                        "t.json"));
+}

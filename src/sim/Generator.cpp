@@ -2,6 +2,7 @@
 
 #include "rubblesim/sim/Transform.h"
 
+#include <glm/common.hpp>
 #include <glm/gtc/constants.hpp>
 #include <glm/mat3x3.hpp>
 #include <glm/mat4x4.hpp>
@@ -113,6 +114,12 @@ std::vector<ObjectSpec> generateObjects(const GenerationRule &rule,
   std::vector<ObjectSpec> placed;
   for (int i = 0; i < rule.count; ++i) {
     ObjectSpec object = randomObject(rule.kind, random);
+    if (!rule.texture.empty()) {
+      // Mostly the picture's own colours, a third of the piece's shade, so
+      // no two pieces look quite the same (P10.1).
+      object.texture = rule.texture;
+      object.color = glm::mix(glm::vec3(1.0F), *object.color, 0.35F);
+    }
     for (int attempt = 0; attempt < kTriesPerObject; ++attempt) {
       object.position.x = random.uniform(rule.areaMin.x, rule.areaMax.x);
       object.position.z = random.uniform(rule.areaMin.y, rule.areaMax.y);

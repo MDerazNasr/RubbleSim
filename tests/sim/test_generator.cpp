@@ -6,6 +6,7 @@
 #include <glm/gtc/constants.hpp>
 
 #include <cstring>
+#include <string>
 
 using rubblesim::Footprint;
 using rubblesim::footprintOf;
@@ -126,4 +127,61 @@ TEST_CASE("A different seed builds a different layout") {
   const rubblesim::Scene other = rubblesim::buildScene(scenarioWithSeed(43));
 
   CHECK_FALSE(sameObjects(first.world, other.world));
+}
+
+TEST_CASE("A rule's texture changes the looks, not the objects (P10.1)") {
+  const rubblesim::Scenario plain = scenarioWithSeed(7);
+  rubblesim::Scenario textured = scenarioWithSeed(7);
+  for (GenerationRule &r : textured.generate) {
+    r.texture = "rubble/concrete.png";
+  }
+  const rubblesim::Scene a = rubblesim::buildScene(plain);
+  const rubblesim::Scene b = rubblesim::buildScene(textured);
+  // The same seed's draws, so the same world, byte for byte.
+  CHECK(sameObjects(a.world, b.world));
+  // Every generated object has the picture, tinted lighter than its shade.
+  REQUIRE(b.textures.size() == b.colors.size());
+  std::size_t textured_count = 0;
+  for (std::size_t id = 0; id < b.colors.size(); ++id) {
+    if (b.textures[id] == "rubble/concrete.png") {
+      ++textured_count;
+      CHECK(b.colors[id].r > a.colors[id].r);
+    }
+  }
+  CHECK(textured_count == 27);
+}
+
+TEST_CASE("The demo scenarios' retro look leaves their worlds unchanged") {
+  // P10.1 dressed the demos in textures, a room and the robot. Strip all of
+  // it again: the worlds built must match byte for byte.
+  for (const char *name :
+       {"blocked_doorway", "stack_collapse", "narrow_path", "pipe_plank_jam",
+        "everyday_objects", "random_room"}) {
+    CAPTURE(name);
+    rubblesim::Scenario dressed = rubblesim::loadScenario(
+        std::string(RUBBLESIM_CONFIG_DIR) + "/" + name + ".json");
+    if (dressed.seed == 0) {
+      dressed.seed = 3; // random_room asks for a fresh seed
+    }
+    rubblesim::Scenario plain = dressed;
+    plain.pixelHeight = 0;
+    if (plain.room) { // keep only what shapes the world: furniture, walls
+      rubblesim::RoomSpec bare;
+      bare.furniture = plain.room->furniture;
+      bare.cutaway = plain.room->cutaway;
+      bare.cutawayHeight = plain.room->cutawayHeight;
+      plain.room = bare;
+    }
+    for (ObjectSpec &object : plain.objects) {
+      object.texture.clear();
+    }
+    for (GenerationRule &r : plain.generate) {
+      r.texture.clear();
+    }
+    if (plain.pusher) {
+      plain.pusher->robot = false;
+    }
+    CHECK(sameObjects(rubblesim::buildScene(dressed).world,
+                      rubblesim::buildScene(plain).world));
+  }
 }

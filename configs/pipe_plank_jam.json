@@ -10,6 +10,11 @@
   "physics": "mujoco",
   "arena": { "width": 8, "depth": 8, "wall_height": 0.6, "wall_thickness": 0.2 },
 
+  // The retro look (P10.1): drawn 240 rows tall and scaled up, plank floor
+  // and boarded walls, textured pieces. Looks only: the physics is the same.
+  "look": { "pixel_height": 240 },
+  "room": { "floor": "room/floor.png", "wall": "room/wall.png", "tile_metres": 1.0 },
+
   "pusher": { "position": [0, 3.2], "width": 3.0, "height": 0.5,
               "thickness": 0.15, "max_speed": 2.0, "robot": true },
 
@@ -21,27 +26,27 @@
     // The heap: four criss-cross layers (planks along x, pipes along z,
     // planks at an angle, pipes across), 15 long pieces stacked on each
     // other, wider than the gap.
-    { "shape": "box", "position": [-0.40, 0.060, 0.20], "size": [1.60, 0.10, 0.30], "mass": 12, "rotation_degrees": [0, 0, 0], "color": [0.62, 0.45, 0.28] },
-    { "shape": "box", "position": [0.40, 0.060, 0.75], "size": [1.60, 0.10, 0.30], "mass": 12, "rotation_degrees": [0, 0, 0], "color": [0.70, 0.52, 0.32] },
-    { "shape": "box", "position": [-0.30, 0.060, 1.30], "size": [1.60, 0.10, 0.30], "mass": 12, "rotation_degrees": [0, 0, 0], "color": [0.55, 0.40, 0.25] },
-    { "shape": "box", "position": [0.30, 0.060, 1.85], "size": [1.60, 0.10, 0.30], "mass": 12, "rotation_degrees": [0, 0, 0], "color": [0.62, 0.45, 0.28] },
-    { "shape": "cylinder", "position": [-0.90, 0.215, 1.00], "size": [0.20, 1.80, 0.20], "mass": 15, "rotation_degrees": [90, 0, 0], "color": [0.55, 0.60, 0.62] },
-    { "shape": "cylinder", "position": [-0.30, 0.215, 1.00], "size": [0.20, 1.80, 0.20], "mass": 15, "rotation_degrees": [90, 0, 0], "color": [0.62, 0.66, 0.68] },
-    { "shape": "cylinder", "position": [0.30, 0.215, 1.00], "size": [0.20, 1.80, 0.20], "mass": 15, "rotation_degrees": [90, 0, 0], "color": [0.55, 0.60, 0.62] },
-    { "shape": "cylinder", "position": [0.90, 0.215, 1.00], "size": [0.20, 1.80, 0.20], "mass": 15, "rotation_degrees": [90, 0, 0], "color": [0.62, 0.66, 0.68] },
-    { "shape": "box", "position": [-0.40, 0.370, 0.50], "size": [1.50, 0.10, 0.30], "mass": 12, "rotation_degrees": [0, 30, 0], "color": [0.62, 0.45, 0.28] },
-    { "shape": "box", "position": [0.40, 0.370, 1.00], "size": [1.50, 0.10, 0.30], "mass": 12, "rotation_degrees": [0, -30, 0], "color": [0.70, 0.52, 0.32] },
-    { "shape": "box", "position": [-0.20, 0.370, 1.60], "size": [1.50, 0.10, 0.30], "mass": 12, "rotation_degrees": [0, 25, 0], "color": [0.55, 0.40, 0.25] },
-    { "shape": "box", "position": [0.50, 0.370, 1.90], "size": [1.50, 0.10, 0.30], "mass": 12, "rotation_degrees": [0, -20, 0], "color": [0.62, 0.45, 0.28] },
-    { "shape": "cylinder", "position": [0.00, 0.530, 0.60], "size": [0.20, 1.60, 0.20], "mass": 15, "rotation_degrees": [90, 80, 0], "color": [0.55, 0.60, 0.62] },
-    { "shape": "cylinder", "position": [0.00, 0.530, 1.20], "size": [0.20, 1.60, 0.20], "mass": 15, "rotation_degrees": [90, 100, 0], "color": [0.62, 0.66, 0.68] },
-    { "shape": "cylinder", "position": [0.00, 0.530, 1.80], "size": [0.20, 1.60, 0.20], "mass": 15, "rotation_degrees": [90, 85, 0], "color": [0.55, 0.60, 0.62] }
+    { "shape": "box", "position": [-0.40, 0.060, 0.20], "size": [1.60, 0.10, 0.30], "mass": 12, "rotation_degrees": [0, 0, 0], "texture": "rubble/plank.png" },
+    { "shape": "box", "position": [0.40, 0.060, 0.75], "size": [1.60, 0.10, 0.30], "mass": 12, "rotation_degrees": [0, 0, 0], "texture": "rubble/plank.png" },
+    { "shape": "box", "position": [-0.30, 0.060, 1.30], "size": [1.60, 0.10, 0.30], "mass": 12, "rotation_degrees": [0, 0, 0], "texture": "rubble/plank.png" },
+    { "shape": "box", "position": [0.30, 0.060, 1.85], "size": [1.60, 0.10, 0.30], "mass": 12, "rotation_degrees": [0, 0, 0], "texture": "rubble/plank.png" },
+    { "shape": "cylinder", "position": [-0.90, 0.215, 1.00], "size": [0.20, 1.80, 0.20], "mass": 15, "rotation_degrees": [90, 0, 0], "texture": "rubble/pipe.png" },
+    { "shape": "cylinder", "position": [-0.30, 0.215, 1.00], "size": [0.20, 1.80, 0.20], "mass": 15, "rotation_degrees": [90, 0, 0], "texture": "rubble/pipe.png" },
+    { "shape": "cylinder", "position": [0.30, 0.215, 1.00], "size": [0.20, 1.80, 0.20], "mass": 15, "rotation_degrees": [90, 0, 0], "texture": "rubble/pipe.png" },
+    { "shape": "cylinder", "position": [0.90, 0.215, 1.00], "size": [0.20, 1.80, 0.20], "mass": 15, "rotation_degrees": [90, 0, 0], "texture": "rubble/pipe.png" },
+    { "shape": "box", "position": [-0.40, 0.370, 0.50], "size": [1.50, 0.10, 0.30], "mass": 12, "rotation_degrees": [0, 30, 0], "texture": "rubble/plank.png" },
+    { "shape": "box", "position": [0.40, 0.370, 1.00], "size": [1.50, 0.10, 0.30], "mass": 12, "rotation_degrees": [0, -30, 0], "texture": "rubble/plank.png" },
+    { "shape": "box", "position": [-0.20, 0.370, 1.60], "size": [1.50, 0.10, 0.30], "mass": 12, "rotation_degrees": [0, 25, 0], "texture": "rubble/plank.png" },
+    { "shape": "box", "position": [0.50, 0.370, 1.90], "size": [1.50, 0.10, 0.30], "mass": 12, "rotation_degrees": [0, -20, 0], "texture": "rubble/plank.png" },
+    { "shape": "cylinder", "position": [0.00, 0.530, 0.60], "size": [0.20, 1.60, 0.20], "mass": 15, "rotation_degrees": [90, 80, 0], "texture": "rubble/pipe.png" },
+    { "shape": "cylinder", "position": [0.00, 0.530, 1.20], "size": [0.20, 1.60, 0.20], "mass": 15, "rotation_degrees": [90, 100, 0], "texture": "rubble/pipe.png" },
+    { "shape": "cylinder", "position": [0.00, 0.530, 1.80], "size": [0.20, 1.60, 0.20], "mass": 15, "rotation_degrees": [90, 85, 0], "texture": "rubble/pipe.png" }
   ],
 
   // A few loose pieces around the heap, from the seed.
   "generate": [
-    { "kind": "plank", "count": 3, "area": { "min": [-3.0, -0.4], "max": [3.0, 2.8] } },
-    { "kind": "pipe", "count": 3, "area": { "min": [-3.0, -0.4], "max": [3.0, 2.8] } }
+    { "kind": "plank", "count": 3, "area": { "min": [-3.0, -0.4], "max": [3.0, 2.8] }, "texture": "rubble/plank.png" },
+    { "kind": "pipe", "count": 3, "area": { "min": [-3.0, -0.4], "max": [3.0, 2.8] }, "texture": "rubble/pipe.png" }
   ],
 
   // The floor in front of the gap, where the heap starts: pushing the heap
@@ -57,9 +62,11 @@
   ],
   "run_seconds": 14,
 
+  // The first camera is the start view (P10.1): the action framed to the
+  // right of the control panel.
   "cameras": [
-    { "name": "heap", "target": [0, 0.2, 0.3], "yaw_degrees": 25,
-      "pitch_degrees": 45, "distance": 7 },
+    { "name": "heap", "target": [-0.82, 0.20, 0.98], "yaw_degrees": 25,
+      "pitch_degrees": 45, "distance": 6.8 },
     { "name": "top", "target": [0, 0, 0], "yaw_degrees": 0,
       "pitch_degrees": 80, "distance": 9 }
   ]

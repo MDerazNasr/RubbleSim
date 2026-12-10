@@ -96,6 +96,12 @@ bool Application::loadScenario(const std::filesystem::path &path,
   return true;
 }
 
+// The floor grid measures a plain floor; a plank floor shows the scale
+// itself, so the grid would only clutter the retro look (P10.1).
+bool Application::showFloorGrid() const {
+  return !scenario || !scenario->room || scenario->room->floorTexture.empty();
+}
+
 void Application::useScenario(Scenario loaded, std::string text,
                               const std::string &source) {
   if (loaded.pixelHeight > 0) {
@@ -433,6 +439,7 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
                 floorMap ? &*floorMap : nullptr, pathToClear(), &sensor);
   updateSensorView(true); // P9.10: drawn before the frame, in the panel
   renderer->setPixelHeight(pixelHeight);
+  renderer->setShowGrid(showFloorGrid());
   const bool saved =
       saveFrame(*renderer, drawList(scene.world.frame(), scene, robot.pose()),
                 debugLines, camera.toCamera(), path, overlay);
@@ -834,6 +841,7 @@ void Application::tick() {
                   floorMap ? &*floorMap : nullptr, pathToClear(), &sensor);
     // The look can change at any time (P, a reset, a new scenario).
     renderer->setPixelHeight(pixelHeight);
+    renderer->setShowGrid(showFloorGrid());
     renderer->draw(drawList(frame, scene, robot.pose()), debugLines,
                    camera.toCamera(), framebufferWidth, framebufferHeight);
     drawPanel(); // on top of the scene
@@ -1159,7 +1167,7 @@ SensorCapture Application::captureSensor(bool withDepth, bool withIds) {
   renderer->draw(items, none, sensorCamera(sensor), sensor.width,
                  sensor.height);
   renderer->setPixelHeight(pixelLook);
-  renderer->setShowGrid(true);
+  renderer->setShowGrid(showFloorGrid());
   // RGBA, then turned the right way up (P9.2): OpenGL's first row is the
   // bottom of the picture, a PNG's is the top.
   std::vector<std::uint8_t> pixels(static_cast<std::size_t>(sensor.width) *

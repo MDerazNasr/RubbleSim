@@ -11,6 +11,12 @@
   "physics": "mujoco",
   "arena": { "width": 8, "depth": 8, "wall_height": 0.6, "wall_thickness": 0.2 },
 
+  // The retro look (P10.1): drawn 240 rows tall and scaled up, plank floor
+  // and boarded walls, textured pieces. Looks only: the physics is the same.
+  "look": { "pixel_height": 240 },
+  "room": { "floor": "room/floor.png", "wall": "room/wall.png", "tile_metres": 1.0,
+            "rug": { "texture": "room/rug.png", "centre": [0, -0.6], "size": [3.0, 2.0] } },
+
   "pusher": { "position": [0, 2.3], "width": 1.4, "height": 0.5,
               "thickness": 0.15, "max_speed": 2.0, "robot": true },
 
@@ -47,9 +53,11 @@
   // without --ticks go this far; the window prints the same report here.
   "run_seconds": 10,
 
+  // The first camera is the start view (P10.1): the action framed to the
+  // right of the control panel.
   "cameras": [
-    { "name": "side", "target": [0, 0.8, -0.3], "yaw_degrees": 35,
-      "pitch_degrees": 20, "distance": 7 },
+    { "name": "side", "target": [-0.74, 0.50, 0.02], "yaw_degrees": 35,
+      "pitch_degrees": 28, "distance": 6.5 },
     { "name": "top", "target": [0, 0, 0], "yaw_degrees": 0,
       "pitch_degrees": 75, "distance": 9 }
   ]

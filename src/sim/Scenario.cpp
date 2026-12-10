@@ -473,9 +473,16 @@ ObjectSpec readObject(const json &node, const std::string &where,
 }
 
 GenerationRule readRule(const json &node, const std::string &where) {
-  checkObject(node, where, {"kind", "count", "area"});
+  checkObject(node, where, {"kind", "count", "area", "texture"});
   GenerationRule rule;
   read(node, "kind", where, rule.kind);
+  if (node.contains("texture")) {
+    if (!node.at("texture").is_string() ||
+        node.at("texture").get<std::string>().empty()) {
+      fail(where + "/texture", "expected a texture name");
+    }
+    rule.texture = node.at("texture").get<std::string>();
+  }
   const std::initializer_list<std::string_view> kinds = {
       "box", "plank", "pipe", "rubble", "crate", "barrier"};
   bool known = false;
