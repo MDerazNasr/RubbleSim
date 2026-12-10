@@ -2399,3 +2399,30 @@ all document checks passed
 - 48 of 48 document checks pass. All 43 tests pass.
 - 4 planted mistakes were all caught: a wrong number, a broken link, a
   file name in the wrong case and a missing heading.
+
+## P10.6 Results and limitations
+
+Two new documents:
+
+- [results](../results.md) has the three tables the project scope asks
+  for, with what each one shows;
+- [limitations](../limitations.md) lists everything RubbleSim simplifies
+  or gets wrong, the measurement that shows it, and what would fix it.
+
+The tables are made from saved measurements by one command
+(`scripts/results_tables.py measure`), and a test fails if a table stops
+matching its data. The scenario table:
+
+| Scenario | Engine | Objects (free + static) | Contact pairs (peak / at end) | Settling time | Path cleared | Sim cost per tick |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Blocked doorway | Box (ours) | 22 + 7 | 17 / 10 | 6.36 s | 100.0% | 4 µs |
+| Stack collapse | MuJoCo | 18 + 5 | 19 / 10 | 4.78 s | n/a (no path) | 162 µs |
+| Narrow path | Box (ours) | 15 + 7 | 17 / 13 | 4.24 s | 81.4% | 3 µs |
+| Pipe and plank jam | MuJoCo | 21 + 7 | 35 / 30 | 13.40 s | 49.7% | 517 µs |
+
+The jam clearing only half is on purpose: the gap is narrower than the
+pieces, so they wedge.
+
+**Tests:**
+- New checks cover the tables and how the program's reports are read.
+- 6 planted bugs were all caught.

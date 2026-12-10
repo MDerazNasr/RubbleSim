@@ -243,3 +243,47 @@ minutes."
 > sorted pairs and no fused multiply-add, and is tested every tick.
 
 You:
+
+## P10.6 Results and limitations
+
+**Q10.6a** What are the scope's three required tables, and where does each
+one's data come from?
+
+> Scenarios (objects, contact pairs, settling time, path cleared), from
+> headless runs saved in `scenarios.csv`. Performance at 50–500 objects
+> (FPS, p50/p95, simulation, broadphase and render time), from the
+> benchmark runs in `summary.csv`. Exports (resolution, time and file size
+> per output), from one export run in `exports.csv`.
+
+You:
+
+**Q10.6b** Why does the parser test use a made-up report as well as real
+ones?
+
+> Real reports can contain equal numbers by chance. The doorway is 100%
+> free and 100% cleared, so reading the wrong percentage still passes. The
+> sample has every number different, so reading the wrong field always
+> fails.
+
+You:
+
+**Q10.6c** Why does "measure" run each scenario three times?
+
+> To get a median cost per tick, since timing varies, and to confirm
+> determinism: if the three state hashes differ it stops, because the
+> other numbers would then not be repeatable.
+
+You:
+
+**Q10.6d** *Interview:* "What are the biggest limitations of your
+simulator?"
+
+> Our box engine has no rotation and collides every shape as its
+> axis-aligned box, so towers drop instead of tipping (2.4 m high against
+> 0.6 m on MuJoCo); MuJoCo is used where that matters. Determinism is only
+> for the same binary on the same machine. The robot is a kinematic blade
+> on an open-loop script, so a jam can't be recovered from. The sensor is
+> ideal, with no noise. Each one is measured in `limitations.md`, with a
+> fix.
+
+You:

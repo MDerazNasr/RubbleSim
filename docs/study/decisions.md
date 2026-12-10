@@ -1548,3 +1548,26 @@ records the reasoning in a form you can say out loud.
 - **Why:** an interviewer reads design and trade-offs, not function lists.
   The check is cheap and catches the usual drift, a changed default.
 
+## D108. Results tables generated from saved measurements; limitations with evidence (P10.6)
+
+- **Chose:**
+  - `scripts/results_tables.py` measures the scenarios and an export into
+    CSVs and writes the scope's three tables into `docs/results.md`,
+    between markers, with hand-written explanations around them.
+    `--check` runs in the tests.
+  - The performance table reuses the benchmark's `summary.csv`.
+  - `docs/limitations.md` is a table per area: the limitation, its
+    measured effect, the evidence and the fix.
+- **Alternatives:**
+  - Typing the numbers in by hand: drifts and can't be re-measured.
+  - Generating the whole document: there is no room to explain what the
+    numbers mean.
+  - Measuring in the test itself: the test build is unoptimised and
+    rounds differently, so its numbers aren't the results.
+  - A short bullet list of limitations: it doesn't show they were
+    measured.
+- **Why:** the scope says "include limitations honestly" and "skip
+  benchmark tables" is on its do-not list. Generated tables and evidence
+  for each limit make the results believable, and one command refreshes
+  them.
+
