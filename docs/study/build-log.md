@@ -2227,3 +2227,32 @@ you want to watch.
 **Tests:** 6 new unit tests and a new picture check, and all 38
 automatic checks pass. Seven planted bugs, all caught.
 
+## P9.11 Export checks
+
+Exports now **check themselves**. After writing a folder, the program
+reads it back the way an outside tool would:
+- every file is there and not empty;
+- every file has the right fields and sizes;
+- the files agree with each other. For example, every object in the
+  object mask must also be in the poses file.
+
+`--check-export` runs the same check on any export folder. Each export
+also records how long every file took and how big it is.
+
+![An export's costs and self-check, then two damaged files caught](demos/P9.11-export-checks.png)
+
+The bottom of the picture shows two files I damaged on purpose. Both
+problems are found and explained in plain words.
+
+**What the costs show:** a whole frame takes about 22 ms in the fast
+(Release) build. Most of that is compressing the PNG pictures, not
+drawing them.
+
+**Phase 9's finish line is met:** replaying a recording and exporting
+twice gives byte-identical files, and every file passes the checks.
+
+**Tests:**
+- 7 new unit tests and a new check; all 39 automatic checks pass in both
+  the debug and fast builds.
+- Seven kinds of file damage are each caught, and seven planted bugs
+  were all caught.

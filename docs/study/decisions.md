@@ -1419,3 +1419,28 @@ records the reasoning in a form you can say out loud.
   - It costs nothing while off.
   - 10 Hz is a realistic sensor rate.
 
+## D102. Exports check themselves; schemas as tables; costs per file (P9.11)
+
+- **Chose:**
+  - `export/ExportCheck` (core), in four steps: presence, schemas
+    (`{name, kind}` tables per file type), value checks (unit length, no
+    negative push, unique ids), and cross-file checks (mask ids and
+    contact ids are in the poses; frame ids match file names; picture
+    sizes match the camera and the grid; depth and ids are 16-bit).
+    Problems are sentences.
+  - Each export run checks itself last and fails if anything is wrong.
+    `--check-export DIR` runs the same check on any folder.
+  - `export/ExportStats`: every file's time and size go into
+    `export_stats.csv`, with a per-kind summary printed. Timings stay out
+    of metadata.json.
+- **Alternatives:**
+  - A JSON Schema file and a validator library: a new dependency, and it
+    can't express the cross-file checks.
+  - A Python-only validator: doesn't ship with the app.
+  - Checking only in tests: users' exports would go unchecked.
+  - Timings in the metadata: two exports would no longer be identical.
+- **Why:**
+  - The data's reader is the customer, so the checks read the data the
+    way a reader would.
+  - The checker ships with the app, and is proven by fault injection.
+  - The costs are measured: PNG compression dominates.

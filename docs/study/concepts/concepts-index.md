@@ -28,3 +28,4 @@ interview. Each note ends with "How to say it in an interview".
 | [percentiles-and-summaries.md](percentiles-and-summaries.md) | P8.4 to P8.7 |
 | [draw-calls-and-instancing.md](draw-calls-and-instancing.md) | P8.6 |
 | [depth-images.md](depth-images.md) | P9.3 to P9.11 |
+| [data-validation.md](data-validation.md) | P9.11 |

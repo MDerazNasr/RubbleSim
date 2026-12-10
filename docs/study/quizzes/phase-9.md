@@ -413,3 +413,53 @@ You:
 
 You:
 
+## P9.11 Export checks
+
+**Q9.11a** What are the three layers of checks an export goes through?
+
+> Presence (every promised file exists and isn't empty), schema (each
+> file's fields exist with the right kinds of values) and consistency
+> (files agree: mask ids are objects in the poses, contacts name real
+> objects, frame ids match file names, normals and quaternions are unit
+> length, impulses are 0 or more).
+
+You:
+
+**Q9.11b** *Interview:* Why check that every mask id appears in the pose
+file? What would it catch?
+
+> The mask and the poses come from different code paths (the ID render
+> pass and the JSON writer). A mismatch, such as an off-by-one in id + 1
+> or a drawn part with the wrong id, would silently mislabel training
+> data. Only a cross-file check finds it; planting the off-by-one made
+> the export fail its own check.
+
+You:
+
+**Q9.11c** How was the checker itself tested?
+
+> Unit tests feed it the exporters' real output (no false alarms) and
+> hand-broken JSON (each problem named). A GPU check damages copies of a
+> real export in seven ways and requires each to be found, and planted
+> bugs in the checker were all caught.
+
+You:
+
+**Q9.11d** Why aren't the timings in metadata.json?
+
+> Timings change every run; metadata.json must be identical for
+> identical exports (P9.9 compares them byte for byte). Times and sizes
+> go in export_stats.csv instead.
+
+You:
+
+**Q9.11e** *Interview:* Where does export time go, and what would you do
+about it?
+
+> PNG compression: in Release the camera PNG takes 8.8 ms of a ~22 ms
+> frame, more than drawing and reading back the sensor (3.9 ms). Options:
+> a lower compression level or one fixed filter, writing on a worker
+> thread while the simulation continues, or an uncompressed format when
+> disk space is cheaper than time.
+
+You:
