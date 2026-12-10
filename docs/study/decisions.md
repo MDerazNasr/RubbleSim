@@ -1331,3 +1331,16 @@ records the reasoning in a form you can say out loud.
   cell (one hit dominates); linear scale (only the hottest cell visible);
   splat impulses over neighbouring cells (smoother, less exact).
 - **Why:** physically meaningful totals, readable picture, no GPU.
+
+## D98. Pose and contact JSON: scope fields, exact floats, ordered keys (P9.7)
+
+- **Chose:** `export/FrameExport` (core): `posesJson` and `contactsJson`
+  with `"format"`, `"version": 1`, frame and time; poses carry the scope's
+  object-state fields plus size and is_kinematic, orientation as named
+  w/x/y/z; contacts carry ids, point, normal, relative velocity,
+  penetration, normal and friction impulse; floats as shortest round-trip
+  doubles; `ordered_json`; `--poses` / `--contacts` for the last frame.
+- **Alternatives:** one combined file (the scope lists separate folders);
+  CSV (nested data doesn't fit); quaternions as arrays (component order
+  ambiguity); rounding to 6 decimals (loses exact comparison).
+- **Why:** matches the scope's layout; exact for P9.11; readable.

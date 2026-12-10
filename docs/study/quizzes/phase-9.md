@@ -221,3 +221,36 @@ You:
 > planning around hard-to-move areas.
 
 You:
+
+## P9.7 Pose and contact JSON
+
+**Q9.7a** How do exports differ from recordings?
+
+> Recordings store inputs and replay them through our simulator; exports
+> store the resulting state for tools that don't run it.
+
+You:
+
+**Q9.7b** Why is 0.1 written as 0.10000000149011612?
+
+> It's the float 0.1F's exact value as a double, written in the shortest
+> form that reads back to it; rounding would make identical runs' files
+> differ only by formatting choices and lose exactness.
+
+You:
+
+**Q9.7c** Which quaternion component order does the file use, and how is
+it made unambiguous?
+
+> Named fields w, x, y, z: no guessing between w-first and w-last
+> conventions.
+
+You:
+
+**Q9.7d** What does the check verify about the run's JSON?
+
+> Ids 0..n-1 in order, unit quaternions, positions inside their boxes,
+> the robot is kinematic, contacts name real objects lower-first with unit
+> normals and non-negative impulses, and two runs give identical bytes.
+
+You:

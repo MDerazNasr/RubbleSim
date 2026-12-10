@@ -2127,3 +2127,23 @@ pushing.
 
 **Tests:** 3 new unit tests and a new check; all 34 automatic checks
 pass. Five planted bugs, all caught.
+
+## P9.7 Pose and contact JSON
+
+For any frame, the program can now save **every object's exact position,
+rotation, speed and properties**, and **every contact** (which two objects,
+where, which way and how hard), as JSON files any program can read. The
+fields follow the project-scope PDF.
+
+![The JSON files drawn back over the sensor's picture](demos/P9.7-json.png)
+
+The picture above is made from the files alone: object numbers (blue) and
+contact points (red) land exactly on the objects, so the numbers are
+right.
+
+**Try it:** `./build/rubblesim --scenario configs/stack_collapse.json
+--headless --ticks 400 --poses poses.json --contacts contacts.json`
+
+**Tests:** 5 new unit tests and a check of a real run's files (two runs
+give byte-identical files); all 35 automatic checks pass. Five planted
+bugs, all caught.
