@@ -457,3 +457,8 @@ add_test(NAME rubblesim_demo_video_parts
         "${CMAKE_CURRENT_SOURCE_DIR}/check_demo_video_parts.py"
         "${CMAKE_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/demo_video_parts")
 set_tests_properties(rubblesim_demo_video_parts PROPERTIES SKIP_RETURN_CODE 77)
+
+# P10.5: the technical documents' links, modules and numbers.
+add_test(NAME rubblesim_docs
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_docs.py" "${CMAKE_SOURCE_DIR}")
