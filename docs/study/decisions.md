@@ -1508,3 +1508,25 @@ records the reasoning in a form you can say out loud.
   - Encode inside rubblesim (libav): a large new dependency.
 - **Why:** real-speed video on any machine; every picture is provably the
   data at its tick; ffmpeg stays an outside tool.
+
+## D106. The demo video: one script, real shots, retro captions (P10.4)
+
+- **Chose (the learner's picks):** captions for each step plus title and
+  end cards; silent; retro pixel text (ProggyClean, the panel's font);
+  about 75 s (73.7 s).
+- **How:**
+  - `scripts/make_demo_video.py` (Python, because cards and captions need
+    image drawing) films each shot with `--video` from a recording and
+    overlays the captions with ffmpeg.
+  - Speed comes from the picture rate.
+  - Shots are joined without re-encoding.
+  - New options: `--camera` and `--panel-sections`.
+- **Alternatives:**
+  - Screen recording: frames drop and the shots can't be repeated exactly.
+  - A video editor: by hand, and not repeatable.
+  - ffmpeg's `drawtext` filter: not in this ffmpeg build, and not
+    pixel-crisp.
+  - Narration with the computer's voice: sounds robotic.
+  - Music: no licensed track.
+- **Why:** the video is remade with one command whenever the look changes,
+  and every frame is the real simulation.

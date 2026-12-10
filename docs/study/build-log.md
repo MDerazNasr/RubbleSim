@@ -2337,3 +2337,35 @@ cut from that video.
   its moment, and that the MP4 is a standard H.264 video. All 41 checks
   pass.
 - 7 planted bugs were all caught.
+
+## P10.4 Demo video
+
+The demo video is made: 74 seconds following the scope's 13 steps, silent,
+with pixel-style captions. One command makes it again:
+
+`python3 scripts/make_demo_video.py`
+
+It saves `output/videos/rubblesim_demo.mp4` (about 7 MB). The video
+shows, in order:
+
+1. the title;
+2. the robot clearing the blocked doorway;
+3. the same run slowed down with the debugging drawing;
+4. the floor map from above;
+5. the stack collapsing;
+6. the replay, scrubbed back and seen from another camera;
+7. the 500-object benchmark with its timings;
+8. one exported sensor frame;
+9. the measured table and the closing claim.
+
+Every shot is the real simulation, drawn from saved runs.
+
+![Nine moments of the demo video](demos/p104-demo-video.png)
+
+Animation: [p104-demo-video.gif](demos/p104-demo-video.gif) shows 5
+seconds of the debug shot.
+
+**Tests:**
+- New checks cover the camera and panel options and the caption
+  lettering. All 42 checks pass.
+- 5 planted bugs were all caught.

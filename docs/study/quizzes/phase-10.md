@@ -156,3 +156,45 @@ You:
 > earlier frame, so it is much smaller. B-frames can also use later frames.
 
 You:
+
+## P10.4 Demo video
+
+**Q10.4a** How is the debug shot slowed to half speed without blur?
+
+> It draws 60 pictures per simulated second and plays them at 30. Every
+> picture is a real simulation moment; nothing is blended or doubled.
+
+You:
+
+**Q10.4b** How does the scrub make the panel's tick counter run backwards?
+
+> The panel is drawn into each picture. Reversing the order of the last
+> two seconds of pictures (ffmpeg's `reverse`) plays the counter and the
+> timeline slider backwards along with the scene.
+
+You:
+
+**Q10.4c** Why are all shots encoded with identical settings?
+
+> So ffmpeg's concat demuxer can join them by copying the streams: no
+> second encode, so no extra quality loss and it takes no time.
+
+You:
+
+**Q10.4d** Why did the captions first read "Real-zime" and "0 006"?
+
+> At Pillow's size 13, ProggyClean's 13-pixel grid didn't line up with
+> Pillow's pixels, and with smoothing off some pixels were lost. Size 16
+> matches the font's design, and a test checks "t" against "z" and that a
+> full stop shows.
+
+You:
+
+**Q10.4e** *Interview:* "Why should anyone trust your demo video?"
+
+> Every shot is drawn from a saved recording at fixed ticks, and the
+> recordings ship beside the video. The same replays can be re-run
+> headless, checked against their checkpoints, exported, or re-filmed.
+> The numbers on the last card come from the README's measured table.
+
+You:
