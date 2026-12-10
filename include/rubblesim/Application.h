@@ -14,6 +14,7 @@
 #include "rubblesim/app/ControlPanel.h"
 #include "rubblesim/app/DemoScene.h"
 #include "rubblesim/app/Input.h"
+#include "rubblesim/export/ExportStats.h"
 #include "rubblesim/export/Metadata.h"
 #include "rubblesim/profiling/BenchmarkCsv.h"
 #include "rubblesim/profiling/FrameProfile.h"
@@ -55,6 +56,10 @@ struct SensorCapture {
   std::optional<DepthImage> depth;
   std::optional<IdImage> ids;
 };
+
+// Checks an export folder (P9.11) and prints what it found. Returns the exit
+// code: 0 if everything is valid. Needs no window.
+int checkExport(const std::filesystem::path &folder);
 
 class Application {
 public:
@@ -326,8 +331,10 @@ private:
   // export run (P9.9) leaves them out of its layout.
   bool writePreviews = true;
   std::filesystem::path replaySource; // the recording loaded, if any
-  // Saves every output of the current frame into `folder` (P9.9).
-  bool exportFrame(const std::filesystem::path &folder);
+  // Saves every output of the current frame into `folder` (P9.9), adding
+  // each file's time and size to `timings` (P9.11).
+  bool exportFrame(const std::filesystem::path &folder,
+                   std::vector<ExportTiming> &timings);
   int pixelHeight = 0;   // the pixel look's rows; 0 for off
   int pixelOnRows = 240; // what P switches it to when it's off
 };

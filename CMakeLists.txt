@@ -213,6 +213,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(rubblesim_core STATIC
     src/CommandLine.cpp
     src/Version.cpp
+    src/export/ExportCheck.cpp
+    src/export/ExportStats.cpp
     src/export/FrameExport.cpp
     src/export/Metadata.cpp
     src/export/OutputLayout.cpp
@@ -289,10 +291,9 @@ target_include_directories(rubblesim_core
 target_link_libraries(rubblesim_core
     PUBLIC
         glm::glm
-    # PRIVATE: only Scenario.cpp and Recording.cpp use it; no core header
-    # includes it.
-    PRIVATE
+        # PUBLIC since P9.11: the export checker's header takes JSON values.
         nlohmann_json::nlohmann_json
+    PRIVATE
         stb
         # PRIVATE as well: MuJoCo stays behind our own headers (decision D38).
         mujoco::mujoco

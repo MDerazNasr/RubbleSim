@@ -361,3 +361,11 @@ TEST_CASE("--sensor-view: a mode, for the window or a screenshot") {
   CHECK_FALSE(parse({"--sensor-view", "ids", "--headless", "--ticks", "5"})
                   .error.empty());
 }
+
+TEST_CASE("--check-export runs on its own") {
+  const ParsedCommandLine parsed = parse({"--check-export", "out/s"});
+  REQUIRE(parsed.error.empty());
+  CHECK(parsed.options.checkExport == std::filesystem::path("out/s"));
+  CHECK_FALSE(parse({"--check-export"}).error.empty());
+  CHECK_FALSE(parse({"--check-export", "o", "--headless"}).error.empty());
+}

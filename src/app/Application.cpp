@@ -3,6 +3,8 @@
 #include "rubblesim/app/ControlPanel.h"
 #include "rubblesim/app/DemoScene.h"
 #include "rubblesim/app/KeyboardInput.h"
+#include "rubblesim/export/ExportCheck.h"
+#include "rubblesim/export/ExportStats.h"
 #include "rubblesim/export/FrameExport.h"
 #include "rubblesim/export/Metadata.h"
 #include "rubblesim/export/OutputLayout.h"
@@ -463,27 +465,63 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
   return saved && sensorSaved ? 0 : 1;
 }
 
-bool Application::exportFrame(const std::filesystem::path &folder) {
+bool Application::exportFrame(const std::filesystem::path &folder,
+                              std::vector<ExportTiming> &timings) {
   // Every output of this moment (P9.9), each in its folder under frames/,
-  // through the same savers as the single-file options.
+  // each timed and measured (P9.11). One sensor drawing serves the
+  // picture, depth and ids.
+  if (!floorMap || !heatmap) {
+    std::cerr << "Export needs a scenario: the demo scene has no floor map\n";
+    return false;
+  }
   const std::uint64_t frame = scene.world.tick();
-  const auto at = [&](std::size_t kind) {
-    return framePath(folder, kFrameOutputs[kind], frame);
+  const FrameSnapshot snapshot = scene.world.frame();
+  using Clock = std::chrono::steady_clock;
+  const auto since = [](Clock::time_point start) {
+    return std::chrono::duration<double, std::milli>(Clock::now() - start)
+        .count();
   };
-  depthPath = at(1);
-  idsPath = at(2);
-  occupancyPath = at(3);
-  heatmapPath = at(4);
-  posesPath = at(5);
-  contactsPath = at(6);
-  const bool saved = saveSensorFrame(at(0)) && saveOccupancy() &&
-                     saveHeatmap() && saveFrameJson();
-  depthPath.reset();
-  idsPath.reset();
-  occupancyPath.reset();
-  heatmapPath.reset();
-  posesPath.reset();
-  contactsPath.reset();
+  auto start = Clock::now();
+  const SensorCapture capture = captureSensor(true, true);
+  timings.push_back({frame, "sensor_render", since(start), 0});
+  updateFloorMap(snapshot);
+
+  std::uintmax_t frameBytes = 0;
+  double frameMilliseconds = timings.back().milliseconds;
+  const auto save = [&](std::size_t kind, const auto &write) {
+    const FrameOutput &output = kFrameOutputs[kind];
+    const std::filesystem::path path = framePath(folder, output, frame);
+    start = Clock::now();
+    try {
+      write(path);
+    } catch (const std::runtime_error &error) { // ImageError is one too
+      std::cerr << "Cannot write " << path.string() << ": " << error.what()
+                << "\n";
+      return false;
+    }
+    const double ms = since(start);
+    const std::uintmax_t bytes = std::filesystem::file_size(path);
+    timings.push_back({frame, std::string(output.kind), ms, bytes});
+    frameBytes += bytes;
+    frameMilliseconds += ms;
+    return true;
+  };
+  const bool saved =
+      save(0, [&](const auto &p) { savePng(capture.picture, p); }) &&
+      save(1, [&](const auto &p) { saveDepthPng16(*capture.depth, p); }) &&
+      save(2, [&](const auto &p) { saveIdPng16(*capture.ids, p); }) &&
+      save(3,
+           [&](const auto &p) {
+             savePng(occupancyImage(*floorMap, OccupancyMoment::Now), p);
+           }) &&
+      save(4, [&](const auto &p) { savePng(heatmapImage(*heatmap), p); }) &&
+      save(5, [&](const auto &p) { writeText(p, posesJson(snapshot)); }) &&
+      save(6, [&](const auto &p) { writeText(p, contactsJson(snapshot)); });
+  if (saved) {
+    std::printf("frame %-5llu %zu files, %.1f KB, %.1f ms\n",
+                static_cast<unsigned long long>(frame), kFrameOutputs.size(),
+                static_cast<double>(frameBytes) / 1024.0, frameMilliseconds);
+  }
   return saved;
 }
 
@@ -520,10 +558,11 @@ int Application::exportFrames(const std::filesystem::path &root,
 
   const std::unique_ptr<InputSource> drive = scriptedCommands();
   BenchmarkRecorder timings(0); // every tick, with what its export cost
+  std::vector<ExportTiming> fileTimings; // every file's cost (P9.11)
   bool saved = true;
   std::size_t next = 0;
   if (plan.front() == 0) { // the start, before any step
-    saved = exportFrame(folder);
+    saved = exportFrame(folder, fileTimings);
     ++next;
   }
   while (saved && next < plan.size()) {
@@ -535,7 +574,7 @@ int Application::exportFrames(const std::filesystem::path &root,
     animateRobot(scene.world.frame(), scene.world.timestepSeconds());
     if (scene.world.tick() == plan[next]) {
       const ScopedTimer timer(sample.sections.exportSeconds);
-      saved = exportFrame(folder);
+      saved = exportFrame(folder, fileTimings);
       ++next;
     }
     sample.frameSeconds = std::chrono::duration<double>(
@@ -550,6 +589,23 @@ int Application::exportFrames(const std::filesystem::path &root,
         countPairs(scene.world.objects(), scene.world.contacts()).all;
     sample.candidatePairs = scene.world.frame().candidatePairs;
     timings.record(sample);
+  }
+
+  // Each file's time and size (P9.11), and each kind's totals.
+  const std::filesystem::path stats = folder / "export_stats.csv";
+  std::ofstream statsFile(stats);
+  writeExportStatsCsv(statsFile, fileTimings);
+  statsFile.close();
+  if (statsFile.fail()) {
+    std::cerr << "Cannot write " << stats.string() << "\n";
+    saved = false;
+  }
+  for (const ExportKindSummary &kind : summariseExport(fileTimings)) {
+    std::printf("  %-16s %zu x, %7.2f ms on average (max %.2f), %8.1f KB in "
+                "all\n",
+                kind.kind.c_str(), kind.files, kind.meanMilliseconds,
+                kind.maxMilliseconds,
+                static_cast<double>(kind.totalBytes) / 1024.0);
   }
 
   const std::filesystem::path csv = folder / "benchmark.csv";
@@ -568,6 +624,7 @@ int Application::exportFrames(const std::filesystem::path &root,
   input.benchmarkEnabled = true;
   input.outputs.push_back({"replay", "replay.json", "json"});
   input.outputs.push_back({"benchmark", "benchmark.csv", "csv"});
+  input.outputs.push_back({"export_stats", "export_stats.csv", "csv"});
   for (const FrameOutput &output : kFrameOutputs) {
     input.outputs.push_back({std::string(output.kind), framePattern(output),
                              std::string(output.format)});
@@ -584,8 +641,27 @@ int Application::exportFrames(const std::filesystem::path &root,
   }
   saved = finishRecording() && saved;
   shutdown();
+  // Read back as a tool would, last, once every file is written (P9.11).
+  if (saved && checkExport(folder) != 0) {
+    saved = false;
+  }
   std::printf("exported   %s\n", saved ? folder.string().c_str() : "FAILED");
   return saved ? 0 : 1;
+}
+
+int checkExport(const std::filesystem::path &folder) {
+  const ExportCheckReport report = checkExportFolder(folder);
+  for (const std::string &problem : report.problems) {
+    std::printf("problem    %s\n", problem.c_str());
+  }
+  const std::string verdict =
+      report.ok() ? "all valid"
+                  : std::to_string(report.problems.size()) + " problems";
+  std::printf("checked    %s: %zu frames, %zu files, %.1f KB, %s\n",
+              folder.string().c_str(), report.framesChecked,
+              report.filesChecked,
+              static_cast<double>(report.totalBytes) / 1024.0, verdict.c_str());
+  return report.ok() ? 0 : 1;
 }
 
 bool Application::startup(bool showWindow) {

@@ -79,6 +79,8 @@ std::string usageText() {
          "                       with metadata, replay and timings); repeat\n"
          "                       for more frames; needs --scenario or\n"
          "                       --replay\n"
+         "  --check-export DIR   check an export folder: every file there,\n"
+         "                       readable and consistent (no window)\n"
          "  --output DIR         with --export-frame: the folder to export\n"
          "                       into (default: output)\n"
          "  --summary FILE       with --benchmark: write the summary as a\n"
@@ -245,6 +247,13 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
       }
       options.sensorView = *mode;
       ++i;
+    } else if (arg == "--check-export") {
+      const auto path = value(1);
+      if (!path) {
+        return failWith("--check-export needs a folder name");
+      }
+      options.checkExport = std::filesystem::path(*path);
+      ++i;
     } else if (arg == "--output") {
       const auto path = value(1);
       if (!path) {
@@ -302,6 +311,9 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
       (options.headless || options.benchmark || options.checkDeterminism ||
        !options.exportFrames.empty())) {
     return failWith("--sensor-view is for the window or a screenshot");
+  }
+  if (options.checkExport && args.size() != 2) {
+    return failWith("--check-export runs on its own");
   }
   if (options.outputRoot && options.exportFrames.empty()) {
     return failWith("--output goes with --export-frame: where to export");

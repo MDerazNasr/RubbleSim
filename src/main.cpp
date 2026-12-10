@@ -23,6 +23,9 @@ int main(int argc, char **argv) {
     return 0;
   }
 
+  if (options.checkExport) { // P9.11: reads files only
+    return rubblesim::checkExport(*options.checkExport);
+  }
   rubblesim::Application app;
   if (options.scenario && !app.loadScenario(*options.scenario, options.seed)) {
     return 1;

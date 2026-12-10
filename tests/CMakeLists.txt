@@ -3,6 +3,7 @@
 add_executable(rubblesim_tests
     test_main.cpp
     test_command_line.cpp
+    export/test_export_check.cpp
     export/test_frame_export.cpp
     export/test_metadata.cpp
     export/test_output_layout.cpp
@@ -409,6 +410,14 @@ add_test(NAME rubblesim_metadata
         "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs"
         "${CMAKE_CURRENT_BINARY_DIR}/metadata")
 set_tests_properties(rubblesim_metadata PROPERTIES LABELS gpu)
+
+# P9.11: the export checks itself; --check-export names each kind of damage.
+add_test(NAME rubblesim_export_checks
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_export_checks.py"
+        "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs"
+        "${CMAKE_CURRENT_BINARY_DIR}/export_checks")
+set_tests_properties(rubblesim_export_checks PROPERTIES LABELS gpu)
 
 # P9.10: the sensor's live window and frustum.
 add_test(NAME rubblesim_sensor_view
