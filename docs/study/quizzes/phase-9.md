@@ -364,3 +364,52 @@ You:
 
 You:
 
+## P9.10 Sensor view
+
+**Q9.10a** What does overlay 0 show?
+
+> The sensor's frustum in the main view (magenta, with a triangle on the
+> picture's top edge and a cross at the look-at point) and a Sensor
+> window with the camera, depth, object-ID or contacts view.
+
+You:
+
+**Q9.10b** How are the frustum's corners computed?
+
+> Build the camera's axes (forward to the target, right = forward × up,
+> up = right × forward); at distance d the half-height is d·tan(fov/2)
+> and the half-width that times width/height; corners are the centre ±
+> right·half-width ± up·half-height.
+
+You:
+
+**Q9.10c** How does the unit test check the corners without trusting the
+same maths twice?
+
+> It projects the point halfway from the centre to each corner with the
+> sensor's projection (P9.1) and checks it lands a quarter of the way
+> into the image from that corner.
+
+You:
+
+**Q9.10d** *Interview:* Why does the live view refresh only 10 times a
+second, and how would you avoid the cost altogether?
+
+> glReadPixels stalls: the CPU waits for the GPU to finish. Ten pictures
+> a second is a realistic sensor rate and keeps the frame rate up. To
+> avoid the stall, read into a pixel buffer object and map it a frame or
+> two later (asynchronous readback), or show the GPU texture directly
+> for the camera mode.
+
+You:
+
+**Q9.10e** How does the check prove the window shows the real outputs?
+
+> The same screenshot run also saves the sensor's exports; the check
+> crops the window's picture (the app prints where it drew it) and
+> compares a grid of samples with the exported picture, depth preview
+> and ID preview, scaled the same way (nearest texel): at least 97%
+> match.
+
+You:
+

@@ -1389,3 +1389,33 @@ records the reasoning in a form you can say out loud.
   - It can be regenerated from its own replay, byte for byte.
   - It adds no new dependency.
 
+## D101. The live sensor view: overlay 0, its own window, 10 Hz (P9.10)
+
+- **Chose:**
+  - Overlay 10, "sensor" (key 0, off at start). It draws the frustum
+    (lens to the image corners at the look-at distance, the rectangle,
+    an up-triangle and a target cross, on top) and opens a fixed
+    bottom-right "Sensor" window.
+  - The window has four modes, all made by the same `captureSensor` as
+    the exports: camera, depth preview, ID preview, and contacts marked
+    on the picture.
+  - The picture refreshes at most 10 times a second in the window, and
+    every time in screenshots.
+  - `--sensor-view MODE` opens it from the command line.
+- **Alternatives:**
+  - A section inside the control panel. That panel is already taller
+    than the screen.
+  - Refreshing every frame, which costs 10 to 30 ms in Debug because
+    `glReadPixels` stalls.
+  - Asynchronous readback through PBOs: no stall, but more code. Noted
+    as the next step if it's ever needed.
+  - Showing the contact heatmap instead. It is a floor map, not the
+    sensor's view, and is exported already.
+  - Drawing the frustum to the far plane, 30 m away, which would leave
+    the screen.
+- **Why:**
+  - What the window shows is exactly what an export saves, and the
+    check proves it.
+  - It costs nothing while off.
+  - 10 Hz is a realistic sensor rate.
+

@@ -2197,3 +2197,33 @@ smaller.
 - Seven of eight planted bugs were caught. The eighth turned out to
   change nothing at all.
 
+## P9.10 Sensor view
+
+The app can now show **what the sensor sees, live**. Press **0** (or tick
+"Sensor camera" under Overlays) and two things appear:
+
+- a **magenta frustum** in the main view, the pyramid the sensor sees,
+  with a small triangle marking the top of its picture;
+- a **Sensor window** in the bottom-right corner, with four buttons:
+  - **Camera:** the sensor's picture;
+  - **Depth:** near is bright, far is dark;
+  - **Object IDs:** each object in its own colour;
+  - **Contacts:** the picture with this moment's contacts marked in
+    red-orange. Bigger squares mean harder pushes.
+
+![The frustum and the sensor window in contacts mode](demos/P9.10-sensor-view.png)
+
+Animation: [P9.10-sensor-view.gif](demos/P9.10-sensor-view.gif) (the
+doorway being cleared, with contact marks moving in the sensor window)
+
+The window shows exactly what an export would save at that moment.
+Reading pictures back from the graphics card makes the computer wait, so
+the window updates 10 times a second, like a real depth camera.
+
+**Try it:** `./build/rubblesim --scenario configs/blocked_doorway.json
+--sensor-view contacts`. This one opens the window, so only run it when
+you want to watch.
+
+**Tests:** 6 new unit tests and a new picture check, and all 38
+automatic checks pass. Seven planted bugs, all caught.
+
