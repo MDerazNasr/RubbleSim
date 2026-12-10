@@ -189,3 +189,35 @@ You:
 > doorway has no occupied cells.
 
 You:
+
+## P9.6 Contact heatmap
+
+**Q9.6a** What does each cell add up, and in what unit?
+
+> The normal impulses of contacts whose point lies over it, every step:
+> newton-seconds (force × time), so the total is force summed over time.
+
+You:
+
+**Q9.6b** Why a logarithmic colour scale?
+
+> Totals span thousands of times; linear would show only the hottest
+> cell. Log makes a thousandth of the maximum still visible.
+
+You:
+
+**Q9.6c** Why is the narrow path's hottest cell so much hotter than the
+doorway's?
+
+> The pile jammed between walls while the kinematic blade kept pushing:
+> large impulses every step for seconds.
+
+You:
+
+**Q9.6d** *Interview:* How would you use this heatmap in robotics?
+
+> To find where the robot exerts force or where clutter jams (risk of
+> damage or getting stuck), to compare strategies, or as a cost map for
+> planning around hard-to-move areas.
+
+You:

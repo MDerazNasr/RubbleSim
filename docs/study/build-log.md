@@ -2105,3 +2105,25 @@ path's map as the robot drives).
 checks pass. Four planted bugs: three caught (one only after I added an
 asymmetric test, since the doorway scene looks the same upside down); one
 turned out harmless.
+
+## P9.6 Contact heatmap
+
+A new top-down picture shows **where the pushing happened** over a whole
+run: every floor square adds up how hard things pushed on each other above
+it, from black (nothing) through red and yellow to white (hardest). It
+needs no window either.
+
+![Heatmaps of the four scenarios](demos/P9.6-heatmap.png)
+
+Animation: [P9.6-heatmap.gif](demos/P9.6-heatmap.gif) (the doorway's
+heatmap building up as the robot works).
+
+The narrow path's hottest square is 40 times hotter than the doorway's:
+that's where the pile jammed between the walls while the robot kept
+pushing.
+
+**Try it:** `./build/rubblesim --scenario configs/narrow_path.json
+--headless --heatmap heat.png`
+
+**Tests:** 3 new unit tests and a new check; all 34 automatic checks
+pass. Five planted bugs, all caught.

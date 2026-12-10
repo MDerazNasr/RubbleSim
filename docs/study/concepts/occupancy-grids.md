@@ -183,6 +183,33 @@ GPU at all, which is how a robot's mapping pipeline would run.
 - **North at the top**: row 0 is the lowest z. ROS map images put +y at
   the top instead; converting is a flip, recorded in the metadata.
 
+## A contact heatmap (P9.6)
+
+The occupancy map says where things **are**; a heatmap says where they
+**pushed**. Same cells over the floor, but each cell adds up a number over
+the whole run:
+
+- Every step, each contact has a point and a **normal impulse**: how hard
+  the solver pushed the two objects apart that step, in newton-seconds
+  (force × time). The impulse goes to the cell under the contact point.
+- Added over the run, a cell's total is the force it saw, summed over time.
+  A crate resting on another adds its weight × 1/120 s every step; a shove
+  adds a lot at once.
+- Only pushes count (impulses are never negative in our solver, but a
+  planted "pull" would be clamped away).
+
+**Picturing it.** Totals range over thousands of times (a resting
+domino against the robot ramming a jam into a wall), so a linear colour
+scale shows only the very hottest cell. A **logarithmic** scale,
+log(1 + value / unit) / log(1 + largest / unit) with the unit a thousandth
+of the largest, makes a thousandth of the maximum still visible (10% up the
+ramp). The ramp runs black → red → orange → yellow → white ("hot metal").
+
+What the four runs show: the doorway's heat is where the rubble was
+shoved into and through the gap; the narrow path's hottest cells are
+where the pile jammed between the walls (26,000 N s: the kinematic blade
+pressing on an immovable jam).
+
 ## How to say it in an interview
 
 - **Robotics:** "An occupancy grid of the arena at 10 cm: each object's

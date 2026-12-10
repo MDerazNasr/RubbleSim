@@ -1318,3 +1318,16 @@ records the reasoning in a form you can say out loud.
   a CSV of cells (bulkier, less viewable).
 - **Why:** reuses tested code; four states stay distinct; the metadata
   will carry the legend and geometry.
+
+## D97. Contact heatmap: impulse per 10 cm cell, log colour scale (P9.6)
+
+- **Chose:** `ContactHeatmap` (core, same cell layout as the occupancy
+  grid) adds every step's normal impulses (clamped at 0) at each contact
+  point's (x, z); the app keeps one per scenario run, cleared with the
+  other measurements; `heatmapImage` uses a hot-metal ramp on a log scale
+  (unit = largest / 1000); `--heatmap FILE.png` headless or with a
+  screenshot, printing the hottest cell and the total.
+- **Alternatives:** count contacts (ignores strength); peak impulse per
+  cell (one hit dominates); linear scale (only the hottest cell visible);
+  splat impulses over neighbouring cells (smoother, less exact).
+- **Why:** physically meaningful totals, readable picture, no GPU.
