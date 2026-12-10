@@ -65,7 +65,7 @@ TEST_CASE("Poses: every field, every value exact") {
   const json poses = json::parse(rubblesim::posesJson(scene.frame));
   CHECK(poses["format"] == "rubblesim.poses");
   CHECK(poses["version"] == 1);
-  CHECK(poses["frame"] == 240);
+  CHECK(poses["frame_id"] == 240);
   CHECK(poses["time_seconds"] == 2.0);
   CHECK(poses["robot_object_id"] == 1);
   REQUIRE(poses["objects"].size() == 2);
@@ -107,21 +107,22 @@ TEST_CASE("Contacts: the pair, where, which way, and how hard") {
   const TwoObjects scene;
   const json contacts = json::parse(rubblesim::contactsJson(scene.frame));
   CHECK(contacts["format"] == "rubblesim.contacts");
-  CHECK(contacts["frame"] == 240);
-  REQUIRE(contacts["contacts"].size() == 1);
-  const json &c = contacts["contacts"][0];
-  CHECK(c["frame"] == 240);
+  CHECK(contacts["frame_id"] == 240);
+  REQUIRE(contacts["contact_pairs"].size() == 1);
+  const json &c = contacts["contact_pairs"][0];
+  CHECK(c["frame_id"] == 240);
   CHECK(c["object_a"] == 0);
   CHECK(c["object_b"] == 1);
-  CHECK(asFloat(c["position"][2]) == -2.0F);
-  CHECK(asFloat(c["normal"][1]) == 1.0F);
+  CHECK(asFloat(c["contact_position"][2]) == -2.0F);
+  CHECK(asFloat(c["contact_normal"][1]) == 1.0F);
   CHECK(asFloat(c["relative_velocity"][1]) == -0.25F);
   CHECK(asFloat(c["penetration"]) == 0.003F);
-  CHECK(asFloat(c["normal_impulse"]) == 0.98F);
+  CHECK(asFloat(c["contact_strength_proxy"]) == 0.98F);
   CHECK(asFloat(c["friction_impulse"][2]) == -0.02F);
   TwoObjects none;
   none.frame.contacts = {};
-  CHECK(json::parse(rubblesim::contactsJson(none.frame))["contacts"].empty());
+  CHECK(json::parse(rubblesim::contactsJson(none.frame))["contact_pairs"]
+            .empty());
 }
 
 TEST_CASE("Shape names, and files that can't be written") {

@@ -20,7 +20,7 @@ json header(const char *kind, const FrameSnapshot &frame) {
   json out;
   out["format"] = std::string("rubblesim.") + kind;
   out["version"] = 1;
-  out["frame"] = frame.tick;
+  out["frame_id"] = frame.tick;
   out["time_seconds"] = frame.timeSeconds;
   return out;
 }
@@ -79,18 +79,19 @@ std::string contactsJson(const FrameSnapshot &frame) {
   json contacts = json::array();
   for (const Contact &c : frame.contacts) {
     json record;
-    record["frame"] = frame.tick;
+    record["frame_id"] = frame.tick;
     record["object_a"] = c.first;
     record["object_b"] = c.second;
-    record["position"] = vec(c.point);
-    record["normal"] = vec(c.normal);
+    record["contact_position"] = vec(c.point);
+    record["contact_normal"] = vec(c.normal);
     record["relative_velocity"] = vec(c.relativeVelocity);
     record["penetration"] = static_cast<double>(c.penetration);
-    record["normal_impulse"] = static_cast<double>(c.normalImpulse);
+    // The scope's "strength proxy": the impulse along the normal.
+    record["contact_strength_proxy"] = static_cast<double>(c.normalImpulse);
     record["friction_impulse"] = vec(c.frictionImpulse);
     contacts.push_back(std::move(record));
   }
-  out["contacts"] = std::move(contacts);
+  out["contact_pairs"] = std::move(contacts);
   return out.dump(2) + "\n";
 }
 

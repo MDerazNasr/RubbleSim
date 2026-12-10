@@ -101,6 +101,10 @@ public:
   void saveOccupancyTo(std::filesystem::path path) {
     occupancyPath = std::move(path);
   }
+  // metadata.json for the run's exports (P9.8).
+  void saveMetadataTo(std::filesystem::path path) {
+    metadataPath = std::move(path);
+  }
   // Likewise the final frame's poses and contacts as JSON (P9.7).
   void savePosesTo(std::filesystem::path path) { posesPath = std::move(path); }
   void saveContactsTo(std::filesystem::path path) {
@@ -209,6 +213,8 @@ private:
   std::optional<std::filesystem::path> posesPath;     // P9.7
   std::optional<std::filesystem::path> contactsPath;  // P9.7
   bool saveFrameJson();
+  std::optional<std::filesystem::path> metadataPath; // P9.8
+  bool saveMetadata();
   std::optional<ContactHeatmap> heatmap; // every step's pushes, added up
   bool saveHeatmap();
   // Saves the floor map if asked; false if it couldn't.

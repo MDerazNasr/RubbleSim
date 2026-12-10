@@ -4,6 +4,7 @@
 #include "rubblesim/app/DemoScene.h"
 #include "rubblesim/app/KeyboardInput.h"
 #include "rubblesim/export/FrameExport.h"
+#include "rubblesim/export/Metadata.h"
 #include "rubblesim/profiling/Benchmark.h"
 #include "rubblesim/profiling/BenchmarkCsv.h"
 #include "rubblesim/profiling/BenchmarkSummary.h"
@@ -315,7 +316,8 @@ int Application::runHeadless(std::int64_t ticks) {
     std::printf("%s\n", line.c_str());
   }
   // P9.5 to P9.7: no window needed.
-  if (!saveOccupancy() || !saveHeatmap() || !saveFrameJson()) {
+  if (!saveOccupancy() || !saveHeatmap() || !saveFrameJson() ||
+      !saveMetadata()) {
     return 1;
   }
   // The same scenario, seed and ticks always print the same hash (P6.1).
@@ -438,6 +440,7 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
   sensorSaved = saveOccupancy() && sensorSaved; // P9.5
   sensorSaved = saveHeatmap() && sensorSaved;   // P9.6
   sensorSaved = saveFrameJson() && sensorSaved; // P9.7
+  sensorSaved = saveMetadata() && sensorSaved;  // P9.8: last, listing them
   if (scenario) {
     std::cout << "state hash " << hashText(hashState(scene.world.state()))
               << "\n";
@@ -670,6 +673,64 @@ std::vector<std::string> Application::metricLines() {
     lines.push_back(metric);
   }
   return lines;
+}
+
+bool Application::saveMetadata() {
+  if (!metadataPath) {
+    return true;
+  }
+  // Everything a tool needs to read this run's exports (P9.8).
+  MetadataInput input;
+  input.scenarioName = scenario ? scenario->name : "Demo scene";
+  input.seed = scenario ? scenario->seed : 0;
+  input.objects = scene.world.objects();
+  if (scenario) {
+    input.robot = scenario->pusher;
+    input.physicsEngine =
+        scenario->engine == PhysicsEngine::Mujoco ? "mujoco" : "box";
+    input.sensor = sensorOf(*scenario);
+  }
+  input.robotModel = scene.drawRobot;
+  input.timestepSeconds = scene.world.timestepSeconds();
+  input.frameCount = scene.world.tick();
+  if (floorMap) {
+    input.grid =
+        GridInfo{floorMap->cellSize(), floorMap->origin().x,
+                 floorMap->origin().y, floorMap->width(), floorMap->depth()};
+  }
+  const auto add = [&input](const std::optional<std::filesystem::path> &path,
+                            const char *kind, const char *format) {
+    if (path) {
+      input.outputs.push_back({kind, path->string(), format});
+    }
+  };
+  add(sensorPath, "rgb",
+      sensorPath && sensorPath->extension() == ".png" ? "png" : "ppm");
+  add(depthPath, "depth", "pgm16");
+  if (depthPath) {
+    add(std::filesystem::path(*depthPath).replace_extension(".preview.png"),
+        "depth_preview", "png");
+  }
+  add(idsPath, "object_id", "pgm16");
+  if (idsPath) {
+    add(std::filesystem::path(*idsPath).replace_extension(".preview.png"),
+        "object_id_preview", "png");
+  }
+  add(occupancyPath, "occupancy", "png");
+  add(heatmapPath, "contact_heatmap", "png");
+  add(posesPath, "poses", "json");
+  add(contactsPath, "contacts", "json");
+  input.buildType = std::string(buildKind());
+  input.version = std::string(versionString());
+  try {
+    writeText(*metadataPath, metadataJson(input));
+  } catch (const std::runtime_error &error) {
+    std::cerr << "Cannot write the metadata: " << error.what() << "\n";
+    return false;
+  }
+  std::printf("metadata   %s (%zu outputs listed)\n",
+              metadataPath->string().c_str(), input.outputs.size());
+  return true;
 }
 
 bool Application::saveFrameJson() {

@@ -214,6 +214,7 @@ add_library(rubblesim_core STATIC
     src/CommandLine.cpp
     src/Version.cpp
     src/export/FrameExport.cpp
+    src/export/Metadata.cpp
     src/profiling/Benchmark.cpp
     src/profiling/BenchmarkCsv.cpp
     src/profiling/BenchmarkSummary.cpp

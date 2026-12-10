@@ -22,9 +22,9 @@ POSE_KEYS = ["object_id", "shape_type", "size", "position", "orientation",
              "linear_velocity", "angular_velocity", "mass", "friction",
              "restitution", "is_static", "is_kinematic", "is_sleeping",
              "bounding_volume"]
-CONTACT_KEYS = ["frame", "object_a", "object_b", "position", "normal",
-                "relative_velocity", "penetration", "normal_impulse",
-                "friction_impulse"]
+CONTACT_KEYS = ["frame_id", "object_a", "object_b", "contact_position",
+                "contact_normal", "relative_velocity", "penetration",
+                "contact_strength_proxy", "friction_impulse"]
 
 
 def run(name):
@@ -44,7 +44,7 @@ if first != second:
     failures.append("two runs wrote different files")
 poses, contacts = (json.loads(text) for text in first)
 objects = poses["objects"]
-if poses["frame"] != 400 or contacts["frame"] != 400:
+if poses["frame_id"] != 400 or contacts["frame_id"] != 400:
     failures.append("wrong frame number")
 if [o["object_id"] for o in objects] != list(range(len(objects))):
     failures.append("object ids aren't 0..n-1 in order")
@@ -64,20 +64,21 @@ robot = objects[poses["robot_object_id"]]
 if not robot["is_kinematic"]:
     failures.append("the robot isn't the kinematic object")
 ids = set(range(len(objects)))
-for c in contacts["contacts"]:
+for c in contacts["contact_pairs"]:
     if list(c) != CONTACT_KEYS:
         failures.append(f"contact keys {list(c)}")
         break
     if not (c["object_a"] in ids and c["object_b"] in ids and
             c["object_a"] < c["object_b"]):
         failures.append(f"contact pair {c['object_a']}-{c['object_b']}")
-    if abs(math.sqrt(sum(n * n for n in c["normal"])) - 1) > 1e-4:
-        failures.append(f"contact normal {c['normal']} isn't unit length")
-    if c["normal_impulse"] < 0:
+    if abs(math.sqrt(sum(n * n for n in c["contact_normal"])) - 1) > 1e-4:
+        failures.append(f"contact normal {c['contact_normal']} isn't unit "
+                        "length")
+    if c["contact_strength_proxy"] < 0:
         failures.append("a negative contact impulse")
-print(f"{len(objects)} objects, {len(contacts['contacts'])} contacts, robot "
+print(f"{len(objects)} objects, {len(contacts['contact_pairs'])} contacts, robot "
       f"{poses['robot_object_id']}")
-if not contacts["contacts"]:
+if not contacts["contact_pairs"]:
     failures.append("no contacts mid-collapse")
 
 if failures:

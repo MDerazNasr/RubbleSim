@@ -305,3 +305,11 @@ TEST_CASE("--poses and --contacts go with --headless or --screenshot") {
         "--poses and --contacts go with --headless or --screenshot: they save "
         "the last frame");
 }
+
+TEST_CASE("--metadata goes with --headless or --screenshot") {
+  CHECK(parse({"--scenario", "a.json", "--headless", "--metadata", "m.json"})
+            .error.empty());
+  CHECK(parse({"--scenario", "a.json", "--metadata", "m.json"}).error ==
+        "--metadata goes with --headless or --screenshot: it describes the "
+        "run's exports");
+}

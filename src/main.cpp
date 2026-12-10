@@ -58,6 +58,9 @@ int main(int argc, char **argv) {
   if (options.contacts) {
     app.saveContactsTo(*options.contacts);
   }
+  if (options.metadata) { // P9.8
+    app.saveMetadataTo(*options.metadata);
+  }
   if (options.benchmark) { // P8.2
     std::optional<std::int64_t> ticks = options.ticks;
     if (!ticks) {

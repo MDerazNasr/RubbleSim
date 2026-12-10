@@ -18,10 +18,10 @@ namespace rubblesim {
 // which object is the robot.
 std::string posesJson(const FrameSnapshot &frame);
 
-// "contacts": every touching pair this frame: the ids, the contact point,
-// the normal (from the first towards the second), their relative velocity,
-// how deep they overlap, and the impulse along the normal (the contact's
-// strength, newton-seconds) and across it (friction).
+// "contacts": every touching pair this frame (the scope's names: frame_id,
+// contact_pairs, object_a, object_b, contact_position, contact_normal,
+// contact_strength_proxy = the impulse along the normal, newton-seconds),
+// plus their relative velocity, overlap depth and friction impulse.
 std::string contactsJson(const FrameSnapshot &frame);
 
 // The shape's name in the files: "box", "cylinder", "sphere", "capsule".

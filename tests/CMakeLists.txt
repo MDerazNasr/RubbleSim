@@ -4,6 +4,7 @@ add_executable(rubblesim_tests
     test_main.cpp
     test_command_line.cpp
     export/test_frame_export.cpp
+    export/test_metadata.cpp
     profiling/test_benchmark.cpp
     profiling/test_benchmark_csv.cpp
     profiling/test_benchmark_summary.cpp
@@ -398,3 +399,11 @@ add_test(NAME rubblesim_frame_json
         "${CMAKE_CURRENT_SOURCE_DIR}/check_frame_json.py"
         "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs"
         "${CMAKE_CURRENT_BINARY_DIR}/frame_json")
+
+# metadata.json describes the exports, and its camera matches them (P9.8).
+add_test(NAME rubblesim_metadata
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_metadata.py"
+        "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs"
+        "${CMAKE_CURRENT_BINARY_DIR}/metadata")
+set_tests_properties(rubblesim_metadata PROPERTIES LABELS gpu)
