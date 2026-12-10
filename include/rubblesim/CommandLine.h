@@ -1,6 +1,7 @@
 #pragma once
 
 #include "rubblesim/rendering/Overlays.h"
+#include "rubblesim/rendering/SensorView.h"
 
 #include <glm/vec3.hpp>
 
@@ -30,9 +31,21 @@ struct Options {
   bool panel = false;            // --panel
   bool benchmark = false;        // --benchmark (P8.2)
   std::int64_t warmup = 120;     // --warmup N: ticks dropped first
-  std::optional<std::filesystem::path> csv;     // --csv FILE (P8.3)
-  std::optional<std::filesystem::path> summary; // --summary FILE (P8.5)
-  std::optional<int> pixelHeight;               // --pixel ROWS (0: off)
+  std::optional<std::filesystem::path> csv;       // --csv FILE (P8.3)
+  std::optional<std::filesystem::path> summary;   // --summary FILE (P8.5)
+  std::optional<std::filesystem::path> sensor;    // --sensor FILE (P9.1)
+  std::optional<std::filesystem::path> depth;     // --depth FILE (P9.3)
+  std::optional<std::filesystem::path> ids;       // --ids FILE (P9.4)
+  std::optional<std::filesystem::path> occupancy; // --occupancy FILE (P9.5)
+  std::optional<std::filesystem::path> heatmap;   // --heatmap FILE (P9.6)
+  std::optional<std::filesystem::path> poses;     // --poses FILE (P9.7)
+  std::optional<std::filesystem::path> contacts;  // --contacts FILE (P9.7)
+  std::optional<std::filesystem::path> metadata;  // --metadata FILE (P9.8)
+  std::optional<int> pixelHeight;                 // --pixel ROWS (0: off)
+  std::vector<std::uint64_t> exportFrames; // each --export-frame N (P9.9)
+  std::optional<std::filesystem::path> outputRoot;  // --output DIR
+  std::optional<std::filesystem::path> checkExport; // --check-export DIR
+  std::optional<SensorMode> sensorView; // --sensor-view MODE (P9.10)
   // --show NAME / --hide NAME, in order: each overlay switched on or off.
   std::vector<std::pair<Overlay, bool>> overlayChanges;
   bool help = false; // --help or -h

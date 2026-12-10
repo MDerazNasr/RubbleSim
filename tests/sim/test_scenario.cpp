@@ -68,7 +68,7 @@ TEST_CASE("A misspelt setting is an error, not ignored") {
       "test.json: /gravty: unknown setting (allowed: name, seed, "
       "steps_per_second, physics, gravity, damping, cell_size, arena, pusher, "
       "objects, generate, random_objects, room, look, path, drive, "
-      "run_seconds, cameras, outputs)");
+      "run_seconds, sensor, cameras, outputs)");
 }
 
 TEST_CASE("Errors point at the exact place in the file") {

@@ -3,6 +3,10 @@
 add_executable(rubblesim_tests
     test_main.cpp
     test_command_line.cpp
+    export/test_export_check.cpp
+    export/test_frame_export.cpp
+    export/test_metadata.cpp
+    export/test_output_layout.cpp
     profiling/test_benchmark.cpp
     profiling/test_benchmark_csv.cpp
     profiling/test_benchmark_summary.cpp
@@ -30,11 +34,15 @@ add_executable(rubblesim_tests
     rendering/test_occupancy_view.cpp
     rendering/test_pixel_look.cpp
     rendering/test_robot_animator.cpp
+    rendering/test_sensor.cpp
+    rendering/test_sensor_view.cpp
     rendering/test_robot_model.cpp
     rendering/test_screen_labels.cpp
     rendering/test_trajectory_trails.cpp
     rendering/test_draw_parts.cpp
     rendering/test_batching.cpp
+    rendering/test_depth.cpp
+    rendering/test_id_mask.cpp
     rendering/test_image.cpp
     rendering/test_primitive_factory.cpp
     sim/test_shape_bounds.cpp
@@ -49,6 +57,7 @@ add_executable(rubblesim_tests
     sim/test_broadphase_compare.cpp
     sim/test_contact.cpp
     sim/test_contact_graph.cpp
+    sim/test_contact_heatmap.cpp
     sim/test_contact_records.cpp
     sim/test_fixed_step_clock.cpp
     sim/test_frame_snapshot.cpp
@@ -82,6 +91,8 @@ target_link_libraries(rubblesim_tests
         doctest::doctest
         # The link test calls MuJoCo directly to check the library works.
         mujoco::mujoco
+        # The export tests read the JSON back (P9.7).
+        nlohmann_json::nlohmann_json
 )
 
 # Where the tests find the example scenario files.
@@ -346,3 +357,80 @@ set_tests_properties(rubblesim_instancing PROPERTIES LABELS gpu)
 add_test(NAME rubblesim_benchmark_table
     COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
         "${CMAKE_SOURCE_DIR}/scripts/benchmark_table.py" --check)
+
+# The sensor camera: its own size and view, untouched by the window (P9.1).
+add_test(NAME rubblesim_sensor
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_sensor.py"
+        "$<TARGET_FILE:rubblesim>" "${CMAKE_CURRENT_SOURCE_DIR}/data/sensor.json"
+        "${CMAKE_CURRENT_BINARY_DIR}/sensor")
+set_tests_properties(rubblesim_sensor PROPERTIES LABELS gpu)
+
+# Depth export against geometry worked out by hand (P9.3).
+add_test(NAME rubblesim_depth
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_depth.py"
+        "$<TARGET_FILE:rubblesim>" "${CMAKE_CURRENT_SOURCE_DIR}/data/sensor.json"
+        "${CMAKE_CURRENT_BINARY_DIR}/depth")
+set_tests_properties(rubblesim_depth PROPERTIES LABELS gpu)
+
+# The object-ID mask: exact ids, lined up with the colour image (P9.4).
+add_test(NAME rubblesim_ids
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_ids.py"
+        "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs"
+        "${CMAKE_CURRENT_SOURCE_DIR}/data" "${CMAKE_CURRENT_BINARY_DIR}/ids")
+set_tests_properties(rubblesim_ids PROPERTIES LABELS gpu)
+
+# The floor map as a PNG, from a headless run (P9.5).
+add_test(NAME rubblesim_occupancy_export
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_occupancy_export.py"
+        "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs"
+        "${CMAKE_CURRENT_BINARY_DIR}/occupancy_export")
+
+# The contact heatmap from a headless run (P9.6).
+add_test(NAME rubblesim_heatmap_export
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_heatmap_export.py"
+        "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs"
+        "${CMAKE_CURRENT_BINARY_DIR}/heatmap_export")
+
+# Pose and contact JSON of a real run (P9.7).
+add_test(NAME rubblesim_frame_json
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_frame_json.py"
+        "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs"
+        "${CMAKE_CURRENT_BINARY_DIR}/frame_json")
+
+# metadata.json describes the exports, and its camera matches them (P9.8).
+add_test(NAME rubblesim_metadata
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_metadata.py"
+        "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs"
+        "${CMAKE_CURRENT_BINARY_DIR}/metadata")
+set_tests_properties(rubblesim_metadata PROPERTIES LABELS gpu)
+
+# P9.11: the export checks itself; --check-export names each kind of damage.
+add_test(NAME rubblesim_export_checks
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_export_checks.py"
+        "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs"
+        "${CMAKE_CURRENT_BINARY_DIR}/export_checks")
+set_tests_properties(rubblesim_export_checks PROPERTIES LABELS gpu)
+
+# P9.10: the sensor's live window and frustum.
+add_test(NAME rubblesim_sensor_view
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_sensor_view.py"
+        "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs"
+        "${CMAKE_CURRENT_BINARY_DIR}/sensor_view")
+set_tests_properties(rubblesim_sensor_view PROPERTIES LABELS gpu)
+
+# P9.9: --export-frame writes the scope's output/scenario_NNNN layout.
+add_test(NAME rubblesim_output_layout
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_output_layout.py"
+        "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs"
+        "${CMAKE_CURRENT_BINARY_DIR}/output_layout")
+set_tests_properties(rubblesim_output_layout PROPERTIES LABELS gpu)

@@ -55,7 +55,9 @@ dig into), **L2** for the rest.
 | 4 MuJoCo and shapes | P4.1–P4.11 | [phase-4.md](quizzes/phase-4.md) | [rotation-and-mujoco](concepts/rotation-and-mujoco.md), [interfaces-and-ownership](concepts/interfaces-and-ownership.md) |
 | 5 Debug visualization | P5.1–P5.10 | [phase-5.md](quizzes/phase-5.md) | [debug-drawing](concepts/debug-drawing.md), [islands-and-union-find](concepts/islands-and-union-find.md), [profiling](concepts/profiling.md) |
 | 6 Deterministic replay | P6.1–P6.9 | [phase-6.md](quizzes/phase-6.md) | [state-hashing](concepts/state-hashing.md), [replay](concepts/replay.md) |
-| 7 Scenarios and occupancy (in progress) | P7.1– | [phase-7.md](quizzes/phase-7.md) | [occupancy-grids](concepts/occupancy-grids.md), [textures-and-uv-mapping](concepts/textures-and-uv-mapping.md) |
+| 7 Scenarios and occupancy | P7.1–P7.16 | [phase-7.md](quizzes/phase-7.md) | [occupancy-grids](concepts/occupancy-grids.md), [textures-and-uv-mapping](concepts/textures-and-uv-mapping.md), [settling-and-chain-reactions](concepts/settling-and-chain-reactions.md) |
+| 8 Benchmarks | P8.1–P8.7 | [phase-8.md](quizzes/phase-8.md) | [percentiles-and-summaries](concepts/percentiles-and-summaries.md), [draw-calls-and-instancing](concepts/draw-calls-and-instancing.md) |
+| 9 Sensor export | P9.1–P9.11 | [phase-9.md](quizzes/phase-9.md) | [depth-images](concepts/depth-images.md), [data-validation](concepts/data-validation.md); camera intrinsics and frustums in [camera-and-projection](concepts/camera-and-projection.md) |
 
 **Note on Phase 0:** P0.1 and P0.2 lessons were written for the old workflow,
 where you typed the code yourself; read them as explanations of what's in
@@ -301,4 +303,53 @@ Renderer (P8.6): batchItems -> DrawBatch{mesh, texture, tiling, InstanceData[]}
   the percentile code is clean under AddressSanitizer.
 - **Limits:** numbers are for one machine; tiny (microsecond) timings are
   noisy; drawn benchmarks run offscreen (no compositor or vsync).
+
+## Architecture after Phase 9
+
+```text
+scenario "sensor" -> SensorSpec -> sensorCamera / projectToPixel / intrinsicsOf
+        |
+Application::captureSensor (offscreen, the sensor's size)
+   colour pass  -> glReadPixels -> fromBottomUpRows -> Image (rgb)
+   depth buffer -> depthFromBuffer (linearise, mm) -> DepthImage
+   R32UI pass (id.vert/frag, maskId = id + 1) -> idsFromBuffer -> IdImage
+        |                                   |
+   exports (files)                     live view (overlay 0, P9.10)
+   --sensor/--depth/--ids                Sensor window: camera, depth,
+   --occupancy/--heatmap                 ids, contacts (markContacts);
+   --poses/--contacts (posesJson,        frustum lines (addSensorFrustum);
+     contactsJson, exact floats)         10 Hz
+   --metadata (metadataJson: scope fields, intrinsics, conventions)
+        |
+--export-frame N... [--output DIR]  (P9.9)
+   output/scenario_NNNN/  metadata.json replay.json benchmark.csv
+                          export_stats.csv frames/<kind>/frame_<tick>.*
+   depth and ids as 16-bit PNG (savePng16); self-check at the end
+--check-export DIR  (P9.11): checkExportFolder -> problems as sentences
+```
+
+- **New in `rubblesim_core`:** `export/` FrameExport, Metadata,
+  OutputLayout, ExportCheck, ExportStats; `rendering/` Sensor,
+  SensorView, Depth, IdMask, HeatmapView; Image gains PNG writing,
+  16-bit PNG and row flipping; `sim/` ContactHeatmap. In the app:
+  the ID render pass, `captureSensor`, the export run and the Sensor
+  window.
+- **Guarantees, tested:**
+  - depth matches analytic ray casts to under a millimetre;
+  - mask ids land on their objects;
+  - poses projected through the metadata's intrinsics hit their mask
+    pixels;
+  - exporting twice, or exporting from the export's own replay, gives
+    byte-identical files;
+  - the single-file options and the layout agree;
+  - every export passes schema and cross-file checks, and seven kinds of
+    damage are caught;
+  - the live window shows exactly the exported pictures.
+- **Costs (Release, M4):** about 22 ms and 82 KB a frame for all seven
+  outputs at 640 × 480; PNG compression is the largest part.
+- **Limits:**
+  - no lens distortion or sensor noise (the depth is perfect);
+  - videos wait for Phase 10;
+  - the live view reads back synchronously (PBOs would avoid the stall);
+  - the 10 Hz limit isn't tested automatically.
 

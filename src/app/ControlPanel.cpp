@@ -122,6 +122,40 @@ void drawOccupancy(const OccupancyPanel &map) {
 
 } // namespace
 
+namespace {
+
+// The sensor's window (P9.10), in the bottom-right corner: a button per
+// output, then the picture, 400 units wide, in the sensor's shape.
+void drawSensorView(const SensorViewPanel &view, PanelActions &actions) {
+  const float width = 400.0F;
+  const float height = width * static_cast<float>(view.height) /
+                       static_cast<float>(std::max(view.width, 1));
+  const ImVec2 display = ImGui::GetIO().DisplaySize;
+  ImGui::SetNextWindowPos({display.x - 12.0F, display.y - 12.0F},
+                          ImGuiCond_Always, {1.0F, 1.0F});
+  ImGui::SetNextWindowBgAlpha(0.85F);
+  ImGui::Begin("Sensor", nullptr,
+               ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove |
+                   ImGuiWindowFlags_NoCollapse);
+  for (const SensorMode mode : kSensorModes) {
+    if (mode != kSensorModes.front()) {
+      ImGui::SameLine();
+    }
+    const std::string title(sensorModeTitle(mode));
+    if (ImGui::RadioButton(title.c_str(), view.mode == mode)) {
+      actions.sensorMode = mode;
+    }
+  }
+  ImGui::Image(static_cast<ImTextureID>(view.texture), {width, height});
+  const ImVec2 at = ImGui::GetItemRectMin();
+  actions.sensorImage = ScreenRect{at.x, at.y, width, height};
+  ImGui::TextDisabled("%d x %d, 10 a second, %.1f ms each", view.width,
+                      view.height, view.milliseconds);
+  ImGui::End();
+}
+
+} // namespace
+
 PanelActions drawControlPanel(const PanelInfo &info) {
   PanelActions actions;
 
@@ -316,7 +350,7 @@ PanelActions drawControlPanel(const PanelInfo &info) {
 
   ImGui::Separator();
   ImGui::TextDisabled("W A S D drive   Space pause");
-  ImGui::TextDisabled("N step   R reset   1-9 overlays");
+  ImGui::TextDisabled("N step   R reset   0-9 overlays");
   ImGui::TextDisabled("P pixel look");
   if (info.replay) {
     ImGui::TextDisabled("Left/Right tick, +Shift second,");
@@ -325,6 +359,10 @@ PanelActions drawControlPanel(const PanelInfo &info) {
   ImGui::TextDisabled("Mouse: drag orbit, right-drag pan,");
   ImGui::TextDisabled("scroll zoom");
   ImGui::End();
+
+  if (info.sensor) {
+    drawSensorView(*info.sensor, actions);
+  }
   return actions;
 }
 

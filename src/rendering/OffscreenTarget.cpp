@@ -6,12 +6,14 @@
 
 namespace rubblesim {
 
-OffscreenTarget::OffscreenTarget(int width, int height) : w(width), h(height) {
+OffscreenTarget::OffscreenTarget(int width, int height, Kind kind)
+    : w(width), h(height) {
   glGenFramebuffers(1, &framebuffer);
   glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
   glGenRenderbuffers(1, &colour);
   glBindRenderbuffer(GL_RENDERBUFFER, colour);
-  glRenderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, width, height);
+  glRenderbufferStorage(GL_RENDERBUFFER,
+                        kind == Kind::Ids ? GL_R32UI : GL_RGBA8, width, height);
   glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
                             GL_RENDERBUFFER, colour);
   glGenRenderbuffers(1, &depth);

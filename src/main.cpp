@@ -23,6 +23,9 @@ int main(int argc, char **argv) {
     return 0;
   }
 
+  if (options.checkExport) { // P9.11: reads files only
+    return rubblesim::checkExport(*options.checkExport);
+  }
   rubblesim::Application app;
   if (options.scenario && !app.loadScenario(*options.scenario, options.seed)) {
     return 1;
@@ -40,11 +43,33 @@ int main(int argc, char **argv) {
   if (options.record) {
     app.recordTo(*options.record);
   }
+  if (options.sensorView) { // P9.10
+    app.showSensorView(*options.sensorView);
+  }
   for (const auto &[overlay, on] : options.overlayChanges) {
     app.setOverlay(overlay, on);
   }
+  if (!options.exportFrames.empty()) { // P9.9
+    return app.exportFrames(options.outputRoot.value_or("output"),
+                            options.exportFrames);
+  }
   if (options.checkDeterminism) {
     return app.checkDeterminism(*options.ticks);
+  }
+  if (options.occupancy) { // P9.5
+    app.saveOccupancyTo(*options.occupancy);
+  }
+  if (options.heatmap) { // P9.6
+    app.saveHeatmapTo(*options.heatmap);
+  }
+  if (options.poses) { // P9.7
+    app.savePosesTo(*options.poses);
+  }
+  if (options.contacts) {
+    app.saveContactsTo(*options.contacts);
+  }
+  if (options.metadata) { // P9.8
+    app.saveMetadataTo(*options.metadata);
   }
   if (options.benchmark) { // P8.2
     std::optional<std::int64_t> ticks = options.ticks;
@@ -93,6 +118,15 @@ int main(int argc, char **argv) {
     }
     if (options.panel) {
       app.showPanelInScreenshots();
+    }
+    if (options.sensor) {
+      app.saveSensorTo(*options.sensor);
+    }
+    if (options.depth) {
+      app.saveDepthTo(*options.depth);
+    }
+    if (options.ids) {
+      app.saveIdsTo(*options.ids);
     }
     return app.saveScreenshot(*options.screenshot,
                               static_cast<int>(options.ticks.value_or(0)));

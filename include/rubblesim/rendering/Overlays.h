@@ -20,8 +20,9 @@ enum class Overlay {
   Labels,       // 7: object ids (P5.7)
   Axes,         // 8: the world's x, y, z axes (P5.1)
   Occupancy,    // 9: the floor map's occupied, robot and cleared cells (P7.10)
+  Sensor,       // 0: the sensor's frustum and its live view (P9.10)
 };
-inline constexpr std::size_t kOverlayCount = 9;
+inline constexpr std::size_t kOverlayCount = 10;
 
 struct OverlayInfo {
   Overlay overlay;

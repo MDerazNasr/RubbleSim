@@ -59,12 +59,39 @@ std::string usageText() {
          "                       or its run_seconds\n"
          "  --csv FILE           with --benchmark: write every measured frame\n"
          "                       as a CSV row\n"
+         "  --sensor FILE        with --screenshot: also save the sensor\n"
+         "                       camera's view (PPM)\n"
+         "  --depth FILE         with --sensor: also save its depth in\n"
+         "                       millimetres (16-bit PGM) and a preview PNG\n"
+         "  --ids FILE           with --sensor: also save which object each\n"
+         "                       pixel shows (16-bit PGM) and a preview PNG\n"
+         "  --occupancy FILE     with --headless or --screenshot: save the\n"
+         "                       floor map as a PNG, one pixel per cell\n"
+         "  --heatmap FILE       with --headless or --screenshot: save where\n"
+         "                       the contacts pushed over the run (PNG)\n"
+         "  --poses FILE         with --headless or --screenshot: every\n"
+         "                       object's pose in the last frame (JSON)\n"
+         "  --contacts FILE      likewise, the last frame's contacts (JSON)\n"
+         "  --metadata FILE      with --headless or --screenshot: describe\n"
+         "                       the run and list its exports (JSON)\n"
+         "  --export-frame N     save every output of tick N into\n"
+         "                       output/scenario_NNNN/ (the scope's layout,\n"
+         "                       with metadata, replay and timings); repeat\n"
+         "                       for more frames; needs --scenario or\n"
+         "                       --replay\n"
+         "  --check-export DIR   check an export folder: every file there,\n"
+         "                       readable and consistent (no window)\n"
+         "  --output DIR         with --export-frame: the folder to export\n"
+         "                       into (default: output)\n"
          "  --summary FILE       with --benchmark: write the summary as a\n"
          "                       one-row CSV\n"
          "  --warmup N           ticks to run and drop before measuring\n"
          "                       (default 120)\n"
          "  --pixel ROWS         the pixel look: draw ROWS rows tall, scaled\n"
          "                       up (0 turns it off)\n"
+         "  --sensor-view MODE   show the sensor's frustum and its live view\n"
+         "                       (camera, depth, ids or contacts); in a\n"
+         "                       screenshot with --panel\n"
          "  --show NAME          turn a debug overlay on (bounds, contacts,\n"
          "                       graph, velocity, trails, grid, labels, axes,\n"
          "                       occupancy)\n"
@@ -120,6 +147,56 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
       }
       options.seed = *seed;
       ++i;
+    } else if (arg == "--metadata") {
+      const auto path = value(1);
+      if (!path) {
+        return failWith("--metadata needs a file name");
+      }
+      options.metadata = std::filesystem::path(*path);
+      ++i;
+    } else if (arg == "--poses" || arg == "--contacts") {
+      const auto path = value(1);
+      if (!path) {
+        return failWith(std::string(arg) + " needs a file name");
+      }
+      (arg == "--poses" ? options.poses : options.contacts) =
+          std::filesystem::path(*path);
+      ++i;
+    } else if (arg == "--heatmap") {
+      const auto path = value(1);
+      if (!path) {
+        return failWith("--heatmap needs a file name");
+      }
+      options.heatmap = std::filesystem::path(*path);
+      ++i;
+    } else if (arg == "--occupancy") {
+      const auto path = value(1);
+      if (!path) {
+        return failWith("--occupancy needs a file name");
+      }
+      options.occupancy = std::filesystem::path(*path);
+      ++i;
+    } else if (arg == "--ids") {
+      const auto path = value(1);
+      if (!path) {
+        return failWith("--ids needs a file name");
+      }
+      options.ids = std::filesystem::path(*path);
+      ++i;
+    } else if (arg == "--depth") {
+      const auto path = value(1);
+      if (!path) {
+        return failWith("--depth needs a file name");
+      }
+      options.depth = std::filesystem::path(*path);
+      ++i;
+    } else if (arg == "--sensor") {
+      const auto path = value(1);
+      if (!path) {
+        return failWith("--sensor needs a file name");
+      }
+      options.sensor = std::filesystem::path(*path);
+      ++i;
     } else if (arg == "--summary") {
       const auto path = value(1);
       if (!path) {
@@ -151,6 +228,38 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
         return failWith("--pixel needs a number of rows, 0 or more");
       }
       options.pixelHeight = *rows;
+      ++i;
+    } else if (arg == "--export-frame") {
+      const auto text = value(1);
+      const auto tick = text ? toInteger<std::uint64_t>(*text) : std::nullopt;
+      if (!tick) {
+        return failWith(
+            "--export-frame needs a tick: a whole number of 0 or more");
+      }
+      options.exportFrames.push_back(*tick);
+      ++i;
+    } else if (arg == "--sensor-view") {
+      const auto name = value(1);
+      const auto mode = name ? sensorModeNamed(*name) : std::nullopt;
+      if (!mode) {
+        return failWith(
+            "--sensor-view needs a view: camera, depth, ids or contacts");
+      }
+      options.sensorView = *mode;
+      ++i;
+    } else if (arg == "--check-export") {
+      const auto path = value(1);
+      if (!path) {
+        return failWith("--check-export needs a folder name");
+      }
+      options.checkExport = std::filesystem::path(*path);
+      ++i;
+    } else if (arg == "--output") {
+      const auto path = value(1);
+      if (!path) {
+        return failWith("--output needs a folder name");
+      }
+      options.outputRoot = std::filesystem::path(*path);
       ++i;
     } else if (arg == "--seek") {
       const auto text = value(1);
@@ -198,6 +307,34 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
   }
 
   // Combinations that can't be right.
+  if (options.sensorView &&
+      (options.headless || options.benchmark || options.checkDeterminism ||
+       !options.exportFrames.empty())) {
+    return failWith("--sensor-view is for the window or a screenshot");
+  }
+  if (options.checkExport && args.size() != 2) {
+    return failWith("--check-export runs on its own");
+  }
+  if (options.outputRoot && options.exportFrames.empty()) {
+    return failWith("--output goes with --export-frame: where to export");
+  }
+  if (!options.exportFrames.empty()) { // P9.9: a mode of its own
+    if (!options.scenario && !options.replay) {
+      return failWith("--export-frame needs --scenario or --replay: the demo "
+                      "scene has no sensor or floor map");
+    }
+    if (options.screenshot || options.benchmark || options.checkDeterminism ||
+        options.record || !options.seeks.empty() || options.ticks) {
+      return failWith("--export-frame runs on its own: it runs to its last "
+                      "frame and saves its own replay and timings");
+    }
+    if (options.sensor || options.depth || options.ids || options.occupancy ||
+        options.heatmap || options.poses || options.contacts ||
+        options.metadata || options.csv || options.summary) {
+      return failWith("--export-frame writes every output itself: leave out "
+                      "the single-file options");
+    }
+  }
   if (options.record && (options.screenshot || options.checkDeterminism)) {
     return failWith("--record works with a window or --headless only");
   }
@@ -222,6 +359,33 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
   }
   if (options.csv && !options.benchmark) {
     return failWith("--csv needs --benchmark: it holds a benchmark's frames");
+  }
+  if (options.metadata && !options.headless && !options.screenshot) {
+    return failWith("--metadata goes with --headless or --screenshot: it "
+                    "describes the run's exports");
+  }
+  if ((options.poses || options.contacts) && !options.headless &&
+      !options.screenshot) {
+    return failWith("--poses and --contacts go with --headless or "
+                    "--screenshot: they save the last frame");
+  }
+  if (options.heatmap && !options.headless && !options.screenshot) {
+    return failWith("--heatmap goes with --headless or --screenshot: it "
+                    "saves the run's contacts at the end");
+  }
+  if (options.occupancy && !options.headless && !options.screenshot) {
+    return failWith("--occupancy goes with --headless or --screenshot: it "
+                    "saves the floor map at the end");
+  }
+  if (options.ids && !options.sensor) {
+    return failWith("--ids goes with --sensor: it is the sensor's view");
+  }
+  if (options.depth && !options.sensor) {
+    return failWith("--depth goes with --sensor: it is the sensor's depth");
+  }
+  if (options.sensor && !options.screenshot) {
+    return failWith("--sensor goes with --screenshot: it saves the sensor's "
+                    "view of the same moment");
   }
   if (options.summary && !options.benchmark) {
     return failWith("--summary needs --benchmark: it summarises a benchmark");

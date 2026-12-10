@@ -2,6 +2,8 @@
 
 #include <doctest/doctest.h>
 
+#include <cstdint>
+#include <filesystem>
 #include <initializer_list>
 #include <vector>
 
@@ -171,7 +173,7 @@ TEST_CASE("Overlays are switched on and off by name, in order") {
 
   CHECK(parse({"--show", "sparkles"}).error ==
         "--show needs an overlay: bounds, contacts, graph, velocity, trails, "
-        "grid, labels, axes, occupancy");
+        "grid, labels, axes, occupancy, sensor");
   CHECK(parse({"--hide"}).error.starts_with("--hide needs an overlay"));
 }
 
@@ -239,4 +241,131 @@ TEST_CASE("--summary goes with --benchmark") {
   CHECK(parsed.options.summary->string() == "s.csv");
   CHECK(parse({"--scenario", "a.json", "--headless", "--summary", "s.csv"})
             .error == "--summary needs --benchmark: it summarises a benchmark");
+}
+
+TEST_CASE("--sensor goes with --screenshot") {
+  const ParsedCommandLine parsed = parse(
+      {"--scenario", "a.json", "--screenshot", "w.ppm", "--sensor", "s.ppm"});
+  REQUIRE(parsed.error.empty());
+  REQUIRE(parsed.options.sensor);
+  CHECK(parsed.options.sensor->string() == "s.ppm");
+  CHECK(parse({"--scenario", "a.json", "--sensor", "s.ppm"}).error ==
+        "--sensor goes with --screenshot: it saves the sensor's view of the "
+        "same moment");
+}
+
+TEST_CASE("--depth goes with --sensor") {
+  const ParsedCommandLine parsed =
+      parse({"--scenario", "a.json", "--screenshot", "w.ppm", "--sensor",
+             "s.png", "--depth", "d.pgm"});
+  REQUIRE(parsed.error.empty());
+  REQUIRE(parsed.options.depth);
+  CHECK(parsed.options.depth->string() == "d.pgm");
+  CHECK(parse({"--scenario", "a.json", "--screenshot", "w.ppm", "--depth",
+               "d.pgm"})
+            .error == "--depth goes with --sensor: it is the sensor's depth");
+}
+
+TEST_CASE("--ids goes with --sensor") {
+  const ParsedCommandLine parsed =
+      parse({"--scenario", "a.json", "--screenshot", "w.ppm", "--sensor",
+             "s.png", "--ids", "i.pgm"});
+  REQUIRE(parsed.error.empty());
+  REQUIRE(parsed.options.ids);
+  CHECK(
+      parse({"--scenario", "a.json", "--screenshot", "w.ppm", "--ids", "i.pgm"})
+          .error == "--ids goes with --sensor: it is the sensor's view");
+}
+
+TEST_CASE("--occupancy goes with --headless or --screenshot") {
+  CHECK(parse({"--scenario", "a.json", "--headless", "--occupancy", "o.png"})
+            .error.empty());
+  CHECK(parse({"--scenario", "a.json", "--screenshot", "w.ppm", "--occupancy",
+               "o.png"})
+            .error.empty());
+  CHECK(parse({"--scenario", "a.json", "--occupancy", "o.png"}).error ==
+        "--occupancy goes with --headless or --screenshot: it saves the floor "
+        "map at the end");
+}
+
+TEST_CASE("--heatmap goes with --headless or --screenshot") {
+  CHECK(parse({"--scenario", "a.json", "--headless", "--heatmap", "h.png"})
+            .error.empty());
+  CHECK(parse({"--scenario", "a.json", "--heatmap", "h.png"}).error ==
+        "--heatmap goes with --headless or --screenshot: it saves the run's "
+        "contacts at the end");
+}
+
+TEST_CASE("--poses and --contacts go with --headless or --screenshot") {
+  const ParsedCommandLine parsed =
+      parse({"--scenario", "a.json", "--headless", "--poses", "p.json",
+             "--contacts", "c.json"});
+  REQUIRE(parsed.error.empty());
+  CHECK(parsed.options.poses->string() == "p.json");
+  CHECK(parsed.options.contacts->string() == "c.json");
+  CHECK(parse({"--scenario", "a.json", "--poses", "p.json"}).error ==
+        "--poses and --contacts go with --headless or --screenshot: they save "
+        "the last frame");
+}
+
+TEST_CASE("--metadata goes with --headless or --screenshot") {
+  CHECK(parse({"--scenario", "a.json", "--headless", "--metadata", "m.json"})
+            .error.empty());
+  CHECK(parse({"--scenario", "a.json", "--metadata", "m.json"}).error ==
+        "--metadata goes with --headless or --screenshot: it describes the "
+        "run's exports");
+}
+
+TEST_CASE("--export-frame: repeated, with an optional --output") {
+  const ParsedCommandLine parsed =
+      parse({"--scenario", "a.json", "--export-frame", "60", "--export-frame",
+             "0", "--output", "out"});
+  REQUIRE(parsed.error.empty());
+  CHECK(parsed.options.exportFrames == std::vector<std::uint64_t>{60, 0});
+  CHECK(parsed.options.outputRoot == std::filesystem::path("out"));
+  CHECK(parse({"--replay", "r.json", "--export-frame", "5"}).error.empty());
+  // The window never opens, so --headless does no harm.
+  CHECK(parse({"--scenario", "a.json", "--headless", "--export-frame", "5"})
+            .error.empty());
+}
+
+TEST_CASE("--export-frame runs on its own") {
+  CHECK_FALSE(parse({"--export-frame", "5"}).error.empty()); // no scenario
+  CHECK_FALSE(
+      parse({"--scenario", "a.json", "--export-frame", "x"}).error.empty());
+  CHECK_FALSE(
+      parse({"--scenario", "a.json", "--export-frame", "-1"}).error.empty());
+  CHECK_FALSE(parse({"--scenario", "a.json", "--output", "o"}).error.empty());
+  CHECK_FALSE(parse({"--scenario", "a.json", "--export-frame", "5",
+                     "--screenshot", "s.ppm"})
+                  .error.empty());
+  CHECK_FALSE(
+      parse({"--scenario", "a.json", "--export-frame", "5", "--record", "r"})
+          .error.empty());
+  CHECK_FALSE(parse({"--scenario", "a.json", "--headless", "--export-frame",
+                     "5", "--ticks", "9"})
+                  .error.empty());
+  CHECK_FALSE(parse({"--scenario", "a.json", "--headless", "--export-frame",
+                     "5", "--poses", "p.json"})
+                  .error.empty());
+}
+
+TEST_CASE("--sensor-view: a mode, for the window or a screenshot") {
+  const ParsedCommandLine parsed =
+      parse({"--sensor-view", "depth", "--panel", "--screenshot", "s.ppm"});
+  REQUIRE(parsed.error.empty());
+  CHECK(parsed.options.sensorView == rubblesim::SensorMode::Depth);
+  CHECK(parse({"--sensor-view", "contacts"}).error.empty()); // the window
+  CHECK_FALSE(parse({"--sensor-view", "rgb"}).error.empty());
+  CHECK_FALSE(parse({"--sensor-view"}).error.empty());
+  CHECK_FALSE(parse({"--sensor-view", "ids", "--headless", "--ticks", "5"})
+                  .error.empty());
+}
+
+TEST_CASE("--check-export runs on its own") {
+  const ParsedCommandLine parsed = parse({"--check-export", "out/s"});
+  REQUIRE(parsed.error.empty());
+  CHECK(parsed.options.checkExport == std::filesystem::path("out/s"));
+  CHECK_FALSE(parse({"--check-export"}).error.empty());
+  CHECK_FALSE(parse({"--check-export", "o", "--headless"}).error.empty());
 }

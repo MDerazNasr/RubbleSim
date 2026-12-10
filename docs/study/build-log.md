@@ -2003,3 +2003,256 @@ the 16.7 ms a 60 fps game allows.
 
 **Tests:** a new check that the README matches the results; all 29
 automatic checks pass.
+
+## P9.1 Offscreen framebuffer (the sensor camera)
+
+Phase 9 starts: saving what a robot would "see". First, the **sensor**: a
+fixed camera with its own picture size (640 × 480 unless the scenario says
+otherwise), drawn invisibly, so what it saves never depends on the window's
+size, view or debug drawing. Each scenario gets a sensor that sees its whole
+floor; a scenario can place its own.
+
+![The sensor's view of four scenarios](demos/P9.1-sensor.png)
+
+Animation: [P9.1-sensor.gif](demos/P9.1-sensor.gif).
+
+**Try it:** `./build/rubblesim --scenario configs/stack_collapse.json
+--screenshot window.ppm --sensor sensor.ppm --ticks 600`
+
+**Tests:** 4 new unit tests and a picture check (a red crate exactly in
+the centre, a blue one to its right, unchanged whatever the window shows);
+all 30 automatic checks pass. Six planted bugs, all caught.
+
+## P9.2 RGB export
+
+The sensor's picture is now saved as a **PNG**, the right way up. (The
+graphics card hands pictures back bottom row first; files expect the top
+row first, so every export is flipped once, in tested code.)
+
+![As the graphics card returns it, and as saved](demos/P9.2-flip.png)
+
+Animation: [P9.2-rgb.gif](demos/P9.2-rgb.gif) (the narrow path as a
+series of exported PNGs).
+
+**Try it:** `./build/rubblesim --scenario configs/narrow_path.json
+--screenshot window.ppm --sensor sensor.png --ticks 600`
+
+**Tests:** 2 new unit tests and an extended picture check; all 30
+automatic checks pass. Four planted bugs, all caught (one only after I made
+the check stricter about file types).
+
+## P9.3 Depth export
+
+The sensor can now save **how far away every pixel is**, the way a robot's
+depth camera does: exact millimetres in a 16-bit image (0 where nothing
+was hit), plus a preview picture where nearer is brighter. The graphics
+card stores depth in a squashed, non-linear form, so it's converted back
+to real distances first.
+
+![Colour and depth of the same moment](demos/P9.3-depth.png)
+
+Animation: [P9.3-depth.gif](demos/P9.3-depth.gif) (the stack collapse in
+depth).
+
+To prove the distances are right without trusting the renderer, a test
+works out the true distance of 287 pixels by hand-written geometry: the
+export agrees to within half a millimetre.
+
+**Try it:** `./build/rubblesim --scenario configs/pipe_plank_jam.json
+--screenshot window.ppm --sensor colour.png --depth depth.pgm --ticks 400`
+
+**Tests:** 6 new unit tests and the geometry check; all 31 automatic
+checks pass. Six planted bugs, all caught.
+
+## P9.4 Object ID mask
+
+The sensor can now save **which object every pixel shows**: an image of
+object numbers (0 for nothing), plus a preview where each object has its
+own colour. This is the "labels" a robot's vision system learns from. The
+numbers are exact, even at the edges between objects, and the mask lines
+up perfectly with the colour picture.
+
+![Colour and object mask](demos/P9.4-ids.png)
+
+Animation: [P9.4-ids.gif](demos/P9.4-ids.gif) (the pipe and plank jam,
+object by object).
+
+**Try it:** `./build/rubblesim --scenario configs/random_room.json
+--screenshot window.ppm --sensor colour.png --ids ids.pgm --ticks 300`
+
+**Tests:** 4 new unit tests and a check that every red pixel belongs to
+the red crate and every value is a real object; all 32 automatic checks
+pass. Five planted bugs: four caught; one can't be caught on this computer
+(the graphics driver forgives it), so the code avoids it by following the
+rules strictly.
+
+## P9.5 Occupancy export
+
+The floor map can now be saved as a picture, **without any window or
+graphics card**: one pixel per 10 cm square, coloured free, occupied,
+robot or cleared, north at the top. This is the kind of map a robot's
+planner works from.
+
+![The four scenarios' maps](demos/P9.5-occupancy.png)
+
+Animation: [P9.5-occupancy.gif](demos/P9.5-occupancy.gif) (the narrow
+path's map as the robot drives).
+
+**Try it:** `./build/rubblesim --scenario configs/blocked_doorway.json
+--headless --occupancy map.png`
+
+**Tests:** a new check that runs with no window at all; all 33 automatic
+checks pass. Four planted bugs: three caught (one only after I added an
+asymmetric test, since the doorway scene looks the same upside down); one
+turned out harmless.
+
+## P9.6 Contact heatmap
+
+A new top-down picture shows **where the pushing happened** over a whole
+run: every floor square adds up how hard things pushed on each other above
+it, from black (nothing) through red and yellow to white (hardest). It
+needs no window either.
+
+![Heatmaps of the four scenarios](demos/P9.6-heatmap.png)
+
+Animation: [P9.6-heatmap.gif](demos/P9.6-heatmap.gif) (the doorway's
+heatmap building up as the robot works).
+
+The narrow path's hottest square is 40 times hotter than the doorway's:
+that's where the pile jammed between the walls while the robot kept
+pushing.
+
+**Try it:** `./build/rubblesim --scenario configs/narrow_path.json
+--headless --heatmap heat.png`
+
+**Tests:** 3 new unit tests and a new check; all 34 automatic checks
+pass. Five planted bugs, all caught.
+
+## P9.7 Pose and contact JSON
+
+For any frame, the program can now save **every object's exact position,
+rotation, speed and properties**, and **every contact** (which two objects,
+where, which way and how hard), as JSON files any program can read. The
+fields follow the project-scope PDF.
+
+![The JSON files drawn back over the sensor's picture](demos/P9.7-json.png)
+
+The picture above is made from the files alone: object numbers (blue) and
+contact points (red) land exactly on the objects, so the numbers are
+right.
+
+**Try it:** `./build/rubblesim --scenario configs/stack_collapse.json
+--headless --ticks 400 --poses poses.json --contacts contacts.json`
+
+**Tests:** 5 new unit tests and a check of a real run's files (two runs
+give byte-identical files); all 35 automatic checks pass. Five planted
+bugs, all caught.
+
+## P9.8 Metadata
+
+Every export can now come with a **metadata.json** that explains it:
+which scenario and seed, how many objects of each shape, the robot's
+blade, the timestep and frame number, the camera's exact settings
+(including the numbers vision tools use to turn pixels into 3D points),
+and a list of every file written.
+
+![Object mask with poses projected using only the metadata's camera](demos/P9.8-metadata.png)
+
+The picture proves the camera numbers are right: using only the
+metadata, each object's position (from the poses file) lands on that
+object in the mask (white crosses; 21 of 23, the other two are hidden
+behind something).
+
+While checking against the PDF, I found its contact-file field names
+differ from the ones I used in P9.7, so I renamed them to match.
+
+**Tests:** 2 new unit tests and a new check; all 36 automatic checks
+pass. Five planted bugs, all caught.
+
+## P9.9 Output layout
+
+One command now writes a **whole dataset folder** in the layout your
+PDF describes:
+
+- `output/scenario_0001/` (or the next unused number) with the
+  metadata, the replay that recreates the run, and a timing table;
+- for each chosen frame: the camera picture, depth, object mask, floor
+  map, contact heatmap, poses and contacts, each in its own folder and
+  named by frame number.
+
+![The export folder and frame 600's seven outputs](demos/P9.9-output-layout.png)
+
+Depth and object masks are now 16-bit PNGs, like real depth datasets:
+the values are exactly the same, and the files are about 30 times
+smaller.
+
+**Try it:** `./build/rubblesim --scenario configs/blocked_doorway.json
+--export-frame 0 --export-frame 300 --export-frame 600`, then look in
+`output/`.
+
+**Tests:**
+- 8 new unit tests and a new check, and all 37 automatic checks pass.
+  - Exporting twice gives identical files.
+  - Replaying the export's own recording gives identical files.
+- Seven of eight planted bugs were caught. The eighth turned out to
+  change nothing at all.
+
+## P9.10 Sensor view
+
+The app can now show **what the sensor sees, live**. Press **0** (or tick
+"Sensor camera" under Overlays) and two things appear:
+
+- a **magenta frustum** in the main view, the pyramid the sensor sees,
+  with a small triangle marking the top of its picture;
+- a **Sensor window** in the bottom-right corner, with four buttons:
+  - **Camera:** the sensor's picture;
+  - **Depth:** near is bright, far is dark;
+  - **Object IDs:** each object in its own colour;
+  - **Contacts:** the picture with this moment's contacts marked in
+    red-orange. Bigger squares mean harder pushes.
+
+![The frustum and the sensor window in contacts mode](demos/P9.10-sensor-view.png)
+
+Animation: [P9.10-sensor-view.gif](demos/P9.10-sensor-view.gif) (the
+doorway being cleared, with contact marks moving in the sensor window)
+
+The window shows exactly what an export would save at that moment.
+Reading pictures back from the graphics card makes the computer wait, so
+the window updates 10 times a second, like a real depth camera.
+
+**Try it:** `./build/rubblesim --scenario configs/blocked_doorway.json
+--sensor-view contacts`. This one opens the window, so only run it when
+you want to watch.
+
+**Tests:** 6 new unit tests and a new picture check, and all 38
+automatic checks pass. Seven planted bugs, all caught.
+
+## P9.11 Export checks
+
+Exports now **check themselves**. After writing a folder, the program
+reads it back the way an outside tool would:
+- every file is there and not empty;
+- every file has the right fields and sizes;
+- the files agree with each other. For example, every object in the
+  object mask must also be in the poses file.
+
+`--check-export` runs the same check on any export folder. Each export
+also records how long every file took and how big it is.
+
+![An export's costs and self-check, then two damaged files caught](demos/P9.11-export-checks.png)
+
+The bottom of the picture shows two files I damaged on purpose. Both
+problems are found and explained in plain words.
+
+**What the costs show:** a whole frame takes about 22 ms in the fast
+(Release) build. Most of that is compressing the PNG pictures, not
+drawing them.
+
+**Phase 9's finish line is met:** replaying a recording and exporting
+twice gives byte-identical files, and every file passes the checks.
+
+**Tests:**
+- 7 new unit tests and a new check; all 39 automatic checks pass in both
+  the debug and fast builds.
+- Seven kinds of file damage are each caught, and seven planted bugs
+  were all caught.

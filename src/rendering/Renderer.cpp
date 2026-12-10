@@ -21,19 +21,22 @@ std::optional<Renderer> Renderer::create(const std::filesystem::path &shaderDir,
       Shader::fromFiles(shaderDir / "line.vert", shaderDir / "line.frag");
   std::optional<Shader> debug = Shader::fromFiles(
       shaderDir / "debug_line.vert", shaderDir / "debug_line.frag");
-  if (!lit || !line || !debug) {
+  std::optional<Shader> id =
+      Shader::fromFiles(shaderDir / "id.vert", shaderDir / "id.frag");
+  if (!lit || !line || !debug || !id) {
     // If one loaded, its destructor deletes it here, with the context alive.
     return std::nullopt;
   }
   return Renderer(std::move(*lit), std::move(*line), std::move(*debug),
-                  std::move(assetDir));
+                  std::move(*id), std::move(assetDir));
 }
 
 Renderer::Renderer(Shader newLitShader, Shader newLineShader,
-                   Shader newDebugShader, std::filesystem::path assetDir)
+                   Shader newDebugShader, Shader newIdShader,
+                   std::filesystem::path assetDir)
     : litShader(std::move(newLitShader)), lineShader(std::move(newLineShader)),
-      debugShader(std::move(newDebugShader)), box(makeBox()),
-      cylinder(makeCylinder(32)), sphere(makeSphere(32, 16)),
+      debugShader(std::move(newDebugShader)), idShader(std::move(newIdShader)),
+      box(makeBox()), cylinder(makeCylinder(32)), sphere(makeSphere(32, 16)),
       floorGrid(makeFloorGrid(5)), quad(makeQuad()),
       assets(std::move(assetDir)),
       plainWhite(Image(1, 1, {255, 255, 255, 255})) {
@@ -80,13 +83,15 @@ Renderer::~Renderer() {
 Renderer::Renderer(Renderer &&other) noexcept
     : litShader(std::move(other.litShader)),
       lineShader(std::move(other.lineShader)),
-      debugShader(std::move(other.debugShader)), box(std::move(other.box)),
+      debugShader(std::move(other.debugShader)),
+      idShader(std::move(other.idShader)), box(std::move(other.box)),
       cylinder(std::move(other.cylinder)), sphere(std::move(other.sphere)),
       floorGrid(std::move(other.floorGrid)), quad(std::move(other.quad)),
       debugLines(std::move(other.debugLines)),
       debugLinesTop(std::move(other.debugLinesTop)),
       assets(std::move(other.assets)), plainWhite(std::move(other.plainWhite)),
       pixelHeight(other.pixelHeight), drawCalls(other.drawCalls),
+      showGrid(other.showGrid),
       instanceBuffer(std::exchange(other.instanceBuffer, 0)),
       lowFramebuffer(std::exchange(other.lowFramebuffer, 0)),
       lowColour(std::exchange(other.lowColour, 0)),
@@ -143,6 +148,40 @@ void Renderer::draw(const std::vector<DrawItem> &items, const DebugLines &lines,
   glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(target));
   // What's drawn next (the panel) is drawn at full size.
   glViewport(0, 0, framebufferWidth, framebufferHeight);
+}
+
+void Renderer::drawIds(const std::vector<DrawItem> &items, const Camera &camera,
+                       int width, int height) {
+  glViewport(0, 0, width, height);
+  glEnable(GL_DEPTH_TEST);
+  // An integer buffer is cleared with an integer: 0, nothing there.
+  const GLuint none[4] = {0, 0, 0, 0};
+  glClearBufferuiv(GL_COLOR, 0, none);
+  glClear(GL_DEPTH_BUFFER_BIT);
+  idShader.use();
+  idShader.setMat4("view", viewMatrix(camera));
+  idShader.setMat4("projection", projectionMatrix(camera, width, height));
+  idShader.setInt("albedo", 0);
+  // The same batches and instance data as the colour pass, so the mask
+  // lines up with the picture exactly.
+  for (const DrawBatch &batch : batchItems(items).batches) {
+    const Texture *texture =
+        batch.texture.empty()
+            ? nullptr
+            : textureFor(batch.texture, batch.tileMetres > 0.0F);
+    // Cut-out holes only for textures laid out on the shape (tiled floors
+    // and walls are solid).
+    idShader.setInt("cutout",
+                    texture != nullptr && batch.tileMetres <= 0.0F ? 1 : 0);
+    (texture != nullptr ? *texture : plainWhite).bind();
+    glBindBuffer(GL_ARRAY_BUFFER, instanceBuffer);
+    glBufferData(
+        GL_ARRAY_BUFFER,
+        static_cast<GLsizeiptr>(batch.instances.size() * sizeof(InstanceData)),
+        batch.instances.data(), GL_STREAM_DRAW);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    meshFor(batch.mesh).drawInstanced(static_cast<int>(batch.instances.size()));
+  }
 }
 
 void Renderer::drawScene(const std::vector<DrawItem> &items,
@@ -208,12 +247,14 @@ void Renderer::drawScene(const std::vector<DrawItem> &items,
     ++drawCalls;
   }
 
-  lineShader.use();
-  lineShader.setMat4("view", view);
-  lineShader.setMat4("projection", projection);
-  lineShader.setVec3("lineColor", {0.30F, 0.34F, 0.38F});
-  floorGrid.drawLines();
-  ++drawCalls;
+  if (showGrid) { // the floor grid is a drawing aid, not part of the scene
+    lineShader.use();
+    lineShader.setMat4("view", view);
+    lineShader.setMat4("projection", projection);
+    lineShader.setVec3("lineColor", {0.30F, 0.34F, 0.38F});
+    floorGrid.drawLines();
+    ++drawCalls;
+  }
 
   // Debug lines last, with the depth test still on: they sit in the scene,
   // hidden where an object is in front of them, so it stays clear what is

@@ -79,7 +79,11 @@ void Mesh::useInstances(unsigned int buffer) {
   }
   glVertexAttribPointer(10, 3, GL_FLOAT, GL_FALSE, stride,
                         at(offsetof(InstanceData, color)));
-  for (GLuint location = 3; location <= 10; ++location) {
+  // The object id (P9.4): an integer attribute, so the I in IPointer; a
+  // plain pointer would convert it to a float on the way.
+  glVertexAttribIPointer(11, 1, GL_UNSIGNED_INT, stride,
+                         at(offsetof(InstanceData, maskId)));
+  for (GLuint location = 3; location <= 11; ++location) {
     glEnableVertexAttribArray(location);
     // 1: advance once per copy, not once per vertex.
     glVertexAttribDivisor(location, 1);

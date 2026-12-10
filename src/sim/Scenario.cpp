@@ -5,6 +5,7 @@
 #include <glm/geometric.hpp>
 #include <glm/gtc/constants.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <initializer_list>
@@ -518,6 +519,37 @@ CameraSpec readCamera(const json &node, const std::string &where) {
   return camera;
 }
 
+SensorSpec readSensor(const json &node, const std::string &where) {
+  checkObject(
+      node, where,
+      {"position", "look_at", "fov_degrees", "near", "far", "width", "height"});
+  SensorSpec sensor;
+  read(node, "position", where, sensor.position);
+  read(node, "look_at", where, sensor.lookAt);
+  read(node, "fov_degrees", where, sensor.verticalFovDegrees, 5.0F, 150.0F);
+  read(node, "near", where, sensor.nearMetres, 0.01F, 10.0F);
+  read(node, "far", where, sensor.farMetres, 0.5F, 1000.0F);
+  std::int64_t width = sensor.width;
+  std::int64_t height = sensor.height;
+  readWhole(node, "width", where, width, 16, 4096);
+  readWhole(node, "height", where, height, 16, 4096);
+  sensor.width = static_cast<int>(width);
+  sensor.height = static_cast<int>(height);
+  if (sensor.farMetres <= sensor.nearMetres) {
+    fail(where, "far must be beyond near");
+  }
+  const glm::vec3 view = sensor.lookAt - sensor.position;
+  if (glm::length(view) < 1e-3F) {
+    fail(where, "position and look_at must differ");
+  }
+  // Looking straight up or down leaves "up" in the picture undefined.
+  if (glm::length(glm::cross(glm::normalize(view), glm::vec3(0, 1, 0))) <
+      1e-3F) {
+    fail(where, "the sensor can't look straight up or down; tilt it a little");
+  }
+  return sensor;
+}
+
 PathSpec readPath(const json &node, const std::string &where) {
   checkObject(node, where, {"name", "min", "max"});
   if (!node.contains("min") || !node.contains("max")) {
@@ -557,11 +589,13 @@ std::vector<DriveStep> readDrive(const json &list, const std::string &where) {
 }
 
 Scenario readScenario(const json &root, const ObjectCatalogue *catalogue) {
-  checkObject(root, "",
-              {"name", "seed", "steps_per_second", "physics", "gravity",
-               "damping", "cell_size", "arena", "pusher", "objects", "generate",
-               "random_objects", "room", "look", "path", "drive", "run_seconds",
-               "cameras", "outputs"});
+  checkObject(root, "", {"name",      "seed",        "steps_per_second",
+                         "physics",   "gravity",     "damping",
+                         "cell_size", "arena",       "pusher",
+                         "objects",   "generate",    "random_objects",
+                         "room",      "look",        "path",
+                         "drive",     "run_seconds", "sensor",
+                         "cameras",   "outputs"});
   Scenario scenario;
   if (!root.contains("name")) {
     fail("/", "a scenario needs a \"name\"");
@@ -635,6 +669,9 @@ Scenario readScenario(const json &root, const ObjectCatalogue *catalogue) {
   }
   if (root.contains("drive")) {
     scenario.drive = readDrive(arrayAt(root, "drive", ""), "/drive");
+  }
+  if (root.contains("sensor")) {
+    scenario.sensor = readSensor(root.at("sensor"), "/sensor");
   }
   if (root.contains("run_seconds")) {
     float seconds = 0.0F;
@@ -802,6 +839,18 @@ std::optional<std::uint64_t> runTicks(const Scenario &scenario) {
   }
   return static_cast<std::uint64_t>(std::llround(
       static_cast<double>(*scenario.runSeconds) * scenario.stepsPerSecond));
+}
+
+SensorSpec sensorOf(const Scenario &scenario) {
+  if (scenario.sensor) {
+    return *scenario.sensor;
+  }
+  const float size = std::max(scenario.arena.width, scenario.arena.depth);
+  SensorSpec sensor;
+  sensor.position = {0.0F, 0.8F * size, 0.8F * size};
+  sensor.lookAt = {0.0F, 0.0F, 0.0F};
+  sensor.farMetres = 3.0F * size;
+  return sensor;
 }
 
 } // namespace rubblesim

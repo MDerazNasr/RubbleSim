@@ -8,19 +8,28 @@
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <span>
 #include <vector>
 
+#include "rubblesim/app/ControlPanel.h"
 #include "rubblesim/app/DemoScene.h"
 #include "rubblesim/app/Input.h"
+#include "rubblesim/export/ExportStats.h"
+#include "rubblesim/export/Metadata.h"
+#include "rubblesim/profiling/BenchmarkCsv.h"
 #include "rubblesim/profiling/FrameProfile.h"
+#include "rubblesim/rendering/Depth.h"
+#include "rubblesim/rendering/IdMask.h"
 #include "rubblesim/rendering/OrbitCamera.h"
 #include "rubblesim/rendering/Renderer.h"
 #include "rubblesim/rendering/RobotAnimator.h"
+#include "rubblesim/rendering/SensorView.h"
 #include "rubblesim/rendering/Texture.h"
 #include "rubblesim/replay/Keyframes.h"
 #include "rubblesim/replay/Player.h"
 #include "rubblesim/replay/Recording.h"
 #include "rubblesim/replay/Timeline.h"
+#include "rubblesim/sim/ContactHeatmap.h"
 #include "rubblesim/sim/FixedStepClock.h"
 #include "rubblesim/sim/InputSource.h"
 #include "rubblesim/sim/Occupancy.h"
@@ -41,6 +50,17 @@
 struct GLFWwindow;
 
 namespace rubblesim {
+// One moment through the sensor (P9.1 to P9.4).
+struct SensorCapture {
+  Image picture;
+  std::optional<DepthImage> depth;
+  std::optional<IdImage> ids;
+};
+
+// Checks an export folder (P9.11) and prints what it found. Returns the exit
+// code: 0 if everything is valid. Needs no window.
+int checkExport(const std::filesystem::path &folder);
+
 class Application {
 public:
   Application();
@@ -85,6 +105,34 @@ public:
   void writeBenchmarkTo(std::filesystem::path path) {
     csvPath = std::move(path);
   }
+  // With a screenshot, also save the sensor camera's view (P9.1).
+  void saveSensorTo(std::filesystem::path path) {
+    sensorPath = std::move(path);
+  }
+  // With it, the sensor's depth in millimetres (P9.3): a 16-bit PGM, and a
+  // preview PNG beside it.
+  void saveDepthTo(std::filesystem::path path) { depthPath = std::move(path); }
+  // With it, the object-ID mask (P9.4): a 16-bit PGM of object id + 1 per
+  // pixel, and a coloured preview beside it.
+  void saveIdsTo(std::filesystem::path path) { idsPath = std::move(path); }
+  // At the end of a headless run or with a screenshot: the floor map as a
+  // PNG, one pixel per cell (P9.5).
+  void saveOccupancyTo(std::filesystem::path path) {
+    occupancyPath = std::move(path);
+  }
+  // metadata.json for the run's exports (P9.8).
+  void saveMetadataTo(std::filesystem::path path) {
+    metadataPath = std::move(path);
+  }
+  // Likewise the final frame's poses and contacts as JSON (P9.7).
+  void savePosesTo(std::filesystem::path path) { posesPath = std::move(path); }
+  void saveContactsTo(std::filesystem::path path) {
+    contactsPath = std::move(path);
+  }
+  // Likewise the contact heatmap of the whole run (P9.6).
+  void saveHeatmapTo(std::filesystem::path path) {
+    heatmapPath = std::move(path);
+  }
   // Where it writes its one-row summary (P8.5), if anywhere.
   void writeSummaryTo(std::filesystem::path path) {
     summaryPath = std::move(path);
@@ -96,6 +144,11 @@ public:
 
   // Draws the control panel into screenshots too (for demo pictures).
   void showPanelInScreenshots() { panelInScreenshots = true; }
+  // Shows the sensor window (and its frustum) in this mode (P9.10).
+  void showSensorView(SensorMode mode) {
+    sensorMode = mode;
+    overlays.set(Overlay::Sensor, true);
+  }
 
   // A scripted run's length in ticks (the scenario's run_seconds), if any.
   std::optional<std::uint64_t> scriptedRunTicks() const;
@@ -111,6 +164,13 @@ public:
   // returns the exit code (0 on success). For checking rendering automatically.
   // ticks: how many simulation steps to run before drawing.
   int saveScreenshot(const std::filesystem::path &path, int ticks = 0);
+
+  // Runs the scenario (or replay) to the last of `frames`, saving every
+  // output of each frame into the next root/scenario_NNNN folder in the
+  // scope's layout, with metadata.json, replay.json and benchmark.csv
+  // (P9.9). Draws offscreen; no window appears. Returns the exit code.
+  int exportFrames(const std::filesystem::path &root,
+                   std::span<const std::uint64_t> frames);
 
 private:
   // void = does not return value
@@ -174,8 +234,40 @@ private:
   // prints the metrics and pauses (once per run).
   void checkScriptedRun();
   bool reportedRun = false;
-  std::optional<std::filesystem::path> csvPath;     // P8.3
-  std::optional<std::filesystem::path> summaryPath; // P8.5
+  std::optional<std::filesystem::path> csvPath;       // P8.3
+  std::optional<std::filesystem::path> summaryPath;   // P8.5
+  std::optional<std::filesystem::path> sensorPath;    // P9.1
+  std::optional<std::filesystem::path> depthPath;     // P9.3
+  std::optional<std::filesystem::path> idsPath;       // P9.4
+  std::optional<std::filesystem::path> occupancyPath; // P9.5
+  std::optional<std::filesystem::path> heatmapPath;   // P9.6
+  std::optional<std::filesystem::path> posesPath;     // P9.7
+  std::optional<std::filesystem::path> contactsPath;  // P9.7
+  bool saveFrameJson();
+  std::optional<std::filesystem::path> metadataPath; // P9.8
+  bool saveMetadata();
+  MetadataInput metadataInput() const; // all but the outputs
+  // What a benchmark CSV's rows say they ran on; `drawn` adds the GPU.
+  BenchmarkInfo benchmarkInfo(const char *mode, bool drawn) const;
+  std::optional<ContactHeatmap> heatmap; // every step's pushes, added up
+  bool saveHeatmap();
+  // Saves the floor map if asked; false if it couldn't.
+  bool saveOccupancy();
+  // Draws the sensor's view offscreen and saves it as a PPM.
+  bool saveSensorFrame(const std::filesystem::path &path);
+  // The scenario's sensor, or the default one for the demo scene.
+  SensorSpec sensorSpec() const;
+  // Draws the sensor's view offscreen and reads it back: the picture, and
+  // depth and ids if asked (each read waits for the GPU).
+  SensorCapture captureSensor(bool withDepth, bool withIds);
+  // The sensor window's picture (P9.10), redrawn while its overlay is on:
+  // every call if `always`, else at most 10 times a second.
+  void updateSensorView(bool always);
+  std::chrono::steady_clock::time_point lastSensorView;
+  SensorMode sensorMode = SensorMode::Camera;
+  std::optional<Texture> sensorTexture;
+  double sensorViewSeconds = 0.0;            // what the last update cost
+  std::optional<ScreenRect> sensorImageRect; // where the window drew it
   bool announcedTakeover = false;
   PathTimeline pathTimeline; // the path's clearance over time (P7.13)
   // Adds a sample to pathTimeline when one is due (updating the floor map).
@@ -235,6 +327,14 @@ private:
   std::vector<CameraSpec> cameraPresets;
   bool panelStarted = false;
   bool panelInScreenshots = false;
+  // Depth and id previews (PNG for people) beside the exact files; an
+  // export run (P9.9) leaves them out of its layout.
+  bool writePreviews = true;
+  std::filesystem::path replaySource; // the recording loaded, if any
+  // Saves every output of the current frame into `folder` (P9.9), adding
+  // each file's time and size to `timings` (P9.11).
+  bool exportFrame(const std::filesystem::path &folder,
+                   std::vector<ExportTiming> &timings);
   int pixelHeight = 0;   // the pixel look's rows; 0 for off
   int pixelOnRows = 240; // what P switches it to when it's off
 };

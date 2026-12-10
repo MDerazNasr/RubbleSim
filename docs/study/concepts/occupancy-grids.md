@@ -166,6 +166,50 @@ sample due?" allows a millionth of a second; without it every sample would
 land a tick late. (Our world computes tick × timestep, which happens to
 land a hair above, but the timeline shouldn't depend on that.)
 
+## Exporting the map (P9.5)
+
+The grid already lives in the core with no graphics, and P7.10 already
+turned it into an image (one pixel per cell). Exporting is just saving
+that image: `--occupancy map.png` works **headless**, with no window or
+GPU at all, which is how a robot's mapping pipeline would run.
+
+- **One pixel per cell**: 10 cm cells over a 10 × 10 m arena make a
+  100 × 100 PNG. Scaling it up for viewing is the viewer's job; the file
+  holds the data.
+- **Colours are labels**: free (38, 36, 40), occupied (214, 128, 52),
+  robot (70, 150, 240), cleared (90, 220, 110). The metadata (P9.8) will
+  record this legend with the cell size and the corner's position, so a
+  tool can turn pixels back into metres.
+- **North at the top**: row 0 is the lowest z. ROS map images put +y at
+  the top instead; converting is a flip, recorded in the metadata.
+
+## A contact heatmap (P9.6)
+
+The occupancy map says where things **are**; a heatmap says where they
+**pushed**. Same cells over the floor, but each cell adds up a number over
+the whole run:
+
+- Every step, each contact has a point and a **normal impulse**: how hard
+  the solver pushed the two objects apart that step, in newton-seconds
+  (force × time). The impulse goes to the cell under the contact point.
+- Added over the run, a cell's total is the force it saw, summed over time.
+  A crate resting on another adds its weight × 1/120 s every step; a shove
+  adds a lot at once.
+- Only pushes count (impulses are never negative in our solver, but a
+  planted "pull" would be clamped away).
+
+**Picturing it.** Totals range over thousands of times (a resting
+domino against the robot ramming a jam into a wall), so a linear colour
+scale shows only the very hottest cell. A **logarithmic** scale,
+log(1 + value / unit) / log(1 + largest / unit) with the unit a thousandth
+of the largest, makes a thousandth of the maximum still visible (10% up the
+ramp). The ramp runs black → red → orange → yellow → white ("hot metal").
+
+What the four runs show: the doorway's heat is where the rubble was
+shoved into and through the gap; the narrow path's hottest cells are
+where the pile jammed between the walls (26,000 N s: the kinematic blade
+pressing on an immovable jam).
+
 ## How to say it in an interview
 
 - **Robotics:** "An occupancy grid of the arena at 10 cm: each object's

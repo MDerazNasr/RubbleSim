@@ -102,6 +102,89 @@ The GPU does this for every vertex; doing it on the CPU lets you pin text
 Use the size the 2D layer draws at: Dear ImGui works in window units, which
 on a high-density display are half the framebuffer's pixels.
 
+## A sensor camera, and from a point to a pixel (P9.1)
+
+The window's camera is for people: it moves with the mouse and its size
+is the window's. A robot's camera is **fixed**: mounted somewhere, pointing
+somewhere, with a set resolution. RubbleSim's **sensor** is that second
+camera: a position, a point to look at, a field of view, near and far
+limits, and an image size (640 × 480 by default), drawn into its own
+offscreen framebuffer so the window never affects it.
+
+**From a world point to a pixel** is the same pipeline the GPU runs, done
+on the CPU:
+
+1. view matrix × point: into the camera's frame (camera at the origin,
+   looking down −z);
+2. projection matrix: into **clip space**; w holds the depth;
+3. divide by w (**perspective divide**): normalised device coordinates,
+   −1 to 1 across the picture; far things shrink here;
+4. to pixels: x = (ndc.x + 1) / 2 × width, y = (1 − ndc.y) / 2 × height.
+
+The flip in step 4 matters: in NDC, y points **up**; in image files, rows
+count **down** from the top. Points behind the camera (w ≤ 0), nearer than
+near, past far (|ndc.z| > 1) or outside the picture have no pixel.
+
+This function is how later exports are checked: the object-ID mask
+(P9.4) must show object 5 exactly where object 5's position projects.
+
+## Camera intrinsics: the sensor as numbers (P9.8)
+
+Robotics and vision tools describe a camera by its **pinhole
+intrinsics**, four numbers in pixels:
+
+- **fx, fy** (focal lengths): how many pixels one unit of sideways
+  distance covers at one unit of depth. From the vertical field of view:
+  fy = (height / 2) / tan(fov / 2); with square pixels fx = fy.
+- **cx, cy** (principal point): where the optical axis hits the image,
+  here its centre: (width / 2, height / 2).
+
+With them, a point in the camera's frame (x right, y up, z forward) lands
+on pixel u = cx + fx · x / z, v = cy − fy · y / z (minus: rows count down).
+Plus the **extrinsics** (where the camera is and which way it looks) and
+any tool can project the world into our images, or back-project a depth
+pixel into 3D: X = (u − cx) · d / fx, Y = (cy − v) · d / fy, Z = d.
+
+metadata.json records both, and the check uses them exactly that way:
+projecting each object's centre from poses.json lands on that object in
+the ID mask (21 of 23; two are hidden behind others).
+
+## The frustum: what a camera can see (P9.10)
+
+A camera sees a **frustum**: a pyramid with its tip at the lens and its
+top cut off at the near plane. To draw it, we need the four corners of
+the image at some distance `d` in front of the lens. The steps are:
+
+1. Build the camera's own three directions, the same way the view matrix
+   does:
+   - **forward** points at the look-at point;
+   - **right** is forward × world-up (the cross product), normalised;
+   - **up** is right × forward.
+2. Work out how big the image is at distance `d`:
+   - half its height is `d · tan(fov / 2)`;
+   - half its width is that height times width / height.
+3. The four corners are the centre point (lens + forward · d) moved left
+   or right by half the width and up or down by half the height.
+
+We draw the lines from the lens to each corner, the rectangle at the
+look-at distance, and a small triangle on the top edge. The triangle
+shows which way is "up" in the picture, as Blender and RViz do.
+
+To test it, take the point halfway from the centre to a corner and
+project it. It must land a quarter of the way into the image from that
+corner. This checks the frustum and the projection against each other.
+
+**Reading the GPU back costs time.** `glReadPixels` makes the CPU wait
+until the GPU has finished drawing, which is called a *pipeline stall*.
+Normally the CPU queues up work and moves on while the GPU draws. The
+live sensor view therefore refreshes 10 times a second, a common rate
+for depth cameras and lidars, and reads back only what the chosen view
+needs.
+
+The professional fix is to avoid waiting:
+- copy into a *pixel buffer object* (PBO), a GPU-side buffer;
+- read it on a later frame, when the GPU has had time to finish.
+
 ## How to say it in an interview
 
 > "Vertices go from model to world with the model matrix, to view space with the

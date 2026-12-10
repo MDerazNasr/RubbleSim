@@ -43,6 +43,7 @@ struct FrameSections {
   double broadphaseSeconds = 0.0; // the part spent finding pairs
   double contactSeconds = 0.0;    // the part spent on contacts
   double renderSeconds = 0.0;     // building and sending the draw calls
+  double exportSeconds = 0.0;     // writing a frame's files (P9.9)
   // Whether the engine reported its broadphase and contact time (the box
   // engine does; MuJoCo does those inside one call we can't split).
   bool phasesMeasured = false;

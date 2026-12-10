@@ -24,8 +24,8 @@ public:
   // Draws each pair of indices as a line, for data such as makeFloorGrid().
   void drawLines() const;
 
-  // Instancing (P8.8): reads per-copy data (InstanceData, Batching.h) from
-  // `buffer` as attributes 3 to 10, one element per copy. Call once; the
+  // Instancing (P8.6): reads per-copy data (InstanceData, Batching.h) from
+  // `buffer` as attributes 3 to 11, one element per copy. Call once; the
   // mesh's vertex array remembers it.
   void useInstances(unsigned int buffer);
   // Draws `count` copies in one call, each with its own instance data.

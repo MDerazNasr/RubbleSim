@@ -5,6 +5,7 @@
 
 #include <glm/vec3.hpp>
 
+#include <cstdint>
 #include <string>
 
 namespace rubblesim {
@@ -24,6 +25,9 @@ struct DrawItem {
   // A flat picture (P7.6): drawn as a 1 x 1 square facing its local +z,
   // scaled by the transform, instead of the shape.
   bool flat = false;
+  // For the object-ID mask (P9.4): the simulated object this shows, plus 1;
+  // 0 for things that aren't objects (pictures on walls).
+  std::uint32_t maskId = 0;
 };
 
 } // namespace rubblesim

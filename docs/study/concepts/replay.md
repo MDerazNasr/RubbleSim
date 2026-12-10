@@ -229,6 +229,29 @@ numbers" is a property of the code, not of keeping three print-outs in
 step. A check runs each scenario twice headless and once drawn and compares
 every line.
 
+## Exporting a frame's state (P9.7)
+
+Recordings store **inputs**; exports store **state**, for tools that
+don't run our simulator: a frame's poses and contacts as JSON, in the
+fields the project scope lists.
+
+- **Poses:** per object: id, shape, size, position, orientation (a unit
+  quaternion, w x y z), linear and angular velocity, mass, friction,
+  restitution, static / kinematic / sleeping, and its bounding box; plus
+  which object is the robot.
+- **Contacts:** per touching pair: the two ids (lower first), the contact
+  point, the normal (from the first towards the second), relative
+  velocity, penetration, and the impulse along the normal (its strength)
+  and across it (friction).
+- **Exact numbers.** A float is written as the shortest decimal that
+  reads back to the same double (0.1F appears as 0.10000000149011612),
+  so files from two identical runs are byte-identical and P9.11 can
+  compare exports exactly. Rounding to "nice" decimals would lose that.
+- **Ordered fields** (nlohmann's `ordered_json`): the keys come out in the
+  order written, so the files read naturally and diff cleanly.
+- **Versioned:** `"format": "rubblesim.poses", "version": 1`, the same
+  habit as the recording format.
+
 ## How to say it in an interview
 
 - **Robotics/simulation:** "Because the simulation is deterministic, a

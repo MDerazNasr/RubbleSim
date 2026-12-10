@@ -35,17 +35,25 @@ public:
   // The pixel look (P7.9): draw the scene `height` rows tall and scale it
   // up to the window with each pixel a crisp square; 0 turns it off.
   void setPixelHeight(int height) { pixelHeight = height; }
+  // The floor grid (a drawing aid): on unless a sensor is drawing (P9.1).
+  void setShowGrid(bool on) { showGrid = on; }
   int pixelLook() const { return pixelHeight; }
   // How many draw calls the last draw() made (P8.2): one per mesh part, the
   // floor grid and each non-empty debug line layer.
   std::size_t lastDrawCalls() const { return drawCalls; }
+
+  // The object-ID pass (P9.4): into the bound framebuffer, which must have
+  // an unsigned-integer colour buffer, writes each pixel's DrawItem maskId
+  // (0 where nothing is drawn). Pictures on walls are left out.
+  void drawIds(const std::vector<DrawItem> &items, const Camera &camera,
+               int width, int height);
 
   void draw(const std::vector<DrawItem> &items, const DebugLines &lines,
             const Camera &camera, int framebufferWidth, int framebufferHeight);
 
 private:
   Renderer(Shader newLitShader, Shader newLineShader, Shader newDebugShader,
-           std::filesystem::path assetDir);
+           Shader newIdShader, std::filesystem::path assetDir);
 
   const Mesh &meshFor(Shape shape) const;
   // Everything draw() draws, into whatever framebuffer is bound, at this
@@ -62,6 +70,7 @@ private:
   Shader litShader;
   Shader lineShader;
   Shader debugShader;
+  Shader idShader; // the object-ID pass (P9.4)
   Mesh box;
   Mesh cylinder;
   Mesh sphere;
@@ -75,6 +84,7 @@ private:
   Texture plainWhite;
   int pixelHeight = 0;
   std::size_t drawCalls = 0;
+  bool showGrid = true;
   unsigned int instanceBuffer = 0; // per-copy data for instanced draws
   // The pixel look's offscreen framebuffer: a colour texture and a depth
   // buffer, at lowSize.

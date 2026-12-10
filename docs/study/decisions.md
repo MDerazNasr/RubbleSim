@@ -1254,3 +1254,193 @@ records the reasoning in a form you can say out loud.
 - **Alternatives:** a hand-written table (drifts); committing raw frames
   (large, churn on every run); best-of-runs (flatters).
 - **Why:** meets Phase 8's "done when" literally, and stays true.
+
+## D92. The sensor: a fixed camera with its own framebuffer (P9.1)
+
+- **Chose:** `"sensor"` in the scenario (position, look_at, fov, near,
+  far, width, height; checked), `sensorOf` with a default above the
+  arena's front edge seeing the whole floor; `projectToPixel` (core) for
+  checks; the app draws it into an `OffscreenTarget` with no debug lines,
+  no grid and no pixel look; `--sensor FILE` with `--screenshot` saves it
+  (PPM for now; PNG in P9.2).
+- **Alternatives:** export the window (depends on window size, view and
+  overlays); mount it on the robot now (useful later; a fixed view makes
+  frames comparable across runs).
+- **Why:** exports must not depend on how someone happens to be looking.
+
+## D93. RGB export: read RGBA, flip once in the core, PNG by extension (P9.2)
+
+- **Chose:** the sensor reads RGBA with glReadPixels, `fromBottomUpRows`
+  (core, tested) flips it to top-row-first, and `--sensor FILE.png` saves
+  a PNG (stb_image_write) while any other name saves a PPM (`savePpm`).
+- **Alternatives:** flip while rendering (a negative-height projection:
+  also flips triangle winding and culling); stb's
+  `stbi_flip_vertically_on_write` (a global flag affecting every write).
+- **Why:** one explicit, testable flip; everything after it is
+  conventional image data.
+
+## D94. Depth: axis depth in millimetres, 16-bit PGM, 0 = no return (P9.3)
+
+- **Chose:** read GL_DEPTH_COMPONENT as floats from the sensor's FBO,
+  `linearDepth` (inverse projection), `depthFromBuffer` (flip, round to
+  mm, cap 65,535, background 0), `savePgm16` (P5, big-endian),
+  `depthPreview` (stretched to the image's own nearest → white and
+  furthest → dark grey; nothing → black); `--depth FILE.pgm` with
+  `--sensor`, preview beside it.
+- **Alternatives:** float32 files (TIFF/EXR, bigger, more dependencies);
+  write linear depth from the fragment shader into a colour target (an
+  extra pass, precision games); range along the ray (less common in
+  datasets); 16-bit PNG (stb can't write it).
+- **Why:** matches depth-camera conventions; exact and simple to read;
+  validated analytically.
+
+## D95. Object-ID mask: R32UI target, flat ids per instance, id + 1 (P9.4)
+
+- **Chose:** `DrawItem::maskId` (object id + 1; the robot model takes
+  the pusher's; wall pictures 0), carried per instance (location 11,
+  glVertexAttribIPointer); `id.vert/id.frag` write it with the same
+  batches, depth test and cut-out discard; an `OffscreenTarget` of kind
+  Ids (GL_R32UI); read with GL_RED_INTEGER; `idsFromBuffer`, `saveIdPgm`
+  (16-bit), `idPreview` (golden-ratio hues); `--ids FILE.pgm`.
+- **Alternatives:** encode ids as RGB colours (blending at edges unless
+  every state is perfect; harder to read back); a separate per-object
+  draw (one call per object again); 32-bit TIFF (more dependencies; 16
+  bits hold 65,535 objects).
+- **Why:** exact by construction, lined up with the colour image.
+
+## D96. Occupancy export: the core grid's picture, one pixel per cell (P9.5)
+
+- **Chose:** `--occupancy FILE.png` with `--headless` or `--screenshot`
+  saves `occupancyImage(grid, Now)` (P7.10's picture) after the run; no
+  GPU; the demo scene (no map) is refused.
+- **Alternatives:** ROS-style grey levels (free 254, occupied 0, unknown
+  205: no "robot" or "cleared"); scaled-up images (bigger, same data);
+  a CSV of cells (bulkier, less viewable).
+- **Why:** reuses tested code; four states stay distinct; the metadata
+  will carry the legend and geometry.
+
+## D97. Contact heatmap: impulse per 10 cm cell, log colour scale (P9.6)
+
+- **Chose:** `ContactHeatmap` (core, same cell layout as the occupancy
+  grid) adds every step's normal impulses (clamped at 0) at each contact
+  point's (x, z); the app keeps one per scenario run, cleared with the
+  other measurements; `heatmapImage` uses a hot-metal ramp on a log scale
+  (unit = largest / 1000); `--heatmap FILE.png` headless or with a
+  screenshot, printing the hottest cell and the total.
+- **Alternatives:** count contacts (ignores strength); peak impulse per
+  cell (one hit dominates); linear scale (only the hottest cell visible);
+  splat impulses over neighbouring cells (smoother, less exact).
+- **Why:** physically meaningful totals, readable picture, no GPU.
+
+## D98. Pose and contact JSON: scope fields, exact floats, ordered keys (P9.7)
+
+- **Chose:** `export/FrameExport` (core): `posesJson` and `contactsJson`
+  with `"format"`, `"version": 1`, frame and time; poses carry the scope's
+  object-state fields plus size and is_kinematic, orientation as named
+  w/x/y/z; contacts carry ids, point, normal, relative velocity,
+  penetration, normal and friction impulse; floats as shortest round-trip
+  doubles; `ordered_json`; `--poses` / `--contacts` for the last frame.
+- **Alternatives:** one combined file (the scope lists separate folders);
+  CSV (nested data doesn't fit); quaternions as arrays (component order
+  ambiguity); rounding to 6 decimals (loses exact comparison).
+- **Why:** matches the scope's layout; exact for P9.11; readable.
+
+## D99. metadata.json: the scope's fields plus how to read the exports (P9.8)
+
+- **Chose:** `export/Metadata` (core): the ten scope fields (object_types
+  as counts per shape; robot_tool_type as the blade's dimensions;
+  camera_params with position, look-at, fov, near/far, size, pinhole
+  intrinsics and image origin), plus conventions (units, depth in mm along
+  the axis, id + 1, floor grid geometry and the occupancy legend from
+  `cellColour`) and the build; `--metadata FILE`, written last so it lists
+  every output. Contact JSON renamed to the scope's names (frame_id,
+  contact_pairs, contact_position, contact_normal, contact_strength_proxy).
+- **Alternatives:** a 4 × 4 projection matrix instead of intrinsics (less
+  familiar to vision tools); a legend in a separate file; keeping P9.7's
+  shorter names (not the schema).
+- **Why:** a file a tool can use to interpret every export without our
+  code, checked by projecting poses into the mask.
+
+## D100. Export runs: the scope's folder, frames named by tick, 16-bit PNG (P9.9)
+
+- **Chose:** `--export-frame N` (repeatable) with `--output DIR`
+  (default `output`). It writes the next free `scenario_NNNN` folder:
+  - `frames/<kind>/frame_NNNN.<ext>` for the 7 kinds, numbered by tick;
+  - `replay.json`, recorded during the run or copied from the replay;
+  - `benchmark.csv`, one row per tick with `export_ms`;
+  - `metadata.json` last, with relative path patterns and
+    `exported_frames`.
+
+  Depth and ids are written as 16-bit greyscale PNGs, through our own
+  chunk writer with stb's zlib. Previews are left out of the layout.
+  Videos wait for Phase 10.
+- **Alternatives:**
+  - Keep PGM. It's exact, but not the scope's PNG and about 30 times
+    larger.
+  - Add libpng or zlib as a dependency for 16-bit PNG.
+  - Number frames by export order (0, 1, 2), which would no longer match
+    `frame_id`.
+  - Overwrite `scenario_0001`, which loses earlier exports.
+  - Use absolute paths in the metadata, which breaks if the folder is
+    moved.
+- **Why:**
+  - It's the scope's layout.
+  - The folder describes itself and can be moved.
+  - It can be regenerated from its own replay, byte for byte.
+  - It adds no new dependency.
+
+## D101. The live sensor view: overlay 0, its own window, 10 Hz (P9.10)
+
+- **Chose:**
+  - Overlay 10, "sensor" (key 0, off at start). It draws the frustum
+    (lens to the image corners at the look-at distance, the rectangle,
+    an up-triangle and a target cross, on top) and opens a fixed
+    bottom-right "Sensor" window.
+  - The window has four modes, all made by the same `captureSensor` as
+    the exports: camera, depth preview, ID preview, and contacts marked
+    on the picture.
+  - The picture refreshes at most 10 times a second in the window, and
+    every time in screenshots.
+  - `--sensor-view MODE` opens it from the command line.
+- **Alternatives:**
+  - A section inside the control panel. That panel is already taller
+    than the screen.
+  - Refreshing every frame, which costs 10 to 30 ms in Debug because
+    `glReadPixels` stalls.
+  - Asynchronous readback through PBOs: no stall, but more code. Noted
+    as the next step if it's ever needed.
+  - Showing the contact heatmap instead. It is a floor map, not the
+    sensor's view, and is exported already.
+  - Drawing the frustum to the far plane, 30 m away, which would leave
+    the screen.
+- **Why:**
+  - What the window shows is exactly what an export saves, and the
+    check proves it.
+  - It costs nothing while off.
+  - 10 Hz is a realistic sensor rate.
+
+## D102. Exports check themselves; schemas as tables; costs per file (P9.11)
+
+- **Chose:**
+  - `export/ExportCheck` (core), in four steps: presence, schemas
+    (`{name, kind}` tables per file type), value checks (unit length, no
+    negative push, unique ids), and cross-file checks (mask ids and
+    contact ids are in the poses; frame ids match file names; picture
+    sizes match the camera and the grid; depth and ids are 16-bit).
+    Problems are sentences.
+  - Each export run checks itself last and fails if anything is wrong.
+    `--check-export DIR` runs the same check on any folder.
+  - `export/ExportStats`: every file's time and size go into
+    `export_stats.csv`, with a per-kind summary printed. Timings stay out
+    of metadata.json.
+- **Alternatives:**
+  - A JSON Schema file and a validator library: a new dependency, and it
+    can't express the cross-file checks.
+  - A Python-only validator: doesn't ship with the app.
+  - Checking only in tests: users' exports would go unchecked.
+  - Timings in the metadata: two exports would no longer be identical.
+- **Why:**
+  - The data's reader is the customer, so the checks read the data the
+    way a reader would.
+  - The checker ships with the app, and is proven by fault injection.
+  - The costs are measured: PNG compression dominates.

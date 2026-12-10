@@ -44,6 +44,7 @@ std::vector<DrawItem> drawList(const FrameSnapshot &frame, const Scene &scene,
 void debugLinesFor(const FrameSnapshot &frame, const TrajectoryTrails &trails,
                    const OverlaySettings &overlays, DebugLines &lines,
                    const OccupancyGrid *floorMap = nullptr,
-                   const PathSpec *path = nullptr);
+                   const PathSpec *path = nullptr,
+                   const SensorSpec *sensor = nullptr);
 
 } // namespace rubblesim

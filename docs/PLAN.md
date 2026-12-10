@@ -366,17 +366,17 @@ Goal: honest measurements, taken before visual polish.
 
 Goal: write robot-relevant data for any chosen frame. Concepts: framebuffers, reading pixels back.
 
-- [ ] **P9.1 Offscreen framebuffer** — fixed sensor camera at a fixed resolution, independent of the window.
-- [ ] **P9.2 RGB export** — PNG, flipped to top-left origin.
-- [ ] **P9.3 Depth export** — [core] linearize to meters and save 16-bit PGM in millimeters (stb cannot write 16-bit PNG); add an 8-bit preview PNG.
-- [ ] **P9.4 Object ID mask** — integer render target; save IDs without blending or antialiasing.
-- [ ] **P9.5 Occupancy export** — PNG from the core grid, no OpenGL needed.
-- [ ] **P9.6 Contact heatmap** — accumulate impulse per cell over time; export a top-down PNG.
-- [ ] **P9.7 Pose and contact JSON** — per frame, following the PDF schema.
-- [ ] **P9.8 Metadata** — `metadata.json` with every field in the PDF schema.
-- [ ] **P9.9 Output layout** — write `output/scenario_0001/` as the PDF describes; support `--export-frame`.
-- [ ] **P9.10 Sensor view** — show depth, ID or contact output in the app, with the camera frustum in the main view.
-- [ ] **P9.11 Export checks** — validate schemas, confirm mask IDs exist in the pose file, time each export and record file sizes.
+- [x] **P9.1 Offscreen framebuffer** — fixed sensor camera at a fixed resolution, independent of the window.
+- [x] **P9.2 RGB export** — PNG, flipped to top-left origin.
+- [x] **P9.3 Depth export** — [core] linearize to meters and save 16-bit PGM in millimeters (stb cannot write 16-bit PNG); add an 8-bit preview PNG.
+- [x] **P9.4 Object ID mask** — integer render target; save IDs without blending or antialiasing.
+- [x] **P9.5 Occupancy export** — PNG from the core grid, no OpenGL needed.
+- [x] **P9.6 Contact heatmap** — accumulate impulse per cell over time; export a top-down PNG.
+- [x] **P9.7 Pose and contact JSON** — per frame, following the PDF schema.
+- [x] **P9.8 Metadata** — `metadata.json` with every field in the PDF schema.
+- [x] **P9.9 Output layout** — write `output/scenario_0001/` as the PDF describes; support `--export-frame`.
+- [x] **P9.10 Sensor view** — show depth, ID or contact output in the app, with the camera frustum in the main view.
+- [x] **P9.11 Export checks** — validate schemas, confirm mask IDs exist in the pose file, time each export and record file sizes.
 
 **Done when:** replaying a recording and exporting a frame twice produces matching poses, contacts and maps.
 

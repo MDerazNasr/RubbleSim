@@ -3,6 +3,7 @@
 #include "rubblesim/profiling/FrameProfile.h"
 #include "rubblesim/rendering/Overlays.h"
 #include "rubblesim/rendering/ScreenLabels.h"
+#include "rubblesim/rendering/SensorView.h"
 #include "rubblesim/replay/Timeline.h"
 #include "rubblesim/sim/Contact.h"
 #include "rubblesim/sim/Occupancy.h"
@@ -42,6 +43,24 @@ struct OccupancyPanel {
   std::vector<float> clearedOverTime;
 };
 
+// The sensor window (P9.10): the live picture (an OpenGL texture name), its
+// size in pixels, which output it shows, and what drawing it cost.
+struct SensorViewPanel {
+  unsigned int texture = 0;
+  int width = 0;
+  int height = 0;
+  SensorMode mode = SensorMode::Camera;
+  double milliseconds = 0.0;
+};
+
+// Where a picture was drawn on screen, in window units.
+struct ScreenRect {
+  float x = 0.0F;
+  float y = 0.0F;
+  float width = 0.0F;
+  float height = 0.0F;
+};
+
 // What the control panel shows this frame.
 struct PanelInfo {
   std::string scenarioName;
@@ -66,6 +85,7 @@ struct PanelInfo {
   const FrameProfile *profile = nullptr;
   std::optional<ReplayStatus> replay;      // only while replaying
   std::optional<OccupancyPanel> occupancy; // scenarios only
+  std::optional<SensorViewPanel> sensor;   // while its overlay is on
   std::size_t candidatePairs = 0;
   bool hasBroadphase = false;
 };
@@ -76,9 +96,11 @@ struct PanelActions {
   bool togglePause = false;
   bool step = false;
   bool reset = false;
-  int cameraPreset = -1;                // index into PanelInfo::cameras, or -1
-  std::optional<Overlay> toggleOverlay; // a checkbox was clicked
-  std::optional<std::uint64_t> seek;    // jump the replay to this tick
+  int cameraPreset = -1;                 // index into PanelInfo::cameras, or -1
+  std::optional<Overlay> toggleOverlay;  // a checkbox was clicked
+  std::optional<std::uint64_t> seek;     // jump the replay to this tick
+  std::optional<SensorMode> sensorMode;  // a sensor view was chosen
+  std::optional<ScreenRect> sensorImage; // where its picture went
 };
 
 // Draws the panel with Dear ImGui. Call between ImGui::NewFrame() and

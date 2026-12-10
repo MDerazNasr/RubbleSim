@@ -36,6 +36,7 @@ Batches batchItems(std::span<const DrawItem> items) {
       std::copy_n(glm::value_ptr(model), 16, instance.model);
       std::copy_n(glm::value_ptr(normals), 9, instance.normalMatrix);
       std::copy_n(glm::value_ptr(item.color), 3, instance.color);
+      instance.maskId = item.maskId;
       batch->instances.push_back(instance);
     }
   }

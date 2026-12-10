@@ -213,6 +213,11 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(rubblesim_core STATIC
     src/CommandLine.cpp
     src/Version.cpp
+    src/export/ExportCheck.cpp
+    src/export/ExportStats.cpp
+    src/export/FrameExport.cpp
+    src/export/Metadata.cpp
+    src/export/OutputLayout.cpp
     src/profiling/Benchmark.cpp
     src/profiling/BenchmarkCsv.cpp
     src/profiling/BenchmarkSummary.cpp
@@ -230,18 +235,24 @@ add_library(rubblesim_core STATIC
     src/rendering/Overlays.cpp
     src/rendering/DebugLines.cpp
     src/rendering/DebugOverlays.cpp
+    src/rendering/Depth.cpp
     src/rendering/OccupancyView.cpp
     src/rendering/ScreenLabels.cpp
     src/rendering/TrajectoryTrails.cpp
     src/rendering/DrawParts.cpp
+    src/rendering/HeatmapView.cpp
+    src/rendering/IdMask.cpp
     src/rendering/Image.cpp
     src/rendering/PixelLook.cpp
     src/rendering/PrimitiveFactory.cpp
+    src/rendering/Sensor.cpp
+    src/rendering/SensorView.cpp
     src/rendering/RobotAnimator.cpp
     src/rendering/RobotModel.cpp
     src/sim/Aabb.cpp
     src/sim/Broadphase.cpp
     src/sim/Contact.cpp
+    src/sim/ContactHeatmap.cpp
     src/sim/ContactGraph.cpp
     src/sim/FixedStepClock.cpp
     src/sim/Generator.cpp
@@ -280,10 +291,9 @@ target_include_directories(rubblesim_core
 target_link_libraries(rubblesim_core
     PUBLIC
         glm::glm
-    # PRIVATE: only Scenario.cpp and Recording.cpp use it; no core header
-    # includes it.
-    PRIVATE
+        # PUBLIC since P9.11: the export checker's header takes JSON values.
         nlohmann_json::nlohmann_json
+    PRIVATE
         stb
         # PRIVATE as well: MuJoCo stays behind our own headers (decision D38).
         mujoco::mujoco
