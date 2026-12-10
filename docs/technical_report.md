@@ -4,7 +4,7 @@
 interaction, with custom broadphase collision, contact visualization,
 deterministic replay, benchmark telemetry and synthetic map export.*
 
-December 2026 · C++20, OpenGL 3.3, MuJoCo 3 · macOS (Apple M4)
+December 2026 · C++20, OpenGL 3.3, MuJoCo 4.1 · macOS (Apple M4)
 
 ## Abstract
 

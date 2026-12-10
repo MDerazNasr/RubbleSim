@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The scope's three results tables in docs/results.md (P10.6).
+"""The scope's three results tables in docs/results.md (P10.6) and the
+README (P10.8).
 
 Usage:
   scripts/results_tables.py measure   run the scenarios and an export with
@@ -7,8 +8,9 @@ Usage:
                                       in benchmarks/results/, then rewrite
                                       the tables
   scripts/results_tables.py           rewrite the tables from the saved CSVs
-  scripts/results_tables.py --check   fail if docs/results.md's tables don't
-                                      match the saved CSVs (the tests run this)
+  scripts/results_tables.py --check   fail if a table in docs/results.md or
+                                      the README doesn't match the saved CSVs
+                                      (the tests run this)
 
 The tables:
   1. Scenario summary  <- benchmarks/results/scenarios.csv (headless runs)
@@ -36,7 +38,8 @@ from collections import defaultdict
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "benchmarks/results"
-DOC = ROOT / "docs/results.md"
+# Every file holding the tables: the results document and the README.
+DOCS = [ROOT / "docs/results.md", ROOT / "README.md"]
 
 # The scope's four scenarios, in its order.
 SCENARIOS = [
@@ -302,11 +305,11 @@ def tables():
     }
 
 
-def fill(doc, name, table):
+def fill(doc, name, table, label):
     start = f"<!-- results-{name}:start -->"
     end = f"<!-- results-{name}:end -->"
     if start not in doc or end not in doc:
-        sys.exit(f"docs/results.md has no {start} ... {end} markers")
+        sys.exit(f"{label} has no {start} ... {end} markers")
     before, rest = doc.split(start, 1)
     current, after = rest.split(end, 1)
     return before + start + "\n" + table + "\n" + end + after, current
@@ -319,23 +322,25 @@ def main():
         runs = int(os.environ.get("RUNS", "3"))
         write_csv(RESULTS / "scenarios.csv", measure_scenarios(bin_path, runs))
         write_csv(RESULTS / "exports.csv", measure_export(bin_path))
-    doc = DOC.read_text()
     stale = []
-    for name, table in tables().items():
-        doc, current = fill(doc, name, table)
-        if current != "\n" + table + "\n":
-            stale.append(name)
+    for path in DOCS:
+        label = path.relative_to(ROOT).as_posix()
+        doc = path.read_text()
+        for name, table in tables().items():
+            doc, current = fill(doc, name, table, label)
+            if current != "\n" + table + "\n":
+                stale.append(f"{label} ({name})")
+        if "--check" not in args:
+            path.write_text(doc)
     if "--check" in args:
         if stale:
-            print("docs/results.md doesn't match benchmarks/results/ for: "
-                  + ", ".join(stale)
-                  + "; run scripts/results_tables.py")
+            print("tables that don't match benchmarks/results/: "
+                  + ", ".join(stale) + "; run scripts/results_tables.py")
             sys.exit(1)
-        print("docs/results.md's tables match benchmarks/results/")
+        print("the results tables match benchmarks/results/")
         return
-    DOC.write_text(doc)
-    print("rewrote docs/results.md's tables" if stale
-          else "docs/results.md's tables were already current")
+    print("rewrote " + ", ".join(stale) if stale
+          else "the results tables were already current")
 
 
 if __name__ == "__main__":

@@ -13,7 +13,10 @@ Usage: check_docs.py <repository>
     phrase in a document and the line in the code that sets it. Change a
     default and this fails until the document says the new value;
   - the technical report's measured numbers are the saved measurements'
-    (benchmarks/results/*.csv), and its test counts are the repository's.
+    (benchmarks/results/*.csv), and its test counts are the repository's;
+  - the README: links and pictures resolve, the scope's sections are there,
+    it opens with a small GIF and the diagram, and every --option it shows
+    exists in the program.
 """
 
 import pathlib
@@ -115,6 +118,46 @@ for doc, phrase, header, pattern in quoted:
     code = (repo / "include/rubblesim" / header).read_text()
     check(phrase in text and re.search(pattern, code) is not None,
           f"{doc} says '{phrase.splitlines()[0]}', {header} agrees")
+
+# The README (P10.8): every link and picture resolves, the scope's README
+# requirements (section 18) each have their section, the GIF at the top
+# exists and stays small, and every option it shows is one the program has.
+readme_prose = re.sub(r"```.*?```", "", readme, flags=re.S)
+readme_prose = re.sub(r"~~~.*?~~~", "", readme_prose, flags=re.S)
+for target in re.findall(r"\]\(([^)\s]+)\)", readme_prose):
+    if re.match(r"[a-z]+://", target):
+        continue
+    file_part, _, fragment = target.partition("#")
+    file_part = file_part.replace("%20", " ")
+    linked = (repo / file_part) if file_part else repo / "README.md"
+    ok = linked.exists()
+    if ok and fragment and linked.suffix == ".md":
+        headings = re.findall(r"^#+ (.+)$", linked.read_text(), re.M)
+        ok = fragment in {anchor(h) for h in headings}
+    check(ok, f"README.md: link {target}")
+readme_headings = re.findall(r"^#+ (.+)$", readme, re.M)
+for section in ["Why robot–debris simulation?", "Features", "Architecture",
+                "Simulation and collision", "Rendering and debug views",
+                "Deterministic replay", "Benchmark mode",
+                "Sensor and map export", "Results", "Build", "Run",
+                "Demo scenarios", "Keys", "Benchmarks", "Limitations",
+                "Future improvements"]:
+    check(section in readme_headings, f"README.md has a '{section}' section")
+first_picture = re.search(r"!\[[^\]]*\]\(((?![a-z]+://)[^)]+)\)", readme)
+gif = repo / first_picture.group(1) if first_picture else None
+check(gif is not None and gif.suffix == ".gif" and gif.exists()
+      and readme.index(first_picture.group(0)) < readme.index("\n## "),
+      "README.md opens with a demo GIF, before the first section")
+check(gif is not None and gif.exists() and gif.stat().st_size < 2_000_000,
+      "the README's GIF is under 2 MB")
+check("```mermaid" in readme, "README.md has the architecture diagram")
+help_text = (repo / "src/CommandLine.cpp").read_text()
+# Options of other commands the README shows: run_demo.sh's --list,
+# ctest's and doctest's.
+others = {"--list", "--output-on-failure", "--test-dir", "--test-case"}
+for option in sorted(set(re.findall(r"(?<![\w-])(--[a-z][a-z-]+)", readme))
+                     - others):
+    check(f'"{option}' in help_text, f"README.md's {option} is a real option")
 
 # The technical report's measured numbers, worked out from the saved
 # measurements the way results_tables.py does.

@@ -50,7 +50,7 @@ flowchart TB
   replay --> sim
   rendering --> sim
   export --> sim & rendering
-  physics --> MuJoCo[(MuJoCo 3)]
+  physics --> MuJoCo[(MuJoCo 4.1)]
   rendering --> GL[(OpenGL 3.3 via GLAD)]
   App --> GLFW[(GLFW + Dear ImGui)]
 ```

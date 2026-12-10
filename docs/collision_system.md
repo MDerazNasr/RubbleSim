@@ -6,7 +6,7 @@ two engines behind one interface:
 - **the box engine**, written for this project: axis-aligned boxes, a
   spatial-hash broadphase, a sequential-impulse solver with friction and
   warm starting, position correction, sleeping and a tipping stand-in;
-- **MuJoCo 3**, for scenes that need true shapes and rotation: balls roll,
+- **MuJoCo 4.1**, for scenes that need true shapes and rotation: balls roll,
   towers tip, pipes wedge.
 
 Each scenario picks one (`"physics": "box"` or `"mujoco"`). Both read and

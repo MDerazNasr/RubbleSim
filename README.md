@@ -1,242 +1,169 @@
 # RubbleSim
 
-> A planned real-time C++ sandbox for robot–debris interaction, contact debugging,
-> deterministic replay, performance profiling, and synthetic sensor-map export.
+> A real-time C++ simulation and rendering sandbox for robot–debris
+> interaction, with custom broadphase collision, contact visualization,
+> deterministic replay, benchmark telemetry and synthetic map export.
 
-[![Status: in development](https://img.shields.io/badge/status-in%20development-yellow)](#project-status)
-[![Language: C++20](https://img.shields.io/badge/C%2B%2B-20-blue)](#planned-technology)
-[![Renderer: OpenGL](https://img.shields.io/badge/renderer-OpenGL-5586A4)](#planned-technology)
+[![C++20](https://img.shields.io/badge/C%2B%2B-20-blue)](#build)
+[![OpenGL 3.3](https://img.shields.io/badge/OpenGL-3.3-5586A4)](#rendering-and-debug-views)
+[![Physics: our engine + MuJoCo](https://img.shields.io/badge/physics-ours%20%2B%20MuJoCo-orange)](#simulation-and-collision)
 
-## Project status
+![A robot blade clears a blocked doorway; white crosses are contacts, lines join touching objects](docs/media/rubblesim.gif)
 
-RubbleSim is **in development**. Phases 0 to 8 of the
-[implementation plan](docs/PLAN.md) are built: the scene, our own physics
-(spatial-hash broadphase, sequential-impulse solver with friction, warm
-starting and sleeping), MuJoCo as a second engine, debug overlays and
-profiling, deterministic record and replay, four scored scenarios with an
-occupancy map and a pixel-art look, and the benchmarks below. Phase 9 (sensor
-and map export) and Phase 10 (polish) are next. The list below describes the
-first phases; [the build log](docs/study/build-log.md) has every step since.
+A robot blade pushes through piles of crates, rubble, pipes and planks.
+RubbleSim simulates the contacts, shows them as they happen, records the
+run so it replays bit for bit, measures what every part costs, and exports
+the camera images, depth, object masks and floor maps a robot's software
+would use.
 
-Working today:
-
-- CMake build that fetches pinned dependencies (GLFW 3.4, GLAD 2.0.8, GLM 1.0.3,
-  doctest 2.5.3, nlohmann/json 3.11.3, Dear ImGui 1.91.9), defaults to Debug
-  and builds our code with `-Wall -Wextra`
-- `rubblesim_core`, a static library with no window or OpenGL dependency, and
-  the `rubblesim` app that links it
-- A lit 3D arena (OpenGL 3.3): floor, walls, boxes and cylinders, with a mouse
-  camera (left drag orbits, right drag pans, scroll zooms)
-- A deterministic world stepped at a fixed 120 ticks per second, with pause and
-  single step
-- Scenario files (JSON, strictly validated) with seeded rubble generation; the
-  first one is `configs/blocked_doorway.json`
-- A robot pusher driven by W A S D or by scripts
-- An ImGui control panel: tick, time, objects, FPS, pause, step, reset and
-  camera presets
-- Command line: `--scenario`, `--seed`, `--headless --ticks N`, and
-  `--screenshot file.ppm` to draw one frame without showing a window
-  (`./build/rubblesim --help` lists them all)
-- A doctest unit-test suite run through CTest
-- clang-format (LLVM style) and `scripts/build.sh`, which checks formatting,
-  builds and runs the tests
-
-Not built yet: collision and physics (the pusher passes through objects),
-replay, profiling and exports. Everything below marked *planned* describes the target design. The
-source of truth for the intended scope is
-[RubbleSim Project Scope.pdf](./RubbleSim%20Project%20Scope.pdf).
-
-## Demo
-
-> Demo GIF coming after the first end-to-end scenario is implemented.
-
-The target demo is a 60–90 second sequence: clear a blocked doorway, enable the
-contact overlay, inspect an unstable stack collapse, replay the same input
-deterministically, and preview profiling and sensor outputs.
-
-## Overview
-
-RubbleSim is designed as a compact but serious simulation-infrastructure
-project. A keyboard- or script-controlled pusher moves through unstable piles
-of boxes, planks, pipes, and rubble proxies. The engine exposes what is
-happening through collision graphs, spatial-hash cells, occupancy maps,
-timings, replay files, and per-frame exports.
-
-The goal is not to replace a production physics engine. It is to demonstrate
-the systems surrounding an understandable, deterministic interaction model.
+**Watch:** the 74-second demo video is made with one command,
+`python3 scripts/make_demo_video.py` ([how](#demo-video)).
+**Read:** the [technical report](docs/technical_report.md) explains the
+whole project in about fifteen minutes.
 
 ## Why robot–debris simulation?
 
-Robots in disaster sites, warehouses, and industrial spaces encounter clutter
-that shifts, jams, settles, and blocks passages. A useful simulator must make
-those interactions reproducible and inspectable—not merely render them.
-RubbleSim focuses on the engine facilities needed to investigate such scenes.
+Robots in disaster sites, warehouses and factories meet clutter that
+shifts, jams, collapses and blocks their way. Developing for that needs a
+simulator that is:
 
-### Design principles
+- **interactive:** fast enough to drive and watch live;
+- **inspectable:** contacts, forces and state are visible;
+- **reproducible:** a run seen once can be replayed exactly;
+- **measurable:** every part's cost is reported, not guessed;
+- **useful downstream:** it produces the images and maps perception and
+  planning code consume.
 
-- **Inspectable:** expose contacts, bounds, velocities, and broadphase cells.
-- **Repeatable:** use a fixed timestep, scenario seed, and recorded inputs.
-- **Measurable:** report simulation, collision, render, and export timings.
-- **Focused:** favor simple, explicit physics over a feature-complete engine.
-- **Robotics-oriented:** export maps and state that downstream tools can use.
+RubbleSim is a small engine built around those five needs. It keeps the
+physics simple and says so ([limitations](#limitations)).
 
-## Planned highlights
+## Features
 
-### Simulation
-
-- Lightweight rigid-object state and deterministic fixed-step integration
-- AABB collision with a spatial-hash broadphase
-- Push/impulse response, damping, friction approximation, and sleeping
-- Contact records linking object pairs to positions, normals, and strength
-- Controllable blade, box pusher, wedge, or simple rover body
-
-### Engine tooling
-
-- OpenGL scene, debug, top-down occupancy, and synthetic sensor views
-- Deterministic recording, playback, pause, and timeline scrubbing
-- CPU timers plus FPS and p50/p95 frame-time summaries
-- RGB, depth, object-ID, occupancy, contact-heatmap, pose, and contact exports
-- Reproducible scenario configs for demos and fixed-size benchmarks
-
-## Planned technology
-
-| Area | Choice |
-| --- | --- |
-| Language | C++20 (C++17-compatible design where practical) |
-| Build | CMake |
-| Window/input | GLFW |
-| Graphics | OpenGL + GLAD + GLM |
-| Debug UI | Dear ImGui |
-| Assets/exports | Shapes generated in code; stb_image_write for PNG export |
-| Data | JSON metadata/replay and CSV benchmarks |
-| Quality | clang-format, doctest unit tests through CTest |
+- **Two physics engines behind one interface.** Our own box engine (a
+  spatial-hash broadphase, sequential impulses with friction, warm
+  starting, sleeping) and MuJoCo for objects that roll and tip. Each
+  scenario picks one.
+- **Four scored scenarios:** blocked doorway, stack collapse, narrow path,
+  and a pipe-and-plank jam. Also everyday objects and a random room.
+- **Ten debug overlays:** bounds, contacts and normals, the contact graph,
+  velocities, trails, broadphase cells, ids, axes, the floor map and the
+  sensor's view cone.
+- **Deterministic replay.** Recordings of about 10 KB are checked against
+  state hashes as they play; a timeline scrubs backwards and forwards.
+- **Telemetry and benchmarks.** Per-frame simulation, broadphase, contact
+  and render time; CSV output; p50/p95/max summaries.
+- **Synthetic sensor and map export:** camera image, depth, object-id
+  mask, occupancy map, contact heatmap, poses and contacts, with metadata.
+  The export checks itself.
+- **Video.** Any run or recording can be filmed frame-exact to MP4.
+- **577 unit and integration tests**, plus end-to-end checks of the
+  program, its pictures, exports, scripts and these documents.
 
 ## Architecture
+
+```mermaid
+flowchart LR
+  scenario["Scenario JSON<br/>+ seed"] --> world
+  input["Input source<br/>keyboard · script · replay"] -->|command per tick| world
+  subgraph core["rubblesim_core (no window)"]
+    world["World::step<br/>fixed 1/120 s"] --> backend["PhysicsBackend<br/>box engine · MuJoCo"]
+    backend --> world
+    world --> snapshot["FrameSnapshot<br/>(read-only)"]
+  end
+  snapshot --> renderer["Renderer<br/>+ debug overlays"]
+  snapshot --> profiler["Profiler<br/>CSV, p50/p95"]
+  snapshot --> recorder["Recorder<br/>replay JSON"]
+  snapshot --> exporter["Exporter<br/>images, maps, JSON"]
+```
+
+The rule that holds it together: **the simulation never reads anything the
+presentation writes.** Drawing, the panel, profiling, recording and export
+only read a frozen snapshot after each step. The same run gives the same
+state hash headless, in a window, under the profiler or into a video.
+
+Each frame, a fixed-step clock turns real time into whole 1/120 s steps.
+An input source gives each step's command, and the world steps. The
+snapshot is then drawn in a few instanced batches with the overlays that
+are on.
 
 In depth: [architecture](docs/architecture.md),
 [collision system](docs/collision_system.md) and
 [replay system](docs/replay_system.md); the whole project in one document:
 [technical report](docs/technical_report.md).
 
-The planned design separates deterministic simulation state from presentation,
-recording, profiling, and export. This keeps headless benchmarks possible and
-prevents rendering behavior from changing simulation results.
+## Simulation and collision
 
-~~~text
-                       controls / replay
-                              |
-                              v
-scenario config ---> simulation world ---> contact graph
-                         |        |               |
-                         |        v               v
-                         |   spatial hash      debug draw
-                         v
-                    frame snapshot
-                    /      |       \
-                   v       v        v
-              renderer  profiler  exporters
-~~~
+![A domino run knocks a tower over on MuJoCo; lines join the touching crates](docs/media/stack.png)
 
-### Frame pipeline
+**The world** holds every object's shape (box, cylinder, sphere, capsule),
+pose, velocity, mass, friction and sleep state in one copyable struct.
+`World::step(command)` is the only way it changes.
 
-1. Load a scenario seed, object states, and simulation settings.
-2. Sample live controls or the next recorded input.
-3. Advance the world by one fixed timestep.
-4. Build broadphase candidates, resolve contacts, and update sleeping state.
-5. Freeze a frame snapshot for rendering, telemetry, replay, and export.
-6. Present the selected view without feeding view state back into simulation.
+**Our box engine**, each step:
 
-## Planned scenarios
+1. A spatial hash lists each object in uniform cells. The `(cell, id)`
+   entries are sorted, not hashed, so candidate pairs come out in the same
+   order every run. It is 47× faster than brute force at 4,000 objects,
+   and tested to give identical pairs.
+2. Overlapping boxes make contacts: normal along the axis of least
+   overlap, depth, point and relative velocity.
+3. A sequential-impulse solver runs 8 passes with friction, warm-started
+   from the last step.
+4. Position correction removes overlap beyond 5 mm.
+5. Objects slower than 5 cm/s for half a second sleep.
 
-Each scenario is seeded and config-driven so interactive runs, replays, and
-benchmarks begin from the same state.
+**MuJoCo** replaces it for scenes that need rotation and real shapes, so
+towers tip and pipes roll. The model is built in code from the same world
+state, and its contacts are reported in the same form. Every view, metric
+and export works on either engine.
 
-### 1. Blocked Doorway
+**The robot** is a blade driven by commands: the keyboard, a scenario's
+script, or a recording. On our engine it is kinematic and slides along
+walls. On MuJoCo it is a 500 kg body pushed by force-limited motors.
 
-A blade pushes rubble away from a passage. The demo compares occupancy before
-and after the interaction and reports the percentage of path cells cleared.
+## Rendering and debug views
 
-### 2. Unstable Stack Collapse
+![The debug view: boxes coloured by state, contact crosses, the contact graph, velocity arrows, ids, and the contact list in the panel](docs/media/debug.png)
 
-The pusher disturbs a stacked pile and triggers a chain of contacts. Trajectory
-trails, the contact graph, and settling time make the collapse inspectable.
+- OpenGL 3.3 with instanced batches: 500 objects in 5 draw calls.
+- A retro pixel-art look (press P to switch it off).
+- An orbit camera with per-scenario presets.
+- A Dear ImGui control panel: tick and state hash, pause/step/reset,
+  contact list, floor map before and now, frame timings, the scenario's
+  metrics and overlay toggles.
+- Overlays draw from the same snapshot as the scene. Keys 1–9 and 0
+  toggle them; `--show debug` turns the debug set on from the start.
 
-### 3. Narrow Path Clearing
-
-The robot moves through corridor clutter that may shift, jam, or clear. A
-top-down grid shows how free space changes. A pipe-and-plank jam is a possible
-fourth stress scenario once the three core scenes work.
-
-## Interaction model
-
-Exact key bindings will be documented after the application skeleton lands.
-The planned controls cover pusher translation, camera orbit/pan/zoom,
-pause/single-step, replay scrubbing, scenario reset, view switching, debug
-toggles, and selected-frame export.
-
-### Views
-
-- **Main:** shaded arena, debris, pusher, floor grid, and barriers
-- **Contact debug:** IDs, bounds, contact points/normals, and velocity arrows
-- **Top-down occupancy:** blocked, free, robot, and cleared-path cells
-- **Sensor:** depth, object-ID, or contact output from a fixed camera
-
-### Debug overlays
-
-Debug drawing is a first-class output rather than a late visualization pass.
-The overlay should reveal active collision pairs, occupied spatial-hash cells,
-contact strength, object motion, camera frusta, and live timing counters.
-
-### Runtime lifecycle
-
-Interactive control, scripted control, and replayed control all produce the
-same input-command representation. Reset reconstructs the world from its
-scenario seed; pause and single-step operate on simulation ticks rather than
-render frames.
-
-## Simulation system
-
-The simulation is intentionally lightweight. It should model enough motion and
-contact behavior to create credible clearing, jamming, collapse, and settling
-without claiming the completeness or accuracy of a production rigid-body
-solver.
-
-### Object state
-
-Every simulated object carries an ID, shape type, transform, linear velocity,
-mass, friction, restitution, static/sleeping flags, and bounding volume.
-Orientation and angular velocity can be added where they materially improve a
-scenario. The robot tool is represented as a kinematic collision participant.
-
-### Collision pipeline
-
-A spatial hash assigns bounds to grid cells and generates candidate pairs.
-AABB tests provide the required narrowphase baseline; OBB and better
-cylinder/capsule approximations remain extensions. Per tick, the profiler
-records occupied cells, candidates, actual contacts, and broadphase time.
-
-### Contact and settling
-
-The baseline solver estimates a contact point and normal, applies a simple
-push/impulse response, then damps motion using friction and settling
-heuristics. Objects below motion thresholds may sleep. Each resolved pair is
-also emitted to the contact graph with relative velocity and a strength proxy.
+![From above with the floor map: green cells were blocked by rubble and are now clear; the panel compares start and now](docs/media/occupancy.png)
 
 ## Deterministic replay
 
-A recording stores the scenario seed, initial object states, fixed timestep,
-simulation configuration, and robot input sequence. Playback rebuilds that
-state and applies commands at the original ticks. The viewer should support
-play/pause, single-step, timeline scrubbing, camera changes, and frame export.
+![A replay paused at tick 420: the timeline, the jump buttons, and 15 of 15 checkpoints matching](docs/media/replay.png)
 
-## Profiling and benchmarks
+- **What is saved:** a recording keeps the run's inputs, not its states:
+  - the embedded scenario;
+  - the seed;
+  - the engine;
+  - the commands, run-length encoded (900 ticks become 8 entries);
+  - a state hash every 60 ticks.
+- **Playback:** a replay is just another input source.
+- **Checking:** the player compares hashes as it goes. A headless replay
+  exits with 1 at the first mismatch.
+- **Jumping:** keyframes (whole world copies every second) let the
+  timeline jump to any tick, backwards too, by re-simulating at most 119
+  ticks.
 
-Per-frame telemetry covers total, simulation, broadphase, contact and render
-time alongside awake objects, candidate and contact pairs, and draw calls
-(`--benchmark --csv FILE`); each run ends with averages plus p50, p95 and
-maximum frame time. The benchmark scenes (`configs/bench_{50,100,250,500}.json`)
-are the same rubble field at four sizes, equally crowded, with the robot
-driving through it.
+The guarantee is the same binary on the same machine: identical inputs
+give identical bits. It is tested on every scenario, in one process and
+across two.
+
+## Benchmark mode
+
+`--benchmark` runs a scenario for a fixed number of ticks, drawn offscreen
+(waiting for the GPU each frame) or simulation only. It writes every frame
+to CSV and prints p50/p95/max. `scripts/run_benchmark.sh` runs the four
+benchmark scenes (50 to 500 objects of one rubble field) three times each
+and regenerates this table:
 
 <!-- benchmark-table:start -->
 | Objects | Simulation per step | Steps per second (headless) | Drawn frame p50 | p95 | max | Frames per second (drawn) | Draw calls |
@@ -249,303 +176,266 @@ driving through it.
 Median of 3 runs per cell; 1,200 frames per run after a warm-up; optimised build; CPU Apple M4 (10 cores), GPU Apple M4. Drawn frames are rendered offscreen at 1280 × 720 and wait for the GPU. Regenerate with `scripts/run_benchmark.sh` (raw frames land in `benchmarks/results/raw/`).
 <!-- benchmark-table:end -->
 
-Drawing used to make one draw call per object (509 at 500 objects, 1.06 ms a
-frame); batching objects by mesh and texture into instanced draws cut that to
-5 calls and 0.44 ms, with byte-identical pictures
-([before](benchmarks/before-instancing.csv)).
+Batching objects by mesh and texture into instanced draws cut 509 draw
+calls to 5 and the 500-object frame from 1.06 ms to 0.44 ms, with
+byte-identical pictures ([before](benchmarks/before-instancing.csv)).
 
-## Synthetic sensor and map export
+![The 500-object benchmark scene](docs/media/benchmark.png)
 
-Selected frames may produce RGB, depth, object-ID, occupancy, and contact
-heatmap images together with pose and contact JSON. The occupancy grid labels
-free, occupied, robot, and cleared-path cells; unknown cells are optional.
-Exports are inspection artifacts, not a claim of photorealistic sensor
-simulation.
+## Sensor and map export
 
-### Planned output layout
+![One export at four ticks: camera, depth, object ids, floor map and contact heat](docs/media/exports.png)
+
+`--export-frame N` (or `scripts/export_demo_frames.sh`) saves every output
+of chosen ticks from a replay:
 
 ~~~text
 output/scenario_0001/
-├── metadata.json
-├── replay.json
-├── benchmark.csv
-├── frames/
-│   ├── rgb/
-│   ├── depth/
-│   ├── object_id/
-│   ├── occupancy/
-│   └── contact_heatmap/
-├── poses/
-├── contacts/
-└── videos/
+├── metadata.json        scenario, seed, camera intrinsics, conventions, file list
+├── replay.json          the recording these frames came from
+├── benchmark.csv        per-frame timings of the run
+├── export_stats.csv     what each file cost: time and size
+└── frames/
+    ├── rgb/             640 × 480 camera image (PNG)
+    ├── depth/           millimetres along the optical axis (16-bit PNG)
+    ├── object_id/       object id + 1 per pixel, 0 = nothing (16-bit PNG)
+    ├── occupancy/       10 cm floor grid: free, occupied, robot, cleared
+    ├── contact_heatmap/ where contacts pushed, on the same grid
+    ├── poses/           every object's position, rotation and velocity (JSON)
+    └── contacts/        the tick's contacts: pair, point, normal, impulse (JSON)
 ~~~
 
-## Build and run
+After writing, the export checks itself the way a reader would:
 
-### Prerequisites
+- every file is present and readable;
+- the ids in the masks match the poses;
+- the metadata lists what is there.
 
-- A C++20 compiler (Apple Clang 15+, GCC 11+ or Clang 14+)
-- CMake 3.20 or newer
-- Python 3 with the `jinja2` module (`python3 -m pip install jinja2`); GLAD uses
-  it to generate the OpenGL loader. Configuration stops with a clear message if
-  it is missing.
-- Git and an internet connection for the first configure (dependencies are
-  downloaded by CMake)
-- Optional: `clang-format` for the formatting check (`brew install clang-format`)
+`--check-export DIR` runs the same check on any folder.
 
-GLFW, GLAD, GLM and doctest are fetched automatically; nothing else needs to be
-installed.
+## Results
 
-### Build and test
+The scope's three tables, generated from saved measurements by
+`scripts/results_tables.py` (Apple M4 laptop, optimised build). The
+[results document](docs/results.md) explains what each one shows.
 
-~~~bash
-git clone <repository-url>
-cd RubbleSim
-scripts/build.sh            # Debug build in build/: format check, build, tests
-scripts/build.sh Release    # Release build in build-release/, for benchmarks
-~~~
+### Scenarios
 
-If your default `python3` lacks `jinja2`, point the build at one that has it:
-`RUBBLESIM_PYTHON=/path/to/python3 scripts/build.sh`.
+<!-- results-scenarios:start -->
+| Scenario | Engine | Objects (free + static) | Contact pairs (peak / at end) | Settling time | Path cleared | Sim cost per tick |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Blocked doorway | Box (ours) | 22 + 7 | 17 / 10 | 6.36 s | 100.0% | 4 µs |
+| Stack collapse | MuJoCo | 18 + 5 | 19 / 10 | 4.78 s | n/a (no path) | 162 µs |
+| Narrow path | Box (ours) | 15 + 7 | 17 / 13 | 4.24 s | 81.4% | 3 µs |
+| Pipe and plank jam | MuJoCo | 21 + 7 | 35 / 30 | 13.40 s | 49.7% | 517 µs |
 
-The same steps by hand:
+One scripted run of each scenario's own length, headless, optimised build. Every number but the cost is deterministic: 3 runs per scenario gave the same state hash, and the cost is their median. Regenerate with `scripts/results_tables.py measure`.
+<!-- results-scenarios:end -->
 
-~~~bash
-cmake -S . -B build                      # Debug by default
-cmake --build build --parallel
-ctest --test-dir build --output-on-failure
-~~~
+### Performance
 
-### Launch
-
-~~~bash
-./build/rubblesim
-~~~
-
-Today this opens a window on the demo scene, with a control panel. To load a
-scenario instead:
-
-~~~bash
-./build/rubblesim --scenario configs/blocked_doorway.json
-~~~
-
-Drive the pusher with W A S D, pause with Space, step with N and reset with R.
-Simulation ticks run at a fixed 120 per second whatever the frame rate. To run
-without a window: `./build/rubblesim --scenario configs/blocked_doorway.json
---headless --ticks 600`.
-
-### Run scenarios
-
-~~~bash
-./build/rubblesim --scenario configs/blocked_doorway.json
-./build/rubblesim --scenario configs/stack_collapse.json
-./build/rubblesim --scenario configs/narrow_path.json
-~~~
-
-`blocked_doorway.json` is included; the other two scenarios are planned.
-
-### Run a benchmark
-
-~~~bash
-./build/rubblesim --benchmark configs/benchmark_250.json \
-  --csv output/benchmarks/benchmark_250.csv
-~~~
-
-Benchmark runs should accept an explicit tick count and avoid UI-dependent
-timing where possible.
-
-### Record, replay, and export
-
-~~~bash
-./build/rubblesim --scenario configs/blocked_doorway.json \
-  --record output/replays/doorway.json
-./build/rubblesim --replay output/replays/doorway.json
-./build/rubblesim --replay output/replays/doorway.json --export-frame 240
-~~~
-
-### CLI contract
-
-The final flag names may change during implementation. Whichever interface is
-chosen should make the seed, fixed timestep, scenario, tick limit, replay path,
-benchmark output, headless mode, and export selection explicit so runs can be
-reproduced from a command line alone.
-
-## Configuration and data contracts
-
-A scenario config should define its name and seed, fixed timestep, arena
-geometry, robot tool, object list or generation rules, gravity/damping,
-collision grid size, camera presets, and enabled outputs. Configuration values
-that affect simulation must be copied into replay metadata.
-
-### Scenario metadata
-
-| Field | Purpose |
-| --- | --- |
-| `scenario_name`, `scenario_seed` | Identify a reproducible scene |
-| `object_count`, `object_types` | Summarize scene contents |
-| `robot_tool_type` | Identify the controlled collider |
-| `simulation_dt`, `frame_count` | Define the recorded timeline |
-| `camera_params` | Reconstruct exported views |
-| `benchmark_enabled` | Distinguish measured runs |
-| `exported_outputs` | Inventory generated artifacts |
-
-### Replay and contact records
-
-Replay JSON contains initial object states, the robot input sequence, scenario
-seed, and simulation configuration. A contact record identifies the frame and
-object pair plus contact position, normal, relative velocity, and a contact
-strength proxy. Object IDs remain stable for the entire run.
-
-### Benchmark CSV
-
-One row per measured frame should include total, simulation, broadphase,
-contact, and render milliseconds; active object, candidate-pair, contact-pair,
-dirty-object, and draw-call counts; plus the scenario, seed, tick, build type,
-and relevant hardware labels needed to interpret results.
-
-## Evaluation
-
-Measured results, with what each table shows: [docs/results.md](docs/results.md).
-
-RubbleSim is evaluated on understandable simulation behavior, real-time
-performance, debug visibility, replay determinism, export usefulness, and code
-organization—not on ML accuracy or fidelity to a production physics engine.
-All tables remain blank until measured by an implemented build.
-
-### Performance results
-
-| Objects | Avg FPS | Frame p50 | Frame p95 | Sim ms | Broadphase ms | Render ms |
+<!-- results-performance:start -->
+| Objects | FPS avg | Frame p50 | Frame p95 | Sim ms | Broadphase ms | Render ms |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 50 | — | — | — | — | — | — |
-| 100 | — | — | — | — | — | — |
-| 250 | — | — | — | — | — | — |
-| 500 | — | — | — | — | — | — |
+| 50 | 3,031 | 0.327 ms | 0.348 ms | 0.006 | 0.003 | 0.324 |
+| 100 | 2,976 | 0.327 ms | 0.374 ms | 0.011 | 0.005 | 0.325 |
+| 250 | 2,571 | 0.364 ms | 0.461 ms | 0.022 | 0.013 | 0.367 |
+| 500 | 2,214 | 0.443 ms | 0.507 ms | 0.039 | 0.026 | 0.413 |
 
-### Scenario results
+Drawn runs (offscreen, 1280 × 720, waiting for the GPU): median of 3 runs, 1,200 frames each, optimised build, Apple M4 (10 cores), GPU Apple M4. Same source as the README's table: `benchmarks/results/summary.csv`, from `scripts/run_benchmark.sh`.
+<!-- results-performance:end -->
 
-| Scenario | Objects | Contact pairs | Settling time | Path cleared |
-| --- | ---: | ---: | ---: | ---: |
-| Blocked Doorway | — | — | — | — |
-| Stack Collapse | — | — | — | n/a |
-| Narrow Path | — | — | — | — |
-| Pipe/Plank Jam | — | — | — | — |
+### Exports
 
-### Export results
-
-| Output | Resolution/grid | Export time | File size |
+<!-- results-exports:start -->
+| Output | Resolution / grid size | Export time (per frame) | File size (per frame) |
 | --- | --- | ---: | ---: |
-| RGB | — | — | — |
-| Depth | — | — | — |
-| Object ID | — | — | — |
-| Occupancy | — | — | — |
-| Contact heatmap | — | — | — |
-| Pose JSON | n/a | — | — |
-| Replay JSON | n/a | — | — |
+| Sensor render (shared by the three images) | 640 × 480 (three passes) | 4.65 ms | no file |
+| RGB | 640 × 480, 8-bit RGB | 7.96 ms | 48.8 KB |
+| Depth | 640 × 480, 16-bit mm | 4.43 ms | 18.6 KB |
+| Object ID mask | 640 × 480, 16-bit ids | 4.73 ms | 9.1 KB |
+| Occupancy map | 100 × 100 cells of 0.10 m | 0.32 ms | 866 B |
+| Contact heatmap | 100 × 100 cells of 0.10 m | 0.32 ms | 1.3 KB |
+| Pose JSON | 30 objects | 0.24 ms | 29.4 KB |
+| Contacts JSON | contacts of that tick | 0.12 ms | 5.9 KB |
+| Replay JSON | 900 ticks | copied once per export | 10.1 KB (once per export) |
 
-## Testing strategy
+The blocked doorway's `scripts/export_demo_frames.sh` run: 10 frames, medians over the frames, optimised build. Times include encoding and writing the file; the sensor render is the three GPU passes and reading them back. From `benchmarks/results/exports.csv`.
+<!-- results-exports:end -->
 
-Focused tests should cover AABB overlap and separation, spatial-hash cell
-assignment and pair deduplication, integration at a fixed timestep, sleeping
-thresholds, scenario parsing, output schemas, and replay determinism. Small
-headless fixtures are preferred over rendering-dependent tests.
+## Build
 
-### Test commands
+**Needs:**
+
+- a C++20 compiler (Apple Clang 15+, GCC 11+ or Clang 14+);
+- CMake 3.20+;
+- Git;
+- Python 3 with `jinja2` (`python3 -m pip install jinja2`), which GLAD
+  uses to generate the OpenGL loader;
+- an internet connection for the first configure.
+
+Every library is downloaded and built by CMake at a pinned version: GLFW
+3.4, GLAD 2.0.8, GLM 1.0.3, Dear ImGui 1.91.9, MuJoCo 4.1.0, nlohmann/json
+3.11.3, stb and doctest 2.5.3.
+
+**Optional:**
+
+- `clang-format` for the format check;
+- `ffmpeg` for videos;
+- Pillow (`python3 -m pip install pillow`) for the demo video.
 
 ~~~bash
-ctest --test-dir build --output-on-failure   # run every test
-./build/tests/rubblesim_tests                # doctest's detailed report
-./build/tests/rubblesim_tests --test-case="*AABB*"   # filter (once AABB tests exist)
+git clone https://github.com/MDerazNasr/RubbleSim.git
+cd RubbleSim
+scripts/build.sh            # Debug build in build/: format check, build, every test
+scripts/build.sh Release    # optimised build in build-release/
 ~~~
 
-All unit tests live in one executable, `rubblesim_tests`, which links only
-`rubblesim_core` and so runs without a window or GPU.
+If your `python3` lacks `jinja2`, point the build at one that has it:
+`RUBBLESIM_PYTHON=/path/to/python3 scripts/build.sh`. The first configure
+downloads and builds MuJoCo, which takes a few minutes.
 
-### Determinism check
+## Run
 
-A replay test should run the same seed and command stream twice, serialize a
-canonical state snapshot at chosen ticks, and compare object transforms,
-velocities, sleeping flags, and contact pairs. Divergence must report the first
-mismatching tick and object rather than only a final checksum.
+### Demo scenarios
 
-### Quality gates
-
-Before merging an implementation change: format touched C++ files, build in
-Debug and Release modes, run the headless test suite, and execute a short fixed
-benchmark. Continuous integration may automate these checks after the project
-skeleton and dependency strategy stabilize.
-
-## Planned repository layout
-
-~~~text
-RubbleSim/
-├── CMakeLists.txt
-├── configs/             # scenarios and fixed benchmarks
-├── assets/              # lightweight meshes and textures
-├── include/rubblesim/   # public C++ headers
-├── src/                 # app, sim, collision, physics, rendering,
-│                        # replay, profiling, export, and UI modules
-├── shaders/
-├── scripts/
-├── docs/
-├── tests/
-└── output/              # generated artifacts; normally gitignored
+~~~bash
+scripts/run_demo.sh --list              # the demos
+scripts/run_demo.sh doorway             # blocked doorway (builds Release if needed)
+scripts/run_demo.sh stack               # stack collapse (MuJoCo)
+scripts/run_demo.sh narrow              # narrow path
+scripts/run_demo.sh jam                 # pipe and plank jam (MuJoCo)
+scripts/run_demo.sh objects             # everyday objects: drive them yourself
+scripts/run_demo.sh room                # a different random room every run
+scripts/run_demo.sh doorway --show debug   # with the debug overlays on
 ~~~
 
-## Roadmap
+Scripted scenarios drive themselves; press any drive key to take over.
+`run_demo.sh doorway` is a shortcut for
+`./build-release/rubblesim --scenario configs/blocked_doorway.json`.
 
-### Milestone 1 — Engine skeleton and scene
+### Keys
 
-- Configure CMake and dependencies.
-- Open a GLFW/OpenGL window with camera controls and ImGui.
-- Render the arena and primitive debris.
-- Load a basic config and move a simple pusher.
+| Key | Action |
+| --- | --- |
+| W A S D or arrows | Drive the blade (and take over a scripted drive) |
+| Space | Pause / run |
+| N | One step while paused |
+| R | Reset the scenario |
+| 1–9, 0 | Overlays: bounds, contacts, graph, velocity, trails, grid cells, ids, axes, floor map, sensor |
+| P | Pixel look on or off |
+| Left / Right | In a replay: one tick back or forward (Shift: one second) |
+| Home / End | In a replay: the start or the end |
+| Mouse | Left drag orbits, right drag pans, scroll zooms |
 
-### Milestone 2 — Collision and contacts
+### Headless runs, recording and replay
 
-- Implement object state, AABBs, and the spatial-hash broadphase.
-- Add simple response, damping, settling, and sleeping.
-- Draw bounds, contact points, normals, grid cells, and pair counts.
-- Log stable contact records for inspection and tests.
+~~~bash
+B=./build-release/rubblesim
+$B --scenario configs/blocked_doorway.json --headless        # the run's report and state hash
+$B --scenario configs/blocked_doorway.json --headless --record doorway.json
+$B --replay doorway.json                                     # watch it, scrub the timeline
+$B --replay doorway.json --headless                          # verify: exits 1 on a mismatch
+$B --scenario configs/blocked_doorway.json --check-determinism --ticks 600
+~~~
 
-### Milestones 3–4 — Scenarios, replay, profiling, and export
+### Benchmarks
 
-- Build the three required interaction scenarios.
-- Record seeds and input commands; add deterministic playback and scrubbing.
-- Introduce fixed benchmark scenes and timing summaries.
-- Export maps, masks, poses, contacts, and selected replay frames.
-- Replace placeholders here with real media, commands, and measured results.
+~~~bash
+scripts/run_benchmark.sh                                  # every size, 3 runs; rewrites the table above
+$B --scenario configs/bench_250.json --benchmark --csv bench_250.csv   # one run, drawn
+$B --scenario configs/bench_250.json --benchmark --headless           # simulation only
+scripts/results_tables.py measure                         # the scenario and export tables
+~~~
+
+### Exports and video
+
+~~~bash
+scripts/export_demo_frames.sh doorway        # 10 frames into output/scenario_NNNN/
+$B --replay doorway.json --export-frame 240  # one tick
+$B --check-export output/scenario_0001       # check any export folder
+scripts/make_video.sh doorway                # one demo as MP4 (output/videos/)
+python3 scripts/make_demo_video.py           # the full demo video
+~~~
+
+`$B --help` lists every option.
+
+### Demo video
+
+`scripts/make_demo_video.py` records the runs, films each shot with
+`--video` from the recordings, adds captions and joins the shots into
+`output/videos/rubblesim_demo.mp4`: 74 seconds, silent. Every shot is the
+real simulation drawn from a saved run, and the recordings are kept beside
+the video. `QUICK=1` makes a fast rough cut.
+
+## Tests
+
+~~~bash
+scripts/build.sh                                     # format check, build, all tests
+ctest --test-dir build --output-on-failure           # the tests only
+./build/tests/rubblesim_tests --test-case="*hash*"   # a subset of the unit tests
+~~~
+
+- **Unit tests:** 577 doctest cases on the core library, with no window
+  needed. They cover maths, broadphase, contacts, solver, sleep, both
+  engines, replay, export and metrics.
+- **End-to-end checks** run the program itself:
+  - screenshots with pixel checks;
+  - determinism across two processes;
+  - replay verification;
+  - export self-checks;
+  - the scripts and the videos;
+  - the documents' links and numbers.
+- **The spatial hash** is tested against a brute-force reference on 400
+  seeded scenes.
 
 ## Limitations
 
-The full, measured list: [docs/limitations.md](docs/limitations.md).
+The physics is simple on purpose and measured where it falls short. The
+full list, with numbers and fixes, is in
+[docs/limitations.md](docs/limitations.md).
 
-- There is currently no executable implementation or build configuration.
-- Physics is planned as a simplified approximation, not a validated solver.
-- V1 excludes deformables, fluids, fracture, SLAM, planning, ROS 2, and ML.
-- Photorealistic rendering and calibrated physical sensors are out of scope.
-- Performance and scenario tables intentionally contain no invented numbers.
+- **Our engine has no rotation** and collides every shape as its
+  axis-aligned box. A knocked tower drops straight down (2.4 m high
+  afterwards, against one crate high on MuJoCo). Scenes that need
+  rotation use MuJoCo.
+- **MuJoCo contacts don't bounce,** and rolling objects take longer to
+  settle.
+- **Determinism holds for the same binary on the same machine,** not
+  across compilers, CPUs or debug and optimised builds.
+- **The robot is a blade on an open-loop script.** There is no planner,
+  so it can't recover from a jam.
+- **The sensor is ideal** (no noise, distortion or blur), and the look is
+  retro, not photorealistic.
+- **All measurements are from one Apple M4 laptop.**
+- **Out of scope:** deformables, fracture, fluids, SLAM, planning, ROS 2
+  and machine learning.
 
 ## Future improvements
 
-After the baseline is measured and documented, useful extensions include OBB
-and capsule collision, angular response, instanced rendering, GPU picking, a
-BVH broadphase, a ROS 2 bridge, comparison against Isaac Sim, and a path
-planner consuming exported occupancy maps.
+1. A closed-loop robot that plans from the exported floor map and backs
+   off when it jams.
+2. Oriented boxes and rotation in our own engine.
+3. Sensor noise models (depth noise, dropouts, blur) for training
+   perception.
+4. A ROS 2 bridge publishing the images and the map.
+5. Determinism checks on Linux and macOS in CI.
 
-## Contributing
+## Documents
 
-The project is still defining its implementation baseline. Before opening a
-large change, align it with the fixed-step simulation, debug visibility,
-deterministic replay, and honest measurement goals above. Keep commits focused,
-add tests for deterministic logic, and document new config or export fields.
-
-## Project specification
-
-The detailed 29-page brief—including intended scope, success criteria, demo
-script, schemas, and portfolio positioning—is available in
-[RubbleSim Project Scope.pdf](./RubbleSim%20Project%20Scope.pdf).
+| Document | Contents |
+| --- | --- |
+| [Technical report](docs/technical_report.md) | The whole project: problem, design, method, results, limits, process |
+| [Architecture](docs/architecture.md) | Modules, data flow, the frame loop, determinism rules |
+| [Collision system](docs/collision_system.md) | Broadphase, contacts, solver, sleep, MuJoCo |
+| [Replay system](docs/replay_system.md) | State hash, recording format, verification, keyframes, seeking |
+| [Results](docs/results.md) | The three measured tables and what they show |
+| [Limitations](docs/limitations.md) | Every simplification, measured, with a fix |
+| [Plan](docs/PLAN.md) | How it was built, phase by phase |
+| [Build log](docs/study/build-log.md) | Every task with a demo picture |
+| [Project scope](./RubbleSim%20Project%20Scope.pdf) | The original 29-page brief |
 
 ## License
 
-No license has been selected yet. Until a license file is added, the repository
-should be treated as all rights reserved.
+No license has been chosen yet; until one is added, all rights are
+reserved.
