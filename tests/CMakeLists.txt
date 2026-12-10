@@ -462,3 +462,12 @@ set_tests_properties(rubblesim_demo_video_parts PROPERTIES SKIP_RETURN_CODE 77)
 add_test(NAME rubblesim_docs
     COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/check_docs.py" "${CMAKE_SOURCE_DIR}")
+
+# P10.6: docs/results.md's three tables match the saved measurements.
+add_test(NAME rubblesim_results_tables
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/scripts/results_tables.py" --check)
+add_test(NAME rubblesim_results_reports
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_results_tables.py"
+        "${CMAKE_SOURCE_DIR}" "$<TARGET_FILE:rubblesim>")

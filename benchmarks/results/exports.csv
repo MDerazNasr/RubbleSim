@@ -1,0 +1,10 @@
+kind,resolution,files,median_ms,median_bytes
+sensor_render,640 × 480 (three passes),10,4.652,0.0
+rgb,"640 × 480, 8-bit RGB",10,7.9559999999999995,49960.0
+depth,"640 × 480, 16-bit mm",10,4.428,19035.0
+object_id,"640 × 480, 16-bit ids",10,4.7325,9348.0
+occupancy,100 × 100 cells of 0.10 m,10,0.3245,866.5
+contact_heatmap,100 × 100 cells of 0.10 m,10,0.3225,1300.5
+poses,30 objects,10,0.24,30110.5
+contacts,contacts of that tick,10,0.119,6051.0
+replay,900 ticks,1,,10316

@@ -2,8 +2,9 @@
 
 Usage: check_docs.py <repository>
 
-  - docs/architecture.md, collision_system.md and replay_system.md exist,
-    and the README links to all three;
+  - docs/architecture.md, collision_system.md, replay_system.md (P10.5),
+    results.md and limitations.md (P10.6) exist, and the README links to
+    them;
   - every relative link in them points at a file that exists, and every
     #anchor at a heading that exists;
   - every module they name in backticks (`replay/StateHash`, `sim/`...)
@@ -19,7 +20,8 @@ import sys
 
 repo = pathlib.Path(sys.argv[1])
 docs = repo / "docs"
-names = ["architecture.md", "collision_system.md", "replay_system.md"]
+names = ["architecture.md", "collision_system.md", "replay_system.md",
+         "results.md", "limitations.md"]
 failures = []
 
 

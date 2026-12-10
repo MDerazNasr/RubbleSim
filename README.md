@@ -404,6 +404,8 @@ and relevant hardware labels needed to interpret results.
 
 ## Evaluation
 
+Measured results, with what each table shows: [docs/results.md](docs/results.md).
+
 RubbleSim is evaluated on understandable simulation behavior, real-time
 performance, debug visibility, replay determinism, export usefulness, and code
 organization—not on ML accuracy or fidelity to a production physics engine.
@@ -513,6 +515,8 @@ RubbleSim/
 - Replace placeholders here with real media, commands, and measured results.
 
 ## Limitations
+
+The full, measured list: [docs/limitations.md](docs/limitations.md).
 
 - There is currently no executable implementation or build configuration.
 - Physics is planned as a simplified approximation, not a validated solver.
