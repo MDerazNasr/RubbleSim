@@ -328,3 +328,42 @@ You:
 > for closed-loop control.
 
 You:
+
+## P10.8 README
+
+**Q10.8a** Why does `results_tables.py` now write the tables into the
+README as well as `docs/results.md`?
+
+> So the two can't disagree. Both are filled from the same CSVs by the
+> same code, and `--check` fails if either is edited by hand.
+
+You:
+
+**Q10.8b** How was the README's GIF kept to 424 KB?
+
+> 15 pictures a second at 640 × 360, nearest-neighbour scaling so the
+> pixel art stays crisp, a 128-colour palette, and no dithering: dithering
+> adds noise that makes flat colours compress badly.
+
+You:
+
+**Q10.8c** What does the option check catch, and why do some options
+need excluding?
+
+> Any `--option` the README shows that `src/CommandLine.cpp` doesn't
+> know, such as a renamed flag. The README also shows other programs'
+> options (ctest's `--test-dir`, doctest's `--test-case`, `run_demo.sh
+> --list`), so those are listed as exceptions.
+
+You:
+
+**Q10.8d** *Interview:* "I have two minutes. Show me your project."
+
+> Open the README: the GIF shows a blade clearing a doorway with contacts
+> drawn live. It's a C++20 simulator with our own spatial-hash and
+> impulse engine plus MuJoCo behind one interface, deterministic replay
+> verified by state hashes, benchmarks (500 objects at 2,200 frames a
+> second) and sensor exports. The tables are measured, and the
+> limitations section says honestly what the physics simplifies.
+
+You:

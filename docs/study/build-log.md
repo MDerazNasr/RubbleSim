@@ -2455,3 +2455,31 @@ second" fails the test if a new benchmark measures something else.
 - The document check now covers the report: links, pictures, 12
   measured numbers and the test counts.
 - 5 planted mistakes were all caught.
+
+## P10.8 README
+
+The README, the project's front page on GitHub, is rewritten for the
+finished project. It used to describe plans and had empty tables. It now
+opens with a moving picture of the robot clearing the doorway, with the
+contacts drawn. Then come:
+
+- what the project does and why;
+- a diagram of how it fits together;
+- a short section and a picture for each part;
+- the three measured tables;
+- commands to build and run it, every one of which was run first;
+- the keys;
+- the tests;
+- the honest limitations;
+- what comes next.
+
+![Top: frames of the README's moving picture. Bottom: the debug view, the floor map, a replay and the stack collapse](demos/p108-readme.png)
+
+The tables are filled in from the measurements automatically. A test
+checks every link, picture and section, and that every command-line
+option the README mentions really exists.
+
+**Tests:**
+- 6 planted mistakes were all caught.
+- Writing it also caught a wrong version number (MuJoCo 3 instead of 4.1)
+  in the three earlier documents. All three are fixed.

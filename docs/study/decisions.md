@@ -1587,3 +1587,24 @@ records the reasoning in a form you can say out loud.
 - **Why:** it reads on GitHub, it is one link to send, and its numbers
   can't silently go out of date.
 
+## D110. The README: the scope's order, real media, generated tables, checked commands (P10.8)
+
+- **Chose:**
+  - The README follows the scope's 17 points: GIF first, then why,
+    features, diagram, one section per system with a picture, results,
+    build, run and keys, tests, limitations, future work and a document
+    index.
+  - Media lives in `docs/media/`, drawn offscreen from real runs.
+  - The results tables are filled by `results_tables.py`.
+  - A test checks links, sections, the GIF and every command-line option.
+- **Alternatives:**
+  - A short README pointing to the documents: a first-time visitor
+    leaves before clicking.
+  - Media taken from the study demos: older looks, and named for tasks.
+  - An MP4 at the top: GitHub doesn't autoplay video files in a README,
+    but GIFs play.
+  - Hand-written tables: they drift.
+- **Why:** the README is what a recruiter or interviewer sees, often for
+  under two minutes. It has to show the project moving, be accurate, and
+  stay accurate.
+
