@@ -35,6 +35,7 @@ except ImportError:
     sys.exit(77)
 
 repo = pathlib.Path(sys.argv[1]).resolve()
+sys.dont_write_bytecode = True  # no __pycache__ left in scripts/
 sys.path.insert(0, str(repo / "scripts"))
 import make_demo_video as demo  # noqa: E402
 
