@@ -1,5 +1,5 @@
 scenario,config,engine,runs,ticks,seconds,tick_ms,free_objects,static_objects,contact_pairs_end,contact_pairs_peak,settle_after_s,first_moved_s,path,path_cleared_pct,state_hash
-Blocked doorway,configs/blocked_doorway.json,box,3,900,7.5,0.0043,22,7,10,17,6.36,0.53,Doorway passage,100.0,f11f4c64b02bf362
-Stack collapse,configs/stack_collapse.json,mujoco,3,1200,10.0,0.16208333333333333,18,5,10,19,4.78,1.63,,,89535fdc5ef5bcef
-Narrow path,configs/narrow_path.json,box,3,1200,10.0,0.00315,15,7,13,17,4.24,1.54,Corridor,81.4,88ea5e2ed59e460f
-Pipe and plank jam,configs/pipe_plank_jam.json,mujoco,3,1680,14.0,0.5174464285714285,21,7,30,35,13.4,0.01,Approach,49.7,e921dff781827b2e
+Blocked doorway,configs/blocked_doorway.json,box,3,900,7.5,0.004289,22,7,10,17,6.36,0.53,Doorway passage,100.0,f11f4c64b02bf362
+Stack collapse,configs/stack_collapse.json,mujoco,3,1200,10.0,0.159592,18,5,10,19,4.78,1.63,,,89535fdc5ef5bcef
+Narrow path,configs/narrow_path.json,box,3,1200,10.0,0.003292,15,7,13,17,4.24,1.54,Corridor,81.4,88ea5e2ed59e460f
+Pipe and plank jam,configs/pipe_plank_jam.json,mujoco,3,2160,18.0,0.476278,21,7,30,35,,0.01,Approach,49.7,91cf30f2c5e1042b

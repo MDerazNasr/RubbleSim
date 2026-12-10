@@ -94,8 +94,10 @@ def parse_headless(text):
     stepping = float(find(r"^stepping\s+([\d.]+) ms").group(1))
     objects = find(r"^metrics\s+objects (\d+) free, (\d+) static")
     contacts = find(r"^metrics\s+contacts (\d+) pairs now, peak (\d+)")
-    settled = find(r"^settling\s+moved at ([\d.]+) s, settled ([\d.]+) s "
-                   r"later \(at ([\d.]+) s\)")
+    # Either "settled X s later", or "still moving at T s" when something
+    # was still moving at the end of the run (recorded as no settling time).
+    settled = find(r"^settling\s+moved at ([\d.]+) s, (?:settled ([\d.]+) s "
+                   r"later \(at [\d.]+ s\)|still moving at [\d.]+ s)")
     path = re.search(r"^path\s+(.+?): .*\(([\d.]+)%\)$", text, re.M)
     return {
         "ticks": ticks,
@@ -105,7 +107,8 @@ def parse_headless(text):
         "static_objects": int(objects.group(2)),
         "contact_pairs_end": int(contacts.group(1)),
         "contact_pairs_peak": int(contacts.group(2)),
-        "settle_after_s": float(settled.group(2)),
+        "settle_after_s": (float(settled.group(2)) if settled.group(2)
+                           else ""),
         "first_moved_s": float(settled.group(1)),
         "path": path.group(1) if path else "",
         "path_cleared_pct": float(path.group(2)) if path else "",
@@ -132,8 +135,9 @@ def measure_scenarios(bin_path, runs):
             statistics.median(r["tick_ms"] for r in reports), 6)
         rows.append({"scenario": name, "config": config, "engine": engine,
                      "runs": runs, **row})
-        print(f"{name}: {row['free_objects']} free objects, settled "
-              f"{row['settle_after_s']} s after first motion")
+        settle = (f"settled {row['settle_after_s']} s after first motion"
+                  if row["settle_after_s"] != "" else "still moving at the end")
+        print(f"{name}: {row['free_objects']} free objects, {settle}")
     return rows
 
 
@@ -211,11 +215,14 @@ def scenario_table(rows):
         engine = "MuJoCo" if r["engine"] == "mujoco" else "Box (ours)"
         cleared = (f"{float(r['path_cleared_pct']):.1f}%"
                    if r["path_cleared_pct"] else "n/a (no path)")
+        settle = (f"{float(r['settle_after_s']):.2f} s"
+                  if r["settle_after_s"]
+                  else f"still moving at {float(r['seconds']):.0f} s")
         lines.append(
             f"| {r['scenario']} | {engine} "
             f"| {r['free_objects']} + {r['static_objects']} "
             f"| {r['contact_pairs_peak']} / {r['contact_pairs_end']} "
-            f"| {float(r['settle_after_s']):.2f} s "
+            f"| {settle} "
             f"| {cleared} "
             f"| {float(r['tick_ms']) * 1000:.0f} µs |")
     lines.append("")

@@ -33,8 +33,9 @@ explain line by line. Scenes that need real shapes use MuJoCo instead
 | Limitation | Effect, measured | Evidence | Fix |
 | --- | --- | --- | --- |
 | **No bounce.** Contacts are critically damped whatever the restitution | A ball doesn't bounce. Bounce through the contact spring was unstable at 120 Hz (50× too fast at restitution 0.9) | Decision D44 | More substeps for bouncy scenes, or impulse-based restitution |
-| **Slower and more variable settling.** Rolling and rocking are real motions | Pipes roll on: one doorway seed took 25 s, another didn't settle in 30 s. The pipe and plank jam settles at 13.4 s of 14 s | Lesson P4.11; [results.md](results.md) | Rolling friction per material; longer runs |
-| **Costs much more per tick** | 160–520 µs a tick on its scenes, against 3–4 µs for ours on theirs. On the same scenes: 5× on the tower, 13–45× on the doorway. Still under 7% of a 120 Hz tick | Lesson P4.11; [results.md](results.md) | None needed at this size |
+| **Slower and more variable settling.** Rolling and rocking are real motions | Pipes roll on: one doorway seed took 25 s, another didn't settle in 30 s. In a Linux build, an upright barrel rocked against a wall for 153 s before resting | Lesson P4.11; CI check (P10.9) | Rolling friction per material; longer runs |
+| **Pieces on a wedged heap creep.** MuJoCo's contacts are soft, so a pipe resting on the jam's heap rocks slowly and keeps waking | The pipe and plank jam is still moving at the end of its 18 s run (optimised build); it last came to rest at 29 s in a 30 s run and 50 s in a 60 s one. The debug build settles at 13 s | [results.md](results.md); decision D111 | MuJoCo's no-slip solver passes, stiffer contacts, or a sleep threshold on spin |
+| **Costs much more per tick** | 160–480 µs a tick on its scenes, against 3–4 µs for ours on theirs. On the same scenes: 5× on the tower, 13–45× on the doorway. Still under 7% of a 120 Hz tick | Lesson P4.11; [results.md](results.md) | None needed at this size |
 | **Four substeps per tick are required** | With one, 18 of 90 random drives threw objects over the walls | Decision D46 | (Kept at four) |
 | **Keyframes are large** | About 340 KB per second of replay, kept in memory | Decision D65 | Thin old keyframes, or keep them on disk |
 

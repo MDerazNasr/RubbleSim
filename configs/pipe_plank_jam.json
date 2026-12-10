@@ -55,12 +55,13 @@
 
   // Slowly at the heap (0.8 m/s) for 6 s, then stop. The heap settles
   // itself at the start (stacked pieces bed in), and pipes knocked loose
-  // roll on long after the push, so the run lasts 14 s.
+  // roll on long after the push, so the run lasts 18 s. (14 s at first: a
+  // Linux build settled at 13.8 s, too close to the end to count, P10.9.)
   "drive": [
     { "at": 0.0, "move": [0, -0.4] },
     { "at": 6.0, "move": [0, 0] }
   ],
-  "run_seconds": 14,
+  "run_seconds": 18,
 
   // The first camera is the start view (P10.1): the action framed to the
   // right of the control panel.

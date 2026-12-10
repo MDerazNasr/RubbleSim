@@ -248,11 +248,11 @@ byte-identical pictures.
 ![Typical drawn frame before and after instanced batching](study/demos/P8.6-instancing.png)
 
 **Engines.** Our engine costs 3–4 µs a tick on its scenarios; MuJoCo
-costs 162–517 µs on its heavier ones. Both are far inside the 8,333 µs a
+costs 160–476 µs on its heavier ones. Both are far inside the 8,333 µs a
 120 Hz tick allows. On the same knocked tower the box engine leaves a
 2.4 m pile and MuJoCo leaves one crate (0.6 m).
 
-**Exports.** All seven outputs of one frame take 23–33 ms and about
+**Exports.** All seven outputs of one frame take about 20 ms and
 115 KB. PNG encoding of the RGB image is the largest single cost.
 
 ## 6. What is simplified

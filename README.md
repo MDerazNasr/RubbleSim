@@ -7,6 +7,8 @@
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-blue)](#build)
 [![OpenGL 3.3](https://img.shields.io/badge/OpenGL-3.3-5586A4)](#rendering-and-debug-views)
 [![Physics: our engine + MuJoCo](https://img.shields.io/badge/physics-ours%20%2B%20MuJoCo-orange)](#simulation-and-collision)
+[![CI](https://github.com/MDerazNasr/RubbleSim/actions/workflows/ci.yml/badge.svg)](https://github.com/MDerazNasr/RubbleSim/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 ![A robot blade clears a blocked doorway; white crosses are contacts, lines join touching objects](docs/media/rubblesim.gif)
 
@@ -225,9 +227,9 @@ The scope's three tables, generated from saved measurements by
 | Scenario | Engine | Objects (free + static) | Contact pairs (peak / at end) | Settling time | Path cleared | Sim cost per tick |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | Blocked doorway | Box (ours) | 22 + 7 | 17 / 10 | 6.36 s | 100.0% | 4 µs |
-| Stack collapse | MuJoCo | 18 + 5 | 19 / 10 | 4.78 s | n/a (no path) | 162 µs |
+| Stack collapse | MuJoCo | 18 + 5 | 19 / 10 | 4.78 s | n/a (no path) | 160 µs |
 | Narrow path | Box (ours) | 15 + 7 | 17 / 13 | 4.24 s | 81.4% | 3 µs |
-| Pipe and plank jam | MuJoCo | 21 + 7 | 35 / 30 | 13.40 s | 49.7% | 517 µs |
+| Pipe and plank jam | MuJoCo | 21 + 7 | 35 / 30 | still moving at 18 s | 49.7% | 476 µs |
 
 One scripted run of each scenario's own length, headless, optimised build. Every number but the cost is deterministic: 3 runs per scenario gave the same state hash, and the cost is their median. Regenerate with `scripts/results_tables.py measure`.
 <!-- results-scenarios:end -->
@@ -250,14 +252,14 @@ Drawn runs (offscreen, 1280 × 720, waiting for the GPU): median of 3 runs, 1,20
 <!-- results-exports:start -->
 | Output | Resolution / grid size | Export time (per frame) | File size (per frame) |
 | --- | --- | ---: | ---: |
-| Sensor render (shared by the three images) | 640 × 480 (three passes) | 4.65 ms | no file |
-| RGB | 640 × 480, 8-bit RGB | 7.96 ms | 48.8 KB |
-| Depth | 640 × 480, 16-bit mm | 4.43 ms | 18.6 KB |
-| Object ID mask | 640 × 480, 16-bit ids | 4.73 ms | 9.1 KB |
-| Occupancy map | 100 × 100 cells of 0.10 m | 0.32 ms | 866 B |
-| Contact heatmap | 100 × 100 cells of 0.10 m | 0.32 ms | 1.3 KB |
-| Pose JSON | 30 objects | 0.24 ms | 29.4 KB |
-| Contacts JSON | contacts of that tick | 0.12 ms | 5.9 KB |
+| Sensor render (shared by the three images) | 640 × 480 (three passes) | 2.98 ms | no file |
+| RGB | 640 × 480, 8-bit RGB | 7.56 ms | 48.8 KB |
+| Depth | 640 × 480, 16-bit mm | 4.25 ms | 18.6 KB |
+| Object ID mask | 640 × 480, 16-bit ids | 4.59 ms | 9.1 KB |
+| Occupancy map | 100 × 100 cells of 0.10 m | 0.31 ms | 866 B |
+| Contact heatmap | 100 × 100 cells of 0.10 m | 0.31 ms | 1.3 KB |
+| Pose JSON | 30 objects | 0.36 ms | 29.4 KB |
+| Contacts JSON | contacts of that tick | 0.11 ms | 5.9 KB |
 | Replay JSON | 900 ticks | copied once per export | 10.1 KB (once per export) |
 
 The blocked doorway's `scripts/export_demo_frames.sh` run: 10 frames, medians over the frames, optimised build. Times include encoding and writing the file; the sensor render is the three GPU passes and reading them back. From `benchmarks/results/exports.csv`.
@@ -388,6 +390,9 @@ ctest --test-dir build --output-on-failure           # the tests only
   - the documents' links and numbers.
 - **The spatial hash** is tested against a brute-force reference on 400
   seeded scenes.
+- **CI** ([GitHub Actions](.github/workflows/ci.yml)) builds on Linux and
+  macOS and runs every check that needs no GPU. The drawing checks and
+  the format check run locally with `scripts/build.sh`.
 
 ## Limitations
 
@@ -437,5 +442,14 @@ full list, with numbers and fixes, is in
 
 ## License
 
-No license has been chosen yet; until one is added, all rights are
-reserved.
+RubbleSim's code and its own textures are under the [MIT license](LICENSE).
+
+- **Third-party art** keeps its own license. The room's furniture is cut
+  from the 2D!PIXX indoor tileset by Jana Ochse, under CC BY 4.0. See
+  [assets/CREDITS.md](assets/CREDITS.md).
+- **Libraries** are downloaded at build time and keep their own licenses:
+  - MuJoCo: Apache 2.0;
+  - GLFW: zlib;
+  - Dear ImGui, GLM, nlohmann/json and doctest: MIT;
+  - stb: MIT or public domain;
+  - GLAD's generated loader: (WTFPL or CC0) and Apache 2.0.

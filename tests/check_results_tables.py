@@ -54,8 +54,10 @@ for name, config in tables.SCENARIOS:
     check(0 < parsed["contact_pairs_end"] <= parsed["contact_pairs_peak"],
           f"{name}: contacts at the end ({parsed['contact_pairs_end']}) "
           f"within the peak ({parsed['contact_pairs_peak']})")
-    check(0 < parsed["settle_after_s"] <= parsed["seconds"],
-          f"{name}: settled within the run")
+    if row.get("settle_after_s"):
+        check(parsed["settle_after_s"] != "" and
+              0 < parsed["settle_after_s"] <= parsed["seconds"],
+              f"{name}: settled within the run, as saved")
     check(parsed["tick_ms"] > 0, f"{name}: a cost per tick")
 
 # A fixed report with every number different, so a parser reading the
@@ -87,6 +89,12 @@ doorway = tables.parse_headless(reports["Blocked doorway"])
 check(doorway["path_cleared_pct"] == 100.0,
       "the doorway's path is cleared 100% (the share of blocked cells, "
       "not of all cells)")
+
+unsettled = sample.replace(
+    "settled 4.24 s later (at 5.78 s); 15 of 15 objects moved",
+    "still moving at 10.00 s; 15 of 15 objects moved so far")
+check(tables.parse_headless(unsettled)["settle_after_s"] == "",
+      "a run still moving at the end has no settling time, not a wrong one")
 
 broken = "\n".join(line for line in reports["Blocked doorway"].splitlines()
                    if not line.startswith("settling"))

@@ -30,9 +30,9 @@ are exact and repeat on every run of this build.
 | Scenario | Engine | Objects (free + static) | Contact pairs (peak / at end) | Settling time | Path cleared | Sim cost per tick |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | Blocked doorway | Box (ours) | 22 + 7 | 17 / 10 | 6.36 s | 100.0% | 4 µs |
-| Stack collapse | MuJoCo | 18 + 5 | 19 / 10 | 4.78 s | n/a (no path) | 162 µs |
+| Stack collapse | MuJoCo | 18 + 5 | 19 / 10 | 4.78 s | n/a (no path) | 160 µs |
 | Narrow path | Box (ours) | 15 + 7 | 17 / 13 | 4.24 s | 81.4% | 3 µs |
-| Pipe and plank jam | MuJoCo | 21 + 7 | 35 / 30 | 13.40 s | 49.7% | 517 µs |
+| Pipe and plank jam | MuJoCo | 21 + 7 | 35 / 30 | still moving at 18 s | 49.7% | 476 µs |
 
 One scripted run of each scenario's own length, headless, optimised build. Every number but the cost is deterministic: 3 runs per scenario gave the same state hash, and the cost is their median. Regenerate with `scripts/results_tables.py measure`.
 <!-- results-scenarios:end -->
@@ -49,10 +49,16 @@ What the rows show:
 - **Pipe and plank jam** is a stress scene. The 1.2 m gap is narrower than
   most pieces are long, so the heap wedges at about 3 s and only half the
   approach clears. Widening the gap to 4.2 m clears 97.7% (lesson P7.16),
-  which shows the gap causes the jam. It has the most contacts, and pipes
-  roll on, so it settles last.
+  which shows the gap causes the jam. It has the most contacts, and it
+  **never stays settled in the optimised build**. A pipe lying on the
+  wedged heap rocks slowly and wakes again every few seconds:
+  - in an 18 s run it is still moving at the end;
+  - in 30 s and 60 s runs it last came to rest at 29 s and 50 s.
+
+  The debug build happens to settle at 13 s. See
+  [limitations](limitations.md#physics-mujoco-scenes).
 - **Cost:** our box engine takes 3–4 µs a tick on these scenes. MuJoCo
-  takes 160–520 µs, because it models rotation, true shapes and rolling.
+  takes 160–480 µs, because it models rotation, true shapes and rolling.
   Both are far inside the 8,333 µs a 120 Hz tick allows.
 
 ## Table 2: performance
@@ -99,14 +105,14 @@ row.
 <!-- results-exports:start -->
 | Output | Resolution / grid size | Export time (per frame) | File size (per frame) |
 | --- | --- | ---: | ---: |
-| Sensor render (shared by the three images) | 640 × 480 (three passes) | 4.65 ms | no file |
-| RGB | 640 × 480, 8-bit RGB | 7.96 ms | 48.8 KB |
-| Depth | 640 × 480, 16-bit mm | 4.43 ms | 18.6 KB |
-| Object ID mask | 640 × 480, 16-bit ids | 4.73 ms | 9.1 KB |
-| Occupancy map | 100 × 100 cells of 0.10 m | 0.32 ms | 866 B |
-| Contact heatmap | 100 × 100 cells of 0.10 m | 0.32 ms | 1.3 KB |
-| Pose JSON | 30 objects | 0.24 ms | 29.4 KB |
-| Contacts JSON | contacts of that tick | 0.12 ms | 5.9 KB |
+| Sensor render (shared by the three images) | 640 × 480 (three passes) | 2.98 ms | no file |
+| RGB | 640 × 480, 8-bit RGB | 7.56 ms | 48.8 KB |
+| Depth | 640 × 480, 16-bit mm | 4.25 ms | 18.6 KB |
+| Object ID mask | 640 × 480, 16-bit ids | 4.59 ms | 9.1 KB |
+| Occupancy map | 100 × 100 cells of 0.10 m | 0.31 ms | 866 B |
+| Contact heatmap | 100 × 100 cells of 0.10 m | 0.31 ms | 1.3 KB |
+| Pose JSON | 30 objects | 0.36 ms | 29.4 KB |
+| Contacts JSON | contacts of that tick | 0.11 ms | 5.9 KB |
 | Replay JSON | 900 ticks | copied once per export | 10.1 KB (once per export) |
 
 The blocked doorway's `scripts/export_demo_frames.sh` run: 10 frames, medians over the frames, optimised build. Times include encoding and writing the file; the sensor render is the three GPU passes and reading them back. From `benchmarks/results/exports.csv`.
@@ -114,8 +120,9 @@ The blocked doorway's `scripts/export_demo_frames.sh` run: 10 frames, medians ov
 
 What the rows show:
 
-- **A full frame costs about 23–33 ms** (the render plus every file), so
-  a 10-frame export takes about a quarter of a second. Exporting is done
+- **A full frame costs about 20 ms** (the render plus every file, adding
+  up the medians), so a 10-frame export takes about a quarter of a
+  second with the checks. Exporting is done
   from a replay, not while the simulation runs live, so it never slows the
   simulation.
 - **PNG encoding is the biggest cost.** The 8-bit RGB picture takes
