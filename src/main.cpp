@@ -52,6 +52,21 @@ int main(int argc, char **argv) {
   for (const auto &[overlay, on] : options.overlayChanges) {
     app.setOverlay(overlay, on);
   }
+  if (options.video) { // P10.3
+    if (options.view) {
+      constexpr float radiansPerDegree = glm::pi<float>() / 180.0F;
+      app.setView(options.view->x * radiansPerDegree,
+                  options.view->y * radiansPerDegree, options.view->z);
+    }
+    if (options.panel) {
+      app.showPanelInScreenshots();
+    }
+    std::optional<std::uint64_t> ticks;
+    if (options.ticks) {
+      ticks = static_cast<std::uint64_t>(*options.ticks);
+    }
+    return app.saveVideo(*options.video, ticks, options.fps.value_or(30));
+  }
   if (!options.exportFrames.empty()) { // P9.9
     return app.exportFrames(options.outputRoot.value_or("output"),
                             options.exportFrames);

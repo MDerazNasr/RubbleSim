@@ -46,7 +46,9 @@ struct Options {
   std::vector<std::uint64_t> exportFrames; // each --export-frame N (P9.9)
   std::optional<std::filesystem::path> outputRoot;  // --output DIR
   std::optional<std::filesystem::path> checkExport; // --check-export DIR
-  std::optional<SensorMode> sensorView; // --sensor-view MODE (P9.10)
+  std::optional<SensorMode> sensorView;       // --sensor-view MODE (P9.10)
+  std::optional<std::filesystem::path> video; // --video DIR (P10.3)
+  std::optional<int> fps;                     // --fps N, with --video
   // --show NAME / --hide NAME, in order: each overlay switched on or off.
   std::vector<std::pair<Overlay, bool>> overlayChanges;
   bool help = false; // --help or -h

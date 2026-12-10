@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <initializer_list>
+#include <string_view>
 #include <vector>
 
 using rubblesim::ParsedCommandLine;
@@ -150,14 +151,14 @@ TEST_CASE("Combinations that make no sense are errors") {
   CHECK(parse({"--headless"}).error ==
         "--headless needs --ticks N: how long to run");
   CHECK(parse({"--ticks", "10"}).error ==
-        "--ticks needs --headless, --screenshot, --check-determinism or "
-        "--benchmark");
+        "--ticks needs --headless, --screenshot, --video, "
+        "--check-determinism or --benchmark");
   CHECK(parse({"--seed", "3"}).error ==
         "--seed needs --scenario: the demo scene has no seed");
   CHECK(parse({"--headless", "--ticks", "1", "--screenshot", "a.ppm"}).error ==
         "--headless and --screenshot can't be used together");
   CHECK(parse({"--panel"}).error ==
-        "--view and --panel only apply to --screenshot");
+        "--view and --panel only apply to --screenshot or --video");
 }
 
 TEST_CASE("Overlays are switched on and off by name, in order") {
@@ -384,4 +385,35 @@ TEST_CASE("--expand-panel, for the window or a screenshot") {
   CHECK(parse({"--expand-panel"}).options.expandPanel);
   CHECK(parse({"--expand-panel", "--panel", "--screenshot", "s.ppm"})
             .error.empty());
+}
+
+TEST_CASE("--video: a picture sequence, on its own (P10.3)") {
+  const ParsedCommandLine good =
+      parse({"--replay", "r.json", "--video", "frames", "--fps", "24",
+             "--panel", "--view", "10", "30", "6", "--show", "contacts"});
+  CHECK(good.error.empty());
+  CHECK(good.options.video == std::filesystem::path("frames"));
+  CHECK(good.options.fps == 24);
+  CHECK(parse({"--video", "f", "--ticks", "60"}).error.empty());
+  CHECK(parse({"--scenario", "s.json", "--video", "f"}).error.empty());
+  CHECK(parse({"--video", "f"}).error ==
+        "--video needs --ticks N for the demo scene: how long");
+  CHECK(parse({"--video"}).error == "--video needs a folder name");
+  CHECK(parse({"--fps", "30"}).error ==
+        "--fps goes with --video: pictures per second");
+  CHECK(parse({"--video", "f", "--ticks", "6", "--fps", "0"}).error ==
+        "--fps needs a whole number of 1 or more");
+  for (const char *other : {"--headless", "--record"}) {
+    CAPTURE(other);
+    std::vector<std::string_view> args = {"--video", "f", "--ticks", "6",
+                                          other};
+    if (std::string_view(other) == "--record") {
+      args.push_back("r.json");
+    }
+    CHECK(rubblesim::parseCommandLine(args).error ==
+          "--video runs on its own: it draws every "
+          "picture offscreen from the start to the end");
+  }
+  CHECK(parse({"--video", "f", "--ticks", "6", "--poses", "p.json"}).error ==
+        "--video saves pictures only: leave out the single-file options");
 }

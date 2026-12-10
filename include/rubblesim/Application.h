@@ -167,6 +167,15 @@ public:
   // ticks: how many simulation steps to run before drawing.
   int saveScreenshot(const std::filesystem::path &path, int ticks = 0);
 
+  // Runs the scenario or replay for `ticks` (default: the replay's length
+  // or the scripted run's), drawing `fps` pictures per second of simulated
+  // time offscreen into folder/frame_00000.png, ... for a video (P10.3).
+  // Picture i is what a screenshot after i x (ticks per second / fps)
+  // ticks would show. Returns the exit code; 2 if fps doesn't divide the
+  // ticks per second or the folder already holds pictures.
+  int saveVideo(const std::filesystem::path &folder,
+                std::optional<std::uint64_t> ticks, int fps);
+
   // Runs the scenario (or replay) to the last of `frames`, saving every
   // output of each frame into the next root/scenario_NNNN folder in the
   // scope's layout, with metadata.json, replay.json and benchmark.csv
@@ -261,6 +270,9 @@ private:
   SensorSpec sensorSpec() const;
   // Draws the sensor's view offscreen and reads it back: the picture, and
   // depth and ids if asked (each read waits for the GPU).
+  // Draws the current moment offscreen to path, with the panel when it
+  // was started; firstPanelFrame lays the panel out once before drawing.
+  bool drawStill(const std::filesystem::path &path, bool firstPanelFrame);
   bool showFloorGrid() const;
   SensorCapture captureSensor(bool withDepth, bool withIds);
   // The sensor window's picture (P9.10), redrawn while its overlay is on:

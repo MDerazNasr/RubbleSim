@@ -442,3 +442,11 @@ add_test(NAME rubblesim_demo_scripts
         "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}"
         "${CMAKE_CURRENT_BINARY_DIR}/demo_scripts")
 set_tests_properties(rubblesim_demo_scripts PROPERTIES LABELS gpu)
+
+# P10.3: picture sequences for videos, and the MP4 script.
+add_test(NAME rubblesim_video
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_video.py"
+        "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}"
+        "${CMAKE_CURRENT_BINARY_DIR}/video")
+set_tests_properties(rubblesim_video PROPERTIES LABELS gpu)

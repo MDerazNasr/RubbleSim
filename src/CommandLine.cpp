@@ -90,6 +90,12 @@ std::string usageText() {
          "                       (default 120)\n"
          "  --pixel ROWS         the pixel look: draw ROWS rows tall, scaled\n"
          "                       up (0 turns it off)\n"
+         "  --video DIR          draw the run offscreen into DIR as a picture\n"
+         "                       sequence (frame_00000.png, ...) for a video;\n"
+         "                       --ticks N, or the replay's or scenario's\n"
+         "                       length; with --view, --panel, --show\n"
+         "  --fps N              with --video: pictures per second of\n"
+         "                       simulated time (default 30)\n"
          "  --sensor-view MODE   show the sensor's frustum and its live view\n"
          "                       (camera, depth, ids or contacts); in a\n"
          "                       screenshot with --panel\n"
@@ -258,6 +264,21 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
       }
       options.checkExport = std::filesystem::path(*path);
       ++i;
+    } else if (arg == "--video") {
+      const auto path = value(1);
+      if (!path) {
+        return failWith("--video needs a folder name");
+      }
+      options.video = std::filesystem::path(*path);
+      ++i;
+    } else if (arg == "--fps") {
+      const auto text = value(1);
+      const auto fps = text ? toInteger<int>(*text) : std::nullopt;
+      if (!fps || *fps < 1) {
+        return failWith("--fps needs a whole number of 1 or more");
+      }
+      options.fps = *fps;
+      ++i;
     } else if (arg == "--output") {
       const auto path = value(1);
       if (!path) {
@@ -347,6 +368,26 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
                       "the single-file options");
     }
   }
+  if (options.fps && !options.video) {
+    return failWith("--fps goes with --video: pictures per second");
+  }
+  if (options.video) { // P10.3: a mode of its own
+    if (options.headless || options.screenshot || options.benchmark ||
+        options.checkDeterminism || !options.exportFrames.empty() ||
+        options.record || !options.seeks.empty()) {
+      return failWith("--video runs on its own: it draws every picture "
+                      "offscreen from the start to the end");
+    }
+    if (options.sensor || options.depth || options.ids || options.occupancy ||
+        options.heatmap || options.poses || options.contacts ||
+        options.metadata || options.csv || options.summary) {
+      return failWith("--video saves pictures only: leave out the "
+                      "single-file options");
+    }
+    if (!options.scenario && !options.replay && !options.ticks) {
+      return failWith("--video needs --ticks N for the demo scene: how long");
+    }
+  }
   if (options.record && (options.screenshot || options.checkDeterminism)) {
     return failWith("--record works with a window or --headless only");
   }
@@ -414,16 +455,17 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
     return failWith("--headless and --screenshot can't be used together");
   }
   if (options.ticks && !options.headless && !options.screenshot &&
-      !options.checkDeterminism && !options.benchmark) {
-    return failWith(
-        "--ticks needs --headless, --screenshot, --check-determinism or "
-        "--benchmark");
+      !options.checkDeterminism && !options.benchmark && !options.video) {
+    return failWith("--ticks needs --headless, --screenshot, --video, "
+                    "--check-determinism or --benchmark");
   }
   if (options.seed && !options.scenario) {
     return failWith("--seed needs --scenario: the demo scene has no seed");
   }
-  if ((options.view || options.panel) && !options.screenshot) {
-    return failWith("--view and --panel only apply to --screenshot");
+  if ((options.view || options.panel) && !options.screenshot &&
+      !options.video) {
+    return failWith("--view and --panel only apply to --screenshot or "
+                    "--video");
   }
   return result;
 }

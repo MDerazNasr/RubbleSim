@@ -1,8 +1,11 @@
 #include "rubblesim/rendering/Screenshot.h"
 
+#include "rubblesim/rendering/Image.h"
+
 #include <glad/gl.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <fstream>
 #include <iostream>
 
@@ -70,7 +73,28 @@ bool saveFrame(Renderer &renderer, const std::vector<DrawItem> &items,
   glDeleteRenderbuffers(1, &colorBuffer);
   glDeleteRenderbuffers(1, &depthBuffer);
 
-  const bool saved = writePpm(path, width, height, pixels);
+  // .png for picture sequences (P10.3): a tenth of the size; else PPM.
+  bool saved = false;
+  if (path.extension() == ".png") {
+    Image image(width, height, {0, 0, 0, 255});
+    for (int y = 0; y < height; ++y) {
+      const std::size_t row = static_cast<std::size_t>(height - 1 - y);
+      for (int x = 0; x < width; ++x) {
+        const std::size_t at = (row * width + static_cast<std::size_t>(x)) * 3;
+        image.setPixel(x, y,
+                       {static_cast<std::uint8_t>(pixels[at]),
+                        static_cast<std::uint8_t>(pixels[at + 1]),
+                        static_cast<std::uint8_t>(pixels[at + 2]), 255});
+      }
+    }
+    try {
+      savePng(image, path);
+      saved = true;
+    } catch (const ImageError &) {
+    }
+  } else {
+    saved = writePpm(path, width, height, pixels);
+  }
   if (!saved) {
     std::cerr << "Cannot write screenshot: " << path << "\n";
   }
