@@ -1,4 +1,5 @@
 #include "rubblesim/app/DemoScene.h"
+#include "rubblesim/rendering/SensorView.h"
 
 #include "rubblesim/rendering/OccupancyView.h"
 
@@ -104,7 +105,8 @@ ScriptedInput demoDrive() {
 
 void debugLinesFor(const FrameSnapshot &frame, const TrajectoryTrails &trails,
                    const OverlaySettings &overlays, DebugLines &lines,
-                   const OccupancyGrid *floorMap, const PathSpec *path) {
+                   const OccupancyGrid *floorMap, const PathSpec *path,
+                   const SensorSpec *sensor) {
   lines.clear();
   const auto on = [&overlays](Overlay overlay) {
     return overlays.isOn(overlay);
@@ -132,6 +134,9 @@ void debugLinesFor(const FrameSnapshot &frame, const TrajectoryTrails &trails,
   }
   if (on(Overlay::Velocities)) {
     addVelocities(lines, frame.objects);
+  }
+  if (on(Overlay::Sensor) && sensor != nullptr) {
+    addSensorFrustum(lines, *sensor); // P9.10
   }
   if (on(Overlay::Axes)) {
     // 1 cm above the floor: a line exactly on the floor fights it for the

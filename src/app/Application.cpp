@@ -21,6 +21,7 @@
 #include "rubblesim/rendering/ScreenLabels.h"
 #include "rubblesim/rendering/Screenshot.h"
 #include "rubblesim/rendering/Sensor.h"
+#include "rubblesim/rendering/SensorView.h"
 #include "rubblesim/replay/Determinism.h"
 #include "rubblesim/replay/Player.h"
 #include "rubblesim/replay/StateHash.h"
@@ -425,12 +426,22 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
       drawPanel();
     };
   }
+  const SensorSpec sensor = sensorSpec();
   debugLinesFor(scene.world.frame(), trails, overlays, debugLines,
-                floorMap ? &*floorMap : nullptr, pathToClear());
+                floorMap ? &*floorMap : nullptr, pathToClear(), &sensor);
+  updateSensorView(true); // P9.10: drawn before the frame, in the panel
   renderer->setPixelHeight(pixelHeight);
   const bool saved =
       saveFrame(*renderer, drawList(scene.world.frame(), scene, robot.pose()),
                 debugLines, camera.toCamera(), path, overlay);
+  if (sensorImageRect) { // where the sensor window put its picture (P9.10)
+    std::printf("sensor view %s at %.0f %.0f, %.0f x %.0f\n",
+                std::string(sensorModeName(sensorMode)).c_str(),
+                static_cast<double>(sensorImageRect->x),
+                static_cast<double>(sensorImageRect->y),
+                static_cast<double>(sensorImageRect->width),
+                static_cast<double>(sensorImageRect->height));
+  }
   bool sensorSaved = true;
   if (sensorPath) { // P9.1: the sensor's view of the same moment
     sensorSaved = saveSensorFrame(*sensorPath);
@@ -730,6 +741,7 @@ void Application::tick() {
   FrameSnapshot frame = scene.world.frame();
   showStatus(frame);
   updateFloorMap(frame);
+  updateSensorView(false); // P9.10: before the panel, which shows it
   updatePanel(frame, false);
   // The panel's buttons (Reset, the replay timeline) can rebuild or move the
   // world, leaving `frame` pointing at objects that no longer exist: take
@@ -741,8 +753,9 @@ void Application::tick() {
     // this is the cost of building and sending the draw calls.
     const ScopedTimer timer(sections.renderSeconds);
     trails.record(frame);
+    const SensorSpec sensor = sensorSpec();
     debugLinesFor(frame, trails, overlays, debugLines,
-                  floorMap ? &*floorMap : nullptr, pathToClear());
+                  floorMap ? &*floorMap : nullptr, pathToClear(), &sensor);
     // The look can change at any time (P, a reset, a new scenario).
     renderer->setPixelHeight(pixelHeight);
     renderer->draw(drawList(frame, scene, robot.pose()), debugLines,
@@ -1053,19 +1066,22 @@ void Application::timedStep(const InputCommand &command,
   }
 }
 
-bool Application::saveSensorFrame(const std::filesystem::path &path) {
+SensorCapture Application::captureSensor(bool withDepth, bool withIds) {
   // The sensor (P9.1): its own camera and image size, drawn into its own
   // framebuffer, so the window's size and view don't matter. A sensor sees
   // the scene, not our debug drawing, and at full resolution.
-  const SensorSpec sensor = scenario ? sensorOf(*scenario) : SensorSpec{};
+  const SensorSpec sensor = sensorSpec();
+  SensorCapture capture;
   OffscreenTarget target(sensor.width, sensor.height);
   target.bind();
   const int pixelLook = renderer->pixelLook();
   renderer->setPixelHeight(0);
   renderer->setShowGrid(false);
   const DebugLines none;
-  renderer->draw(drawList(scene.world.frame(), scene, robot.pose()), none,
-                 sensorCamera(sensor), sensor.width, sensor.height);
+  const std::vector<DrawItem> items =
+      drawList(scene.world.frame(), scene, robot.pose());
+  renderer->draw(items, none, sensorCamera(sensor), sensor.width,
+                 sensor.height);
   renderer->setPixelHeight(pixelLook);
   renderer->setShowGrid(true);
   // RGBA, then turned the right way up (P9.2): OpenGL's first row is the
@@ -1075,19 +1091,41 @@ bool Application::saveSensorFrame(const std::filesystem::path &path) {
   glPixelStorei(GL_PACK_ALIGNMENT, 1);
   glReadPixels(0, 0, sensor.width, sensor.height, GL_RGBA, GL_UNSIGNED_BYTE,
                pixels.data());
-  std::vector<float> depthBuffer;
-  if (depthPath) { // P9.3: the depth buffer, 0 to 1, as drawn
-    depthBuffer.resize(static_cast<std::size_t>(sensor.width) *
-                       static_cast<std::size_t>(sensor.height));
+  capture.picture = fromBottomUpRows(sensor.width, sensor.height, pixels);
+  if (withDepth) { // P9.3: the depth buffer, 0 to 1, as drawn
+    std::vector<float> depthBuffer(static_cast<std::size_t>(sensor.width) *
+                                   static_cast<std::size_t>(sensor.height));
     glReadPixels(0, 0, sensor.width, sensor.height, GL_DEPTH_COMPONENT,
                  GL_FLOAT, depthBuffer.data());
+    capture.depth = depthFromBuffer(sensor.width, sensor.height, depthBuffer,
+                                    sensor.nearMetres, sensor.farMetres);
+  }
+  if (withIds) { // P9.4: which object each pixel shows
+    OffscreenTarget idTarget(sensor.width, sensor.height,
+                             OffscreenTarget::Kind::Ids);
+    idTarget.bind();
+    renderer->drawIds(items, sensorCamera(sensor), sensor.width, sensor.height);
+    std::vector<std::uint32_t> ids(static_cast<std::size_t>(sensor.width) *
+                                   static_cast<std::size_t>(sensor.height));
+    glPixelStorei(GL_PACK_ALIGNMENT, 4);
+    glReadPixels(0, 0, sensor.width, sensor.height, GL_RED_INTEGER,
+                 GL_UNSIGNED_INT, ids.data());
+    capture.ids = idsFromBuffer(sensor.width, sensor.height, ids);
   }
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
-  const Image image = fromBottomUpRows(sensor.width, sensor.height, pixels);
+  return capture;
+}
+
+SensorSpec Application::sensorSpec() const {
+  return scenario ? sensorOf(*scenario) : SensorSpec{};
+}
+
+bool Application::saveSensorFrame(const std::filesystem::path &path) {
+  const SensorSpec sensor = sensorSpec();
+  const SensorCapture capture =
+      captureSensor(depthPath.has_value(), idsPath.has_value());
   if (depthPath) {
-    const DepthImage depth =
-        depthFromBuffer(sensor.width, sensor.height, depthBuffer,
-                        sensor.nearMetres, sensor.farMetres);
+    const DepthImage &depth = *capture.depth;
     std::filesystem::path preview = *depthPath;
     preview.replace_extension(".preview.png");
     try {
@@ -1110,27 +1148,16 @@ bool Application::saveSensorFrame(const std::filesystem::path &path) {
   }
   try {
     if (path.extension() == ".png") {
-      savePng(image, path);
+      savePng(capture.picture, path);
     } else {
-      savePpm(image, path);
+      savePpm(capture.picture, path);
     }
   } catch (const ImageError &error) {
     std::cerr << "Cannot write the sensor image: " << error.what() << "\n";
     return false;
   }
-  if (idsPath) { // P9.4: which object each pixel shows
-    OffscreenTarget idTarget(sensor.width, sensor.height,
-                             OffscreenTarget::Kind::Ids);
-    idTarget.bind();
-    renderer->drawIds(drawList(scene.world.frame(), scene, robot.pose()),
-                      sensorCamera(sensor), sensor.width, sensor.height);
-    std::vector<std::uint32_t> ids(static_cast<std::size_t>(sensor.width) *
-                                   static_cast<std::size_t>(sensor.height));
-    glPixelStorei(GL_PACK_ALIGNMENT, 4);
-    glReadPixels(0, 0, sensor.width, sensor.height, GL_RED_INTEGER,
-                 GL_UNSIGNED_INT, ids.data());
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    const IdImage mask = idsFromBuffer(sensor.width, sensor.height, ids);
+  if (idsPath) {
+    const IdImage &mask = *capture.ids;
     std::filesystem::path preview = *idsPath;
     preview.replace_extension(".preview.png");
     try {
@@ -1153,6 +1180,47 @@ bool Application::saveSensorFrame(const std::filesystem::path &path) {
   std::printf("sensor     %s (%d x %d)\n", path.string().c_str(), sensor.width,
               sensor.height);
   return true;
+}
+
+void Application::updateSensorView(bool always) {
+  if (!overlays.isOn(Overlay::Sensor) || !panelStarted) {
+    sensorTexture.reset();
+    return;
+  }
+  // In the window, 10 pictures a second, a common rate for depth cameras
+  // and lidars: each one waits for the GPU, which would slow every frame.
+  const auto now = std::chrono::steady_clock::now();
+  if (!always && sensorTexture &&
+      now - lastSensorView < std::chrono::milliseconds(100)) {
+    return;
+  }
+  lastSensorView = now;
+  // The sensor's outputs live (P9.10): drawn and read back like an export,
+  // turned into a picture, and uploaded for the window. Read back only what
+  // the mode needs: each read waits for the GPU to finish.
+  const auto start = now;
+  SensorCapture capture = captureSensor(sensorMode == SensorMode::Depth,
+                                        sensorMode == SensorMode::ObjectIds);
+  Image shown;
+  switch (sensorMode) {
+  case SensorMode::Camera:
+    shown = std::move(capture.picture);
+    break;
+  case SensorMode::Depth:
+    shown = depthPreview(*capture.depth);
+    break;
+  case SensorMode::ObjectIds:
+    shown = idPreview(*capture.ids);
+    break;
+  case SensorMode::Contacts:
+    shown = std::move(capture.picture);
+    markContacts(shown, sensorSpec(), scene.world.contacts());
+    break;
+  }
+  sensorTexture.emplace(shown);
+  sensorViewSeconds =
+      std::chrono::duration<double>(std::chrono::steady_clock::now() - start)
+          .count();
 }
 
 BenchmarkInfo Application::benchmarkInfo(const char *mode, bool drawn) const {
@@ -1416,6 +1484,12 @@ void Application::updatePanel(const FrameSnapshot &frame, bool fixedSize) {
       }
     }
   }
+  if (sensorTexture) { // P9.10
+    const SensorSpec sensor = sensorSpec();
+    info.sensor =
+        SensorViewPanel{sensorTexture->id(), sensor.width, sensor.height,
+                        sensorMode, sensorViewSeconds * 1000.0};
+  }
   const ContactGroups groups = findContactGroups(frame.objects, frame.contacts);
   info.groupCount = groups.groupCount;
   info.largestGroup = groups.largestGroup;
@@ -1443,6 +1517,10 @@ void Application::updatePanel(const FrameSnapshot &frame, bool fixedSize) {
   if (actions.reset) {
     resetScene();
   }
+  if (actions.sensorMode) {
+    sensorMode = *actions.sensorMode; // drawn from the next frame
+  }
+  sensorImageRect = actions.sensorImage;
   if (actions.toggleOverlay) {
     overlays.toggle(*actions.toggleOverlay);
   }

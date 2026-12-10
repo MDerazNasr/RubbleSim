@@ -11,14 +11,18 @@
 #include <span>
 #include <vector>
 
+#include "rubblesim/app/ControlPanel.h"
 #include "rubblesim/app/DemoScene.h"
 #include "rubblesim/app/Input.h"
 #include "rubblesim/export/Metadata.h"
 #include "rubblesim/profiling/BenchmarkCsv.h"
 #include "rubblesim/profiling/FrameProfile.h"
+#include "rubblesim/rendering/Depth.h"
+#include "rubblesim/rendering/IdMask.h"
 #include "rubblesim/rendering/OrbitCamera.h"
 #include "rubblesim/rendering/Renderer.h"
 #include "rubblesim/rendering/RobotAnimator.h"
+#include "rubblesim/rendering/SensorView.h"
 #include "rubblesim/rendering/Texture.h"
 #include "rubblesim/replay/Keyframes.h"
 #include "rubblesim/replay/Player.h"
@@ -45,6 +49,13 @@
 struct GLFWwindow;
 
 namespace rubblesim {
+// One moment through the sensor (P9.1 to P9.4).
+struct SensorCapture {
+  Image picture;
+  std::optional<DepthImage> depth;
+  std::optional<IdImage> ids;
+};
+
 class Application {
 public:
   Application();
@@ -128,6 +139,11 @@ public:
 
   // Draws the control panel into screenshots too (for demo pictures).
   void showPanelInScreenshots() { panelInScreenshots = true; }
+  // Shows the sensor window (and its frustum) in this mode (P9.10).
+  void showSensorView(SensorMode mode) {
+    sensorMode = mode;
+    overlays.set(Overlay::Sensor, true);
+  }
 
   // A scripted run's length in ticks (the scenario's run_seconds), if any.
   std::optional<std::uint64_t> scriptedRunTicks() const;
@@ -234,6 +250,19 @@ private:
   bool saveOccupancy();
   // Draws the sensor's view offscreen and saves it as a PPM.
   bool saveSensorFrame(const std::filesystem::path &path);
+  // The scenario's sensor, or the default one for the demo scene.
+  SensorSpec sensorSpec() const;
+  // Draws the sensor's view offscreen and reads it back: the picture, and
+  // depth and ids if asked (each read waits for the GPU).
+  SensorCapture captureSensor(bool withDepth, bool withIds);
+  // The sensor window's picture (P9.10), redrawn while its overlay is on:
+  // every call if `always`, else at most 10 times a second.
+  void updateSensorView(bool always);
+  std::chrono::steady_clock::time_point lastSensorView;
+  SensorMode sensorMode = SensorMode::Camera;
+  std::optional<Texture> sensorTexture;
+  double sensorViewSeconds = 0.0;            // what the last update cost
+  std::optional<ScreenRect> sensorImageRect; // where the window drew it
   bool announcedTakeover = false;
   PathTimeline pathTimeline; // the path's clearance over time (P7.13)
   // Adds a sample to pathTimeline when one is due (updating the floor map).

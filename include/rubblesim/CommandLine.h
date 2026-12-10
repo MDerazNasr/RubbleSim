@@ -1,6 +1,7 @@
 #pragma once
 
 #include "rubblesim/rendering/Overlays.h"
+#include "rubblesim/rendering/SensorView.h"
 
 #include <glm/vec3.hpp>
 
@@ -43,6 +44,7 @@ struct Options {
   std::optional<int> pixelHeight;                 // --pixel ROWS (0: off)
   std::vector<std::uint64_t> exportFrames; // each --export-frame N (P9.9)
   std::optional<std::filesystem::path> outputRoot; // --output DIR
+  std::optional<SensorMode> sensorView;            // --sensor-view MODE (P9.10)
   // --show NAME / --hide NAME, in order: each overlay switched on or off.
   std::vector<std::pair<Overlay, bool>> overlayChanges;
   bool help = false; // --help or -h

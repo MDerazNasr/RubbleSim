@@ -40,6 +40,9 @@ int main(int argc, char **argv) {
   if (options.record) {
     app.recordTo(*options.record);
   }
+  if (options.sensorView) { // P9.10
+    app.showSensorView(*options.sensorView);
+  }
   for (const auto &[overlay, on] : options.overlayChanges) {
     app.setOverlay(overlay, on);
   }

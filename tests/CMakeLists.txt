@@ -34,6 +34,7 @@ add_executable(rubblesim_tests
     rendering/test_pixel_look.cpp
     rendering/test_robot_animator.cpp
     rendering/test_sensor.cpp
+    rendering/test_sensor_view.cpp
     rendering/test_robot_model.cpp
     rendering/test_screen_labels.cpp
     rendering/test_trajectory_trails.cpp
@@ -408,6 +409,14 @@ add_test(NAME rubblesim_metadata
         "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs"
         "${CMAKE_CURRENT_BINARY_DIR}/metadata")
 set_tests_properties(rubblesim_metadata PROPERTIES LABELS gpu)
+
+# P9.10: the sensor's live window and frustum.
+add_test(NAME rubblesim_sensor_view
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_sensor_view.py"
+        "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs"
+        "${CMAKE_CURRENT_BINARY_DIR}/sensor_view")
+set_tests_properties(rubblesim_sensor_view PROPERTIES LABELS gpu)
 
 # P9.9: --export-frame writes the scope's output/scenario_NNNN layout.
 add_test(NAME rubblesim_output_layout

@@ -16,6 +16,7 @@ constexpr std::array<OverlayInfo, kOverlayCount> kOverlays{{
     {Overlay::Labels, "labels", "Object ids", '7', true},
     {Overlay::Axes, "axes", "Axes", '8', true},
     {Overlay::Occupancy, "occupancy", "Occupancy map", '9', false},
+    {Overlay::Sensor, "sensor", "Sensor camera", '0', false},
 }};
 
 } // namespace

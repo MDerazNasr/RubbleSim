@@ -87,6 +87,9 @@ std::string usageText() {
          "                       (default 120)\n"
          "  --pixel ROWS         the pixel look: draw ROWS rows tall, scaled\n"
          "                       up (0 turns it off)\n"
+         "  --sensor-view MODE   show the sensor's frustum and its live view\n"
+         "                       (camera, depth, ids or contacts); in a\n"
+         "                       screenshot with --panel\n"
          "  --show NAME          turn a debug overlay on (bounds, contacts,\n"
          "                       graph, velocity, trails, grid, labels, axes,\n"
          "                       occupancy)\n"
@@ -233,6 +236,15 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
       }
       options.exportFrames.push_back(*tick);
       ++i;
+    } else if (arg == "--sensor-view") {
+      const auto name = value(1);
+      const auto mode = name ? sensorModeNamed(*name) : std::nullopt;
+      if (!mode) {
+        return failWith(
+            "--sensor-view needs a view: camera, depth, ids or contacts");
+      }
+      options.sensorView = *mode;
+      ++i;
     } else if (arg == "--output") {
       const auto path = value(1);
       if (!path) {
@@ -286,6 +298,11 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
   }
 
   // Combinations that can't be right.
+  if (options.sensorView &&
+      (options.headless || options.benchmark || options.checkDeterminism ||
+       !options.exportFrames.empty())) {
+    return failWith("--sensor-view is for the window or a screenshot");
+  }
   if (options.outputRoot && options.exportFrames.empty()) {
     return failWith("--output goes with --export-frame: where to export");
   }

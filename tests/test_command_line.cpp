@@ -173,7 +173,7 @@ TEST_CASE("Overlays are switched on and off by name, in order") {
 
   CHECK(parse({"--show", "sparkles"}).error ==
         "--show needs an overlay: bounds, contacts, graph, velocity, trails, "
-        "grid, labels, axes, occupancy");
+        "grid, labels, axes, occupancy, sensor");
   CHECK(parse({"--hide"}).error.starts_with("--hide needs an overlay"));
 }
 
@@ -347,5 +347,17 @@ TEST_CASE("--export-frame runs on its own") {
                   .error.empty());
   CHECK_FALSE(parse({"--scenario", "a.json", "--headless", "--export-frame",
                      "5", "--poses", "p.json"})
+                  .error.empty());
+}
+
+TEST_CASE("--sensor-view: a mode, for the window or a screenshot") {
+  const ParsedCommandLine parsed =
+      parse({"--sensor-view", "depth", "--panel", "--screenshot", "s.ppm"});
+  REQUIRE(parsed.error.empty());
+  CHECK(parsed.options.sensorView == rubblesim::SensorMode::Depth);
+  CHECK(parse({"--sensor-view", "contacts"}).error.empty()); // the window
+  CHECK_FALSE(parse({"--sensor-view", "rgb"}).error.empty());
+  CHECK_FALSE(parse({"--sensor-view"}).error.empty());
+  CHECK_FALSE(parse({"--sensor-view", "ids", "--headless", "--ticks", "5"})
                   .error.empty());
 }
