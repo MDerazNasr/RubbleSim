@@ -2483,3 +2483,30 @@ option the README mentions really exists.
 - 6 planted mistakes were all caught.
 - Writing it also caught a wrong version number (MuJoCo 3 instead of 4.1)
   in the three earlier documents. All three are fixed.
+
+## P10.9 License and CI
+
+RubbleSim now has a license (MIT, as you chose), so others may legally
+reuse the code. The README lists the separate terms of the borrowed art
+and libraries.
+
+It also has **continuous integration**. Every time the code is pushed,
+GitHub will build it on Linux and on a Mac and run every test that
+doesn't need a graphics card. Before pushing anything, I ran the same
+steps on Linux in a container on this laptop. The project had never been
+built anywhere but this Mac, and it turned up real problems:
+
+- a missing `#include` that the Mac's compiler had hidden;
+- four warnings that only Linux's compiler gives;
+- two MuJoCo tests whose limits were too tight. A barrel rocked against
+  a wall for 2.5 minutes before resting.
+- the pipe-and-plank jam's "settles at 13.4 s" was a lucky quiet moment.
+  Watched longer, a pipe on the heap keeps rocking. The results now say
+  "still moving at 18 s", and the limitations page explains why.
+
+```text
+Linux (Ubuntu 24.04, GCC 13):  100% tests passed, 0 tests failed out of 17
+macOS (full local build):      100% tests passed, 0 tests failed out of 45
+```
+
+The workflow runs on GitHub once the code is pushed, which waits for you.

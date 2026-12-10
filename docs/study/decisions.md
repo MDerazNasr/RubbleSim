@@ -1608,3 +1608,29 @@ records the reasoning in a form you can say out loud.
   under two minutes. It has to show the project moving, be accurate, and
   stay accurate.
 
+## D111. MIT license; CI on Linux and macOS without GPU checks; report unsettled runs as they are (P10.9)
+
+- **Chose (the learner's picks):** the MIT license, and GitHub Actions on
+  `ubuntu-24.04` and `macos-15`.
+  - Each job builds Debug and runs `ctest -LE gpu`, caching the fetched
+    dependencies.
+  - The formatting check stays local.
+  - The workflow was tested first in a Docker Ubuntu 24.04 container.
+  - Failures found there were fixed in code: includes, a GCC warning,
+    longer run limits.
+  - The jam's "still moving at 18 s" is reported rather than tuned away.
+- **Alternatives:**
+  - Apache 2.0: adds a patent grant, longer.
+  - No license: no one may reuse the code.
+  - macOS-only CI: the most likely to pass, and proves the least.
+  - Running GPU checks under a software renderer (Mesa llvmpipe): possible
+    on Linux, but slow and gives different pixels.
+  - Tuning MuJoCo (no-slip passes, stiffer contacts) until the jam
+    settles: it changes every MuJoCo result at the end of the project.
+    It is listed as the fix instead.
+  - Shortening the run so it ends in a quiet moment: that hides the
+    behaviour.
+- **Why:** a second compiler and platform are the cheapest way to find
+  hidden assumptions, and they found six. Honest reporting was the
+  project's rule from the start.
+

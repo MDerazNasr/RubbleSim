@@ -392,7 +392,7 @@ Goal: a stranger understands the project in two minutes.
 - [x] **P10.6 Results and limitations** — `docs/results.md` and `docs/limitations.md` with all three required tables.
 - [x] **P10.7 Technical report** — what was built, how it was measured, what is simplified.
 - [x] **P10.8 README** — demo GIF, diagram, screenshots, build and run commands, measured tables, key bindings, future work.
-- [ ] **P10.9 License and CI** — choose a license; GitHub Actions build and headless tests (optional).
+- [x] **P10.9 License and CI** — choose a license; GitHub Actions build and headless tests (optional).
 - [ ] **P10.10 Clean-machine check** — fresh clone, follow only the README, run every command in it.
 
 **Done when:** every row of the [Finished product](#finished-product) table is demonstrably true.

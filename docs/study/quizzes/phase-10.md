@@ -367,3 +367,43 @@ You:
 > limitations section says honestly what the physics simplifies.
 
 You:
+
+## P10.9 License and CI
+
+**Q10.9a** Why did the Linux build fail on `std::invalid_argument` when
+the Mac build didn't?
+
+> The test used it without including `<stdexcept>`. Apple's library
+> headers happened to include it indirectly; GCC's don't. The fix is to
+> include what you use, not to rely on other headers.
+
+You:
+
+**Q10.9b** Why does CI run `ctest -LE gpu`?
+
+> The runners have no GPU, so the checks labelled `gpu` (anything that
+> draws) can't run there. Everything else runs, including all the unit
+> tests.
+
+You:
+
+**Q10.9c** What did running on Linux reveal about the jam scene's settling
+time?
+
+> The 14 s run "settled at 13.4 s" only because it ended in a quiet
+> moment. Over longer runs a pipe on the wedged heap keeps rocking and
+> waking (soft contacts let it creep): still moving at 18 s, last at rest
+> at 29 s and 50 s in longer runs. The tables now report "still moving".
+
+You:
+
+**Q10.9d** *Interview:* "Why MIT, and what about the assets and
+libraries?"
+
+> MIT is short and lets anyone reuse the code with credit, the norm for a
+> portfolio project. It covers our code and our own textures; the
+> tileset art stays CC BY 4.0 with credit, and each library keeps its own
+> license (MuJoCo Apache 2.0, GLFW zlib, the rest MIT or public domain),
+> all compatible with MIT.
+
+You:
