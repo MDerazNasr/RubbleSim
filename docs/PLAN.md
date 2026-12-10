@@ -384,7 +384,7 @@ Goal: write robot-relevant data for any chosen frame. Concepts: framebuffers, re
 
 Goal: a stranger understands the project in two minutes.
 
-- [ ] **P10.1 Visual pass** — readable colors, clear overlays, sensible default cameras (the retro look, robot and objects were built in P7.2–P7.9). Claude alerts the learner before starting: appearance and animation decisions.
+- [x] **P10.1 Visual pass** — readable colors, clear overlays, sensible default cameras (the retro look, robot and objects were built in P7.2–P7.9). Claude alerts the learner before starting: appearance and animation decisions.
 - [ ] **P10.2 Demo scripts** — `scripts/run_demo.sh` and `scripts/export_demo_frames.sh`.
 - [ ] **P10.3 Replay video** — export an image sequence and encode MP4 with ffmpeg.
 - [ ] **P10.4 Demo video** — 60–90 s following the 13 steps in section 20 of the PDF.

@@ -2256,3 +2256,35 @@ twice gives byte-identical files, and every file passes the checks.
   the debug and fast builds.
 - Seven kinds of file damage are each caught, and seven planted bugs
   were all caught.
+
+## P10.1 Visual pass
+
+The first thing someone sees is now the scene, not the debugging tools:
+
+- **Retro everywhere:** every demo has the cabin's plank floor and boarded
+  walls, the robot, and pixel-art pieces. New pictures for concrete rubble,
+  planks and pipes.
+- **Clean start:** no debug drawing at first. `--show debug` (or the
+  Overlays section, or keys 0–9) brings it back.
+- **Compact panel:** narrower, with only the status, buttons and floor map
+  open.
+- **Framed start view:** each scenario starts with its action filling the
+  space beside the panel.
+
+**Nothing about the physics changed.** I checked this two ways. A new test
+builds every demo with and without the new looks and finds the worlds
+identical. Full runs before and after print the same results.
+
+![Before and after: Blocked doorway and Stack collapse](demos/p101-visual-pass.png)
+
+Animation: [p101-retro-doorway.gif](demos/p101-retro-doorway.gif) shows the
+doorway run in the new look.
+
+**Try it:** `./build/rubblesim --scenario configs/blocked_doorway.json`
+(add `--show debug` for the debugging view, `--expand-panel` for the full
+panel).
+
+**Tests:**
+- All 39 automatic checks pass.
+- 4 new tests.
+- 4 planted bugs were all caught.

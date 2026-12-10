@@ -1444,3 +1444,27 @@ records the reasoning in a form you can say out loud.
     way a reader would.
   - The checker ships with the app, and is proven by fault injection.
   - The costs are measured: PNG compression dominates.
+
+## D103. The visual pass: clean start, compact panel, retro demos, framed views (P10.1)
+
+- **Chose (the learner's four picks at the graphics alert):**
+  - Overlays all start off; `--show debug` turns on the everyday seven.
+  - A compact panel (250 px, most sections closed); `--expand-panel`
+    restores the full one, which the pixel-position checks use.
+  - Every demo scenario dressed in the cabin look: pixel look, plank floor
+    and boarded walls, textured pieces (three new textures: concrete,
+    plank, pipe), the robot, and inner walls in the wall texture. No
+    furniture or cutaway, because those are physics.
+  - Each scenario's first camera frames the action right of the panel.
+  - The floor grid is hidden on a plank floor.
+- **Alternatives:**
+  - Keep the debug view as the default: honest about the internals, but a
+    visitor sees boxes and numbers before the scene.
+  - Rewrite the panel checks for the new layout: more work, and the old
+    checks would no longer test what they were written for.
+  - Random tints per textured piece: one more random draw would move every
+    later piece.
+  - Automatic framing from the objects' bounds: more code, and a hand-tuned
+    view per scenario was what was asked.
+- **Why:** P10 is about a demo someone else watches. Looks stay in data the
+  physics never reads, and a test proves it byte for byte for every demo.
