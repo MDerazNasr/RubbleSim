@@ -3,25 +3,29 @@
 Usage: check_docs.py <repository>
 
   - docs/architecture.md, collision_system.md, replay_system.md (P10.5),
-    results.md and limitations.md (P10.6) exist, and the README links to
-    them;
+    results.md and limitations.md (P10.6) and technical_report.md
+    (P10.7) exist, and the README links to them;
   - every relative link in them points at a file that exists, and every
     #anchor at a heading that exists;
   - every module they name in backticks (`replay/StateHash`, `sim/`...)
     exists under include/rubblesim/ or src/;
   - the numbers they quote are the code's own: each pair below is a
     phrase in a document and the line in the code that sets it. Change a
-    default and this fails until the document says the new value.
+    default and this fails until the document says the new value;
+  - the technical report's measured numbers are the saved measurements'
+    (benchmarks/results/*.csv), and its test counts are the repository's.
 """
 
 import pathlib
+import csv
 import re
+import statistics
 import sys
 
 repo = pathlib.Path(sys.argv[1])
 docs = repo / "docs"
 names = ["architecture.md", "collision_system.md", "replay_system.md",
-         "results.md", "limitations.md"]
+         "results.md", "limitations.md", "technical_report.md"]
 failures = []
 
 
@@ -111,6 +115,62 @@ for doc, phrase, header, pattern in quoted:
     code = (repo / "include/rubblesim" / header).read_text()
     check(phrase in text and re.search(pattern, code) is not None,
           f"{doc} says '{phrase.splitlines()[0]}', {header} agrees")
+
+# The technical report's measured numbers, worked out from the saved
+# measurements the way results_tables.py does.
+def rows(name):
+    with open(repo / "benchmarks/results" / name, newline="") as file:
+        return list(csv.DictReader(file))
+
+
+report = (docs / "technical_report.md").read_text()
+drawn = [r for r in rows("summary.csv")
+         if r["mode"] == "drawn" and r["objects"] == "500"]
+
+
+def median(column):
+    return statistics.median(float(r[column]) for r in drawn)
+
+
+scenarios = {r["scenario"]: r for r in rows("scenarios.csv")}
+
+
+def cost_range(engine):
+    costs = [float(r["tick_ms"]) * 1000 for r in scenarios.values()
+             if r["engine"] == engine]
+    return f"{min(costs):.0f}–{max(costs):.0f} µs"
+
+
+doorway = scenarios["Blocked doorway"]
+narrow = scenarios["Narrow path"]
+jam = scenarios["Pipe and plank jam"]
+stack = scenarios["Stack collapse"]
+test_cases = sum(
+    len(re.findall(r"^TEST_CASE\(", path.read_text(), re.M))
+    for path in (repo / "tests").rglob("*.cpp"))
+ctest_checks = len(re.findall(r"^\s*add_test\(",
+                              (repo / "tests/CMakeLists.txt").read_text(),
+                              re.M))
+measured = [
+    f"{median('fps'):,.0f} drawn frames a second",
+    f"p95 frame time of\n  {median('p95_ms'):.3f} ms",
+    f"takes {median('p50_ms'):.3f} ms at the median",
+    f"and {median('p95_ms'):.3f} ms at p95",
+    f"The simulation is {median('simulation_ms'):.3f} ms",
+    f"clears {float(doorway['path_cleared_pct']):.0f}% of its blocked path "
+    f"and settles {float(doorway['settle_after_s']):.2f} s",
+    f"clears {float(narrow['path_cleared_pct']):.1f}%",
+    f"clears {float(jam['path_cleared_pct']):.1f}%",
+    f"settles {float(stack['settle_after_s']):.2f} s\n  after the hit",
+    f"Our engine costs {cost_range('box')} a tick",
+    f"MuJoCo\ncosts {cost_range('mujoco')}",
+    f"{test_cases} unit and integration test cases, plus {ctest_checks} "
+    f"checks",
+]
+for phrase in measured:
+    check(phrase in report,
+          f"technical_report.md says '{phrase.splitlines()[0]}...' "
+          f"as measured")
 
 if failures:
     print(f"{len(failures)} check(s) failed")

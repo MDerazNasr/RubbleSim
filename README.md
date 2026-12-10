@@ -115,7 +115,8 @@ RubbleSim focuses on the engine facilities needed to investigate such scenes.
 
 In depth: [architecture](docs/architecture.md),
 [collision system](docs/collision_system.md) and
-[replay system](docs/replay_system.md).
+[replay system](docs/replay_system.md); the whole project in one document:
+[technical report](docs/technical_report.md).
 
 The planned design separates deterministic simulation state from presentation,
 recording, profiling, and export. This keeps headless benchmarks possible and
