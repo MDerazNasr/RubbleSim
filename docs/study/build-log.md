@@ -2369,3 +2369,33 @@ seconds of the debug shot.
 - New checks cover the camera and panel options and the caption
   lettering. All 42 checks pass.
 - 5 planted bugs were all caught.
+
+## P10.5 Technical docs
+
+Three documents now explain how RubbleSim works:
+
+- [architecture](../architecture.md): the parts and how one frame runs;
+- [collision system](../collision_system.md): how objects find and push
+  each other, on both engines;
+- [replay system](../replay_system.md): how a run is recorded, replayed
+  exactly and checked.
+
+The README links to them. They are also the best summary to read first
+when you start studying.
+
+A new test keeps them honest. It checks every link and every file name,
+and compares each number the documents quote with the code that sets it.
+Part of its output:
+
+```text
+ok   collision_system.md says 'eight passes per step', sim/Solver.h agrees
+ok   collision_system.md says 'under 5 cm/s for 0.5 s', sim/Sleep.h agrees
+ok   replay_system.md says 'every 120 ticks', replay/Keyframes.h agrees
+ok   replay_system.md says 'hash = 0xcbf29ce484222325', replay/StateHash.h agrees
+all document checks passed
+```
+
+**Tests:**
+- 48 of 48 document checks pass. All 43 tests pass.
+- 4 planted mistakes were all caught: a wrong number, a broken link, a
+  file name in the wrong case and a missing heading.

@@ -1530,3 +1530,21 @@ records the reasoning in a form you can say out loud.
   - Music: no licensed track.
 - **Why:** the video is remade with one command whenever the look changes,
   and every frame is the real simulation.
+
+## D107. Technical documents checked against the code (P10.5)
+
+- **Chose:** three hand-written documents (`architecture.md`,
+  `collision_system.md`, `replay_system.md`) that quote the code's
+  constants, and a test (`check_docs.py`). The test checks:
+  - links and anchors resolve;
+  - module names exist, with exact case;
+  - 15 quoted numbers match the line in the code that sets them.
+- **Alternatives:**
+  - Generated API docs (Doxygen): they list functions but don't explain
+    the design, and the header comments already do the listing.
+  - Documents with no checks: they go stale silently.
+  - Generating the numbers into the documents: needs a template step,
+    and the documents become harder to read and edit.
+- **Why:** an interviewer reads design and trade-offs, not function lists.
+  The check is cheap and catches the usual drift, a changed default.
+

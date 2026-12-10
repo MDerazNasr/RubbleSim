@@ -18,7 +18,11 @@ project is built, task by task, and studied **after** the project is done.
 
 ## How to study (after the build)
 
-Go phase by phase, in plan order:
+Start with the three technical documents for the whole picture:
+[architecture](../architecture.md),
+[collision system](../collision_system.md) and
+[replay system](../replay_system.md). Then go phase by phase, in plan
+order:
 
 1. Read the phase's **concept notes**.
 2. Read each **lesson** with the code open beside it. For `[core]` tasks, do the

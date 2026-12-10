@@ -198,3 +198,48 @@ You:
 > The numbers on the last card come from the README's measured table.
 
 You:
+
+## P10.5 Technical docs
+
+**Q10.5a** What is "the one rule" in `architecture.md`, and what does it
+buy?
+
+> The simulation never reads anything the presentation writes. Rendering,
+> the panel, profiling, recording and export only read a frozen view after
+> a step. So headless, windowed, screenshot, video and profiled runs give
+> the same state hash, and replays and exports can be checked bit for bit.
+
+You:
+
+**Q10.5b** How does the docs test stop a document going stale?
+
+> It pairs each number quoted in a document with the line in the code that
+> sets it (for example "eight passes per step" with `int iterations = 8;`).
+> Change either and the test fails until both agree. It also checks every
+> link, anchor and module name.
+
+You:
+
+**Q10.5c** Why does the module check compare names as text instead of
+asking whether the file exists?
+
+> macOS's file system ignores case, so `KeyFrames.h` "exists" when the file
+> is `Keyframes.h`. Comparing against the real list of file names catches
+> a wrong case that would break on Linux.
+
+You:
+
+**Q10.5d** *Interview:* "Walk me through your architecture in two
+minutes."
+
+> A core library with no window holds the simulation, the two physics
+> engines behind one interface, replay, rendering's CPU side, profiling
+> and export; the program adds the window, panel and modes. The world's
+> changing state is one copyable struct; `World::step(command)` is the
+> only way it changes. Each frame a fixed-step clock turns real time into
+> whole 1/120 s steps; an input source (keyboard, script or replay) gives
+> each step's command; then a read-only snapshot is drawn in a few
+> instanced batches. Determinism comes from the fixed step, a seeded RNG,
+> sorted pairs and no fused multiply-add, and is tested every tick.
+
+You:
