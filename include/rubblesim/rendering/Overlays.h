@@ -39,8 +39,13 @@ const OverlayInfo &overlayInfo(Overlay overlay);
 // The overlay called `name` (as in OverlayInfo::name), if there is one.
 std::optional<Overlay> overlayNamed(std::string_view name);
 
-// Which overlays are on. All on at the start except the grid cells, which
-// fill the picture; turn them on when tuning the broadphase.
+// The everyday debugging set, "--show debug" (P10.1): bounds, contacts, the
+// contact graph, velocities, trails, labels and axes, the set that was on
+// at the start before Phase 10.
+std::span<const Overlay> debugOverlays();
+
+// Which overlays are on. All off at the start (P10.1), so a first look shows
+// the scene itself; keys 0 to 9, the panel or --show turn them on.
 class OverlaySettings {
 public:
   OverlaySettings();

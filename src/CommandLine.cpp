@@ -94,7 +94,8 @@ std::string usageText() {
          "                       screenshot with --panel\n"
          "  --show NAME          turn a debug overlay on (bounds, contacts,\n"
          "                       graph, velocity, trails, grid, labels, axes,\n"
-         "                       occupancy)\n"
+         "                       occupancy, sensor; all start off), or debug\n"
+         "                       for bounds to axes at once\n"
          "  --hide NAME          turn one off\n"
          "  -h, --help           show this help\n"
          "\n"
@@ -279,13 +280,21 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
       ++i;
     } else if (arg == "--show" || arg == "--hide") {
       const auto name = value(1);
+      if (name == "debug") { // the everyday set, all at once (P10.1)
+        for (const Overlay overlay : debugOverlays()) {
+          options.overlayChanges.emplace_back(overlay, arg == "--show");
+        }
+        ++i;
+        continue;
+      }
       const auto overlay = name ? overlayNamed(*name) : std::nullopt;
       if (!overlay) {
         std::string names;
         for (const OverlayInfo &info : overlayList()) {
           names += (names.empty() ? "" : ", ") + std::string(info.name);
         }
-        return failWith(std::string(arg) + " needs an overlay: " + names);
+        return failWith(std::string(arg) + " needs an overlay: " + names +
+                        ", or debug for the everyday set");
       }
       options.overlayChanges.emplace_back(*overlay, arg == "--show");
       ++i;

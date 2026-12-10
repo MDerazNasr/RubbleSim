@@ -15,7 +15,7 @@ import subprocess
 import sys
 
 app, scenario, image = sys.argv[1:]
-subprocess.run([app, "--scenario", scenario, "--screenshot", image, "--ticks", "45"],
+subprocess.run([app, "--scenario", scenario, "--show", "debug", "--screenshot", image, "--ticks", "45"],
                check=True)
 
 with open(image, "rb") as file:

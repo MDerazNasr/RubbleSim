@@ -20,7 +20,7 @@ import subprocess
 import sys
 
 app, scenario, image = sys.argv[1:]
-subprocess.run([app, "--scenario", scenario, "--screenshot", image, "--ticks", "30"],
+subprocess.run([app, "--scenario", scenario, "--show", "debug", "--screenshot", image, "--ticks", "30"],
                check=True)
 
 with open(image, "rb") as file:
@@ -73,7 +73,7 @@ assert not colour_near((x, top_of_bottom_crate + 0.45, z), LAVENDER), \
 # The same frame with the control panel: with a contact, the panel shows the
 # open "Contact list" header (ImGui's blue, under the contact count) and the
 # table's header row below it. Without contacts neither is there.
-subprocess.run([app, "--scenario", scenario, "--panel", "--screenshot", image,
+subprocess.run([app, "--scenario", scenario, "--show", "debug", "--panel", "--screenshot", image,
                 "--ticks", "30"], check=True)
 with open(image, "rb") as file:
     for _ in range(3):
@@ -108,7 +108,7 @@ assert green >= 5, f"no id label above the top crate ({green} green pixels)"
 assert dark >= 20, f"no dark box behind the id label ({dark} dark pixels)"
 
 # With the labels overlay hidden (P5.9), no label.
-subprocess.run([app, "--scenario", scenario, "--panel", "--hide", "labels",
+subprocess.run([app, "--scenario", scenario, "--show", "debug", "--panel", "--hide", "labels",
                 "--screenshot", image, "--ticks", "30"], check=True)
 with open(image, "rb") as file:
     for _ in range(3):

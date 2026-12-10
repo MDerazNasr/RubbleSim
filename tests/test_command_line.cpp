@@ -173,7 +173,7 @@ TEST_CASE("Overlays are switched on and off by name, in order") {
 
   CHECK(parse({"--show", "sparkles"}).error ==
         "--show needs an overlay: bounds, contacts, graph, velocity, trails, "
-        "grid, labels, axes, occupancy, sensor");
+        "grid, labels, axes, occupancy, sensor, or debug for the everyday set");
   CHECK(parse({"--hide"}).error.starts_with("--hide needs an overlay"));
 }
 
@@ -368,4 +368,14 @@ TEST_CASE("--check-export runs on its own") {
   CHECK(parsed.options.checkExport == std::filesystem::path("out/s"));
   CHECK_FALSE(parse({"--check-export"}).error.empty());
   CHECK_FALSE(parse({"--check-export", "o", "--headless"}).error.empty());
+}
+
+TEST_CASE("--show debug turns the everyday set on in one go") {
+  const ParsedCommandLine parsed = parse({"--show", "debug", "--hide", "axes"});
+  REQUIRE(parsed.error.empty());
+  REQUIRE(parsed.options.overlayChanges.size() == 8);
+  CHECK(parsed.options.overlayChanges.front() ==
+        std::pair{rubblesim::Overlay::Bounds, true});
+  CHECK(parsed.options.overlayChanges.back() ==
+        std::pair{rubblesim::Overlay::Axes, false});
 }

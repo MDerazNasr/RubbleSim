@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 app, image = sys.argv[1:]
-subprocess.run([app, "--screenshot", image], check=True)
+subprocess.run([app, "--show", "debug", "--screenshot", image], check=True)
 
 with open(image, "rb") as file:
     assert file.readline() == b"P6\n"

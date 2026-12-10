@@ -3,6 +3,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <set>
 #include <string>
 
@@ -33,23 +34,32 @@ TEST_CASE("Every overlay has its own name, title and number key") {
   CHECK_FALSE(rubblesim::overlayNamed(""));
 }
 
-TEST_CASE("Everything starts on except the grid cells, floor map and sensor") {
+TEST_CASE("Everything starts off (P10.1)") {
   const OverlaySettings settings;
   for (const auto &info : rubblesim::overlayList()) {
     CAPTURE(std::string(info.name));
-    CHECK(settings.isOn(info.overlay) == (info.overlay != Overlay::GridCells &&
-                                          info.overlay != Overlay::Occupancy &&
-                                          info.overlay != Overlay::Sensor));
+    CHECK_FALSE(settings.isOn(info.overlay));
+    CHECK_FALSE(info.onAtStart);
   }
+}
+
+TEST_CASE("The debug set: the seven everyday overlays") {
+  const auto set = rubblesim::debugOverlays();
+  CHECK(set.size() == 7);
+  CHECK(std::find(set.begin(), set.end(), Overlay::GridCells) == set.end());
+  CHECK(std::find(set.begin(), set.end(), Overlay::Sensor) == set.end());
+  CHECK(std::find(set.begin(), set.end(), Overlay::Labels) != set.end());
 }
 
 TEST_CASE("Overlays switch one at a time") {
   OverlaySettings settings;
-  settings.toggle(Overlay::Trails);
-  CHECK_FALSE(settings.isOn(Overlay::Trails));
-  CHECK(settings.isOn(Overlay::Velocities)); // the others are untouched
+  settings.set(Overlay::Velocities, true);
   settings.toggle(Overlay::Trails);
   CHECK(settings.isOn(Overlay::Trails));
+  CHECK(settings.isOn(Overlay::Velocities)); // the others are untouched
+  CHECK_FALSE(settings.isOn(Overlay::Bounds));
+  settings.toggle(Overlay::Trails);
+  CHECK_FALSE(settings.isOn(Overlay::Trails));
   settings.set(Overlay::GridCells, true);
   CHECK(settings.isOn(Overlay::GridCells));
   settings.set(Overlay::GridCells, true); // set, not toggle: stays on
