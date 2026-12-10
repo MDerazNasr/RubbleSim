@@ -2147,3 +2147,24 @@ right.
 **Tests:** 5 new unit tests and a check of a real run's files (two runs
 give byte-identical files); all 35 automatic checks pass. Five planted
 bugs, all caught.
+
+## P9.8 Metadata
+
+Every export can now come with a **metadata.json** that explains it:
+which scenario and seed, how many objects of each shape, the robot's
+blade, the timestep and frame number, the camera's exact settings
+(including the numbers vision tools use to turn pixels into 3D points),
+and a list of every file written.
+
+![Object mask with poses projected using only the metadata's camera](demos/P9.8-metadata.png)
+
+The picture proves the camera numbers are right: using only the
+metadata, each object's position (from the poses file) lands on that
+object in the mask (white crosses; 21 of 23, the other two are hidden
+behind something).
+
+While checking against the PDF, I found its contact-file field names
+differ from the ones I used in P9.7, so I renamed them to match.
+
+**Tests:** 2 new unit tests and a new check; all 36 automatic checks
+pass. Five planted bugs, all caught.

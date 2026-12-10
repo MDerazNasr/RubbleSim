@@ -1344,3 +1344,19 @@ records the reasoning in a form you can say out loud.
   CSV (nested data doesn't fit); quaternions as arrays (component order
   ambiguity); rounding to 6 decimals (loses exact comparison).
 - **Why:** matches the scope's layout; exact for P9.11; readable.
+
+## D99. metadata.json: the scope's fields plus how to read the exports (P9.8)
+
+- **Chose:** `export/Metadata` (core): the ten scope fields (object_types
+  as counts per shape; robot_tool_type as the blade's dimensions;
+  camera_params with position, look-at, fov, near/far, size, pinhole
+  intrinsics and image origin), plus conventions (units, depth in mm along
+  the axis, id + 1, floor grid geometry and the occupancy legend from
+  `cellColour`) and the build; `--metadata FILE`, written last so it lists
+  every output. Contact JSON renamed to the scope's names (frame_id,
+  contact_pairs, contact_position, contact_normal, contact_strength_proxy).
+- **Alternatives:** a 4 × 4 projection matrix instead of intrinsics (less
+  familiar to vision tools); a legend in a separate file; keeping P9.7's
+  shorter names (not the schema).
+- **Why:** a file a tool can use to interpret every export without our
+  code, checked by projecting poses into the mask.

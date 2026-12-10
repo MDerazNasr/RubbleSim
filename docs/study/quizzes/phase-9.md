@@ -254,3 +254,52 @@ You:
 > normals and non-negative impulses, and two runs give identical bytes.
 
 You:
+
+## P9.8 Metadata
+
+**Q9.8a** Name the scope's metadata fields.
+
+> scenario_name, scenario_seed, object_count, object_types,
+> robot_tool_type, simulation_dt, frame_count, camera_params,
+> benchmark_enabled, exported_outputs.
+
+You:
+
+**Q9.8b** *Interview:* Derive fy from a 60° vertical field of view and a
+480-pixel-tall image.
+
+> fy = (480 / 2) / tan(30°) = 240 / 0.577 ≈ 415.7 pixels.
+
+You:
+
+**Q9.8c** Back-project a depth pixel (u, v, d) into the camera frame.
+
+> X = (u − cx)·d / fx, Y = (cy − v)·d / fy, Z = d (with rows counting
+> down).
+
+You:
+
+**Q9.8d** What else does the metadata record beyond the scope's list, and
+why?
+
+> The floor grid's cell size, origin and colour legend, and the units of
+> depth, ids and the heatmap: without them the images can't be turned
+> back into metres and labels.
+
+You:
+
+**Q9.8e** How does the check prove the camera parameters are right?
+
+> It projects each moving object's centre from poses.json with the
+> metadata's camera and intrinsics, and finds that object's id in the
+> mask at that pixel for at least 80% of objects (21 of 23).
+
+You:
+
+**Q9.8f** Why were the contact JSON's field names changed in this task?
+
+> The scope's metadata section also lists contact JSON names (frame_id,
+> contact_pairs, contact_position, contact_normal, contact_strength_proxy);
+> P9.7 had used shorter names, so they were aligned to the schema.
+
+You:

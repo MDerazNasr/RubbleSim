@@ -128,6 +128,27 @@ near, past far (|ndc.z| > 1) or outside the picture have no pixel.
 This function is how later exports are checked: the object-ID mask
 (P9.4) must show object 5 exactly where object 5's position projects.
 
+## Camera intrinsics: the sensor as numbers (P9.8)
+
+Robotics and vision tools describe a camera by its **pinhole
+intrinsics**, four numbers in pixels:
+
+- **fx, fy** (focal lengths): how many pixels one unit of sideways
+  distance covers at one unit of depth. From the vertical field of view:
+  fy = (height / 2) / tan(fov / 2); with square pixels fx = fy.
+- **cx, cy** (principal point): where the optical axis hits the image,
+  here its centre: (width / 2, height / 2).
+
+With them, a point in the camera's frame (x right, y up, z forward) lands
+on pixel u = cx + fx · x / z, v = cy − fy · y / z (minus: rows count down).
+Plus the **extrinsics** (where the camera is and which way it looks) and
+any tool can project the world into our images, or back-project a depth
+pixel into 3D: X = (u − cx) · d / fx, Y = (cy − v) · d / fy, Z = d.
+
+metadata.json records both, and the check uses them exactly that way:
+projecting each object's centre from poses.json lands on that object in
+the ID mask (21 of 23; two are hidden behind others).
+
 ## How to say it in an interview
 
 > "Vertices go from model to world with the model matrix, to view space with the
