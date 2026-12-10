@@ -100,6 +100,49 @@ Saved as a 16-bit PGM (exact numbers) and a preview where each object
 gets its own colour, spaced round the colour wheel by the golden ratio so
 neighbouring numbers look different.
 
+## Storing exact values as 16-bit PNG (P9.9)
+
+The export layout keeps depth and ids as **16-bit greyscale PNGs**, the
+format depth datasets use. Each pixel is still an exact number from 0 to
+65535; nothing is lost. PNG is a lossless format: unlike JPEG, it never
+changes a value to make the file smaller.
+
+A PNG file is a fixed 8-byte signature followed by **chunks**. Each chunk
+holds:
+
+- its length;
+- a four-letter type;
+- the data;
+- a **CRC-32**, a checksum that lets a reader detect damage.
+
+We write three chunks:
+
+1. **IHDR** holds the width, the height, the bit depth (16) and the
+   colour type (0, meaning greyscale).
+2. **IDAT** holds the pixels, compressed with zlib (the same compression
+   zip files use).
+3. **IEND** marks the end of the file.
+
+Each 16-bit value is written high byte first ("big-endian"), as the PNG
+format requires.
+
+Before compressing, every row starts with a **filter** byte, which says
+how that row is stored. We use filter 2, "up": each byte is stored as
+its difference from the byte directly above it. Neighbouring rows of a
+depth image are nearly the same, so most of these differences are small
+numbers, and small numbers compress very well. For the blocked doorway
+at 640 × 480:
+
+- a depth frame takes 19 KB as a 16-bit PNG;
+- the same frame takes 614 KB as an uncompressed PGM.
+
+That is about 30 times smaller, with exactly the same values.
+
+stb_image_write, the library we already use for PNGs, can only write
+8-bit PNGs, so we write the chunks ourselves. The zlib compression comes
+from stb's compressor, and we wrote our own CRC-32. We test the result
+by reading it back with stb_image, which must give every value exactly.
+
 ## How to say it in an interview
 
 > "The depth buffer stores a nonlinear function of 1/z, so I read it back

@@ -1360,3 +1360,32 @@ records the reasoning in a form you can say out loud.
   shorter names (not the schema).
 - **Why:** a file a tool can use to interpret every export without our
   code, checked by projecting poses into the mask.
+
+## D100. Export runs: the scope's folder, frames named by tick, 16-bit PNG (P9.9)
+
+- **Chose:** `--export-frame N` (repeatable) with `--output DIR`
+  (default `output`). It writes the next free `scenario_NNNN` folder:
+  - `frames/<kind>/frame_NNNN.<ext>` for the 7 kinds, numbered by tick;
+  - `replay.json`, recorded during the run or copied from the replay;
+  - `benchmark.csv`, one row per tick with `export_ms`;
+  - `metadata.json` last, with relative path patterns and
+    `exported_frames`.
+
+  Depth and ids are written as 16-bit greyscale PNGs, through our own
+  chunk writer with stb's zlib. Previews are left out of the layout.
+  Videos wait for Phase 10.
+- **Alternatives:**
+  - Keep PGM. It's exact, but not the scope's PNG and about 30 times
+    larger.
+  - Add libpng or zlib as a dependency for 16-bit PNG.
+  - Number frames by export order (0, 1, 2), which would no longer match
+    `frame_id`.
+  - Overwrite `scenario_0001`, which loses earlier exports.
+  - Use absolute paths in the metadata, which breaks if the folder is
+    moved.
+- **Why:**
+  - It's the scope's layout.
+  - The folder describes itself and can be moved.
+  - It can be regenerated from its own replay, byte for byte.
+  - It adds no new dependency.
+

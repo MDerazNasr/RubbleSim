@@ -2168,3 +2168,32 @@ differ from the ones I used in P9.7, so I renamed them to match.
 
 **Tests:** 2 new unit tests and a new check; all 36 automatic checks
 pass. Five planted bugs, all caught.
+
+## P9.9 Output layout
+
+One command now writes a **whole dataset folder** in the layout your
+PDF describes:
+
+- `output/scenario_0001/` (or the next unused number) with the
+  metadata, the replay that recreates the run, and a timing table;
+- for each chosen frame: the camera picture, depth, object mask, floor
+  map, contact heatmap, poses and contacts, each in its own folder and
+  named by frame number.
+
+![The export folder and frame 600's seven outputs](demos/P9.9-output-layout.png)
+
+Depth and object masks are now 16-bit PNGs, like real depth datasets:
+the values are exactly the same, and the files are about 30 times
+smaller.
+
+**Try it:** `./build/rubblesim --scenario configs/blocked_doorway.json
+--export-frame 0 --export-frame 300 --export-frame 600`, then look in
+`output/`.
+
+**Tests:**
+- 8 new unit tests and a new check, and all 37 automatic checks pass.
+  - Exporting twice gives identical files.
+  - Replaying the export's own recording gives identical files.
+- Seven of eight planted bugs were caught. The eighth turned out to
+  change nothing at all.
+

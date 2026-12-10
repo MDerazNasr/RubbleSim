@@ -303,3 +303,64 @@ You:
 > P9.7 had used shorter names, so they were aligned to the schema.
 
 You:
+
+## P9.9 Output layout
+
+**Q9.9a** What does `--export-frame 0 --export-frame 300` produce, and
+where?
+
+> A new folder `output/scenario_NNNN/` (the first unused number) with
+> metadata.json, replay.json, benchmark.csv and, for ticks 0 and 300,
+> `frames/<kind>/frame_0000` and `frame_0300` files for rgb, depth,
+> object_id, occupancy, contact_heatmap, poses and contacts.
+
+You:
+
+**Q9.9b** Why is a frame's number the world's tick?
+
+> It's the same number as `frame_id` in the JSON, so file names and
+> contents always agree, and any tick can be exported again from the
+> replay.
+
+You:
+
+**Q9.9c** *Interview:* Why store depth as a 16-bit PNG, and how did
+you write one when the library couldn't?
+
+> 16-bit greyscale PNG is lossless, holds exact millimetres (0 to 65535)
+> and is the format depth datasets use; it's about 30 times smaller than
+> the raw PGM here. stb only writes 8-bit PNGs, so we wrote the chunks
+> ourselves: the signature, IHDR (16-bit, colour type 0), IDAT
+> (big-endian rows with the "up" filter, zlib-compressed by stb's
+> compressor), IEND, each with a CRC-32. It's tested by reading it back
+> with stb_image exactly.
+
+You:
+
+**Q9.9d** Why does the "up" filter make files smaller?
+
+> It stores each byte minus the one above. Neighbouring rows of a depth
+> image are similar, so the differences are mostly small, repeated
+> values, which deflate compresses well. Nothing is lost: the reader
+> adds the row above back.
+
+You:
+
+**Q9.9e** Why are metadata.json's paths patterns relative to the
+folder?
+
+> One entry per kind covers every frame (`frames/rgb/frame_{frame:04d}.png`
+> with `exported_frames`), and relative paths keep the folder valid when
+> it's moved, zipped or shared.
+
+You:
+
+**Q9.9f** *Interview:* How do you know an export is reproducible?
+
+> The check exports twice (scenario_0001 and 0002) and gets
+> byte-identical files, then replays the export's own replay.json and
+> exports again: every frame file and the replay match byte for byte.
+> Frame 300 also matches the single-file options at tick 300.
+
+You:
+

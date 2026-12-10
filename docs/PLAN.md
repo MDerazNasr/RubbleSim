@@ -374,7 +374,7 @@ Goal: write robot-relevant data for any chosen frame. Concepts: framebuffers, re
 - [x] **P9.6 Contact heatmap** — accumulate impulse per cell over time; export a top-down PNG.
 - [x] **P9.7 Pose and contact JSON** — per frame, following the PDF schema.
 - [x] **P9.8 Metadata** — `metadata.json` with every field in the PDF schema.
-- [ ] **P9.9 Output layout** — write `output/scenario_0001/` as the PDF describes; support `--export-frame`.
+- [x] **P9.9 Output layout** — write `output/scenario_0001/` as the PDF describes; support `--export-frame`.
 - [ ] **P9.10 Sensor view** — show depth, ID or contact output in the app, with the camera frustum in the main view.
 - [ ] **P9.11 Export checks** — validate schemas, confirm mask IDs exist in the pose file, time each export and record file sizes.
 
