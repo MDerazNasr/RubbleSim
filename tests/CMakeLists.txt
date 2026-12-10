@@ -3,6 +3,7 @@
 add_executable(rubblesim_tests
     test_main.cpp
     test_command_line.cpp
+    export/test_frame_export.cpp
     profiling/test_benchmark.cpp
     profiling/test_benchmark_csv.cpp
     profiling/test_benchmark_summary.cpp
@@ -86,6 +87,8 @@ target_link_libraries(rubblesim_tests
         doctest::doctest
         # The link test calls MuJoCo directly to check the library works.
         mujoco::mujoco
+        # The export tests read the JSON back (P9.7).
+        nlohmann_json::nlohmann_json
 )
 
 # Where the tests find the example scenario files.
@@ -388,3 +391,10 @@ add_test(NAME rubblesim_heatmap_export
         "${CMAKE_CURRENT_SOURCE_DIR}/check_heatmap_export.py"
         "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs"
         "${CMAKE_CURRENT_BINARY_DIR}/heatmap_export")
+
+# Pose and contact JSON of a real run (P9.7).
+add_test(NAME rubblesim_frame_json
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_frame_json.py"
+        "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs"
+        "${CMAKE_CURRENT_BINARY_DIR}/frame_json")

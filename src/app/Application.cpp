@@ -3,6 +3,7 @@
 #include "rubblesim/app/ControlPanel.h"
 #include "rubblesim/app/DemoScene.h"
 #include "rubblesim/app/KeyboardInput.h"
+#include "rubblesim/export/FrameExport.h"
 #include "rubblesim/profiling/Benchmark.h"
 #include "rubblesim/profiling/BenchmarkCsv.h"
 #include "rubblesim/profiling/BenchmarkSummary.h"
@@ -313,7 +314,8 @@ int Application::runHeadless(std::int64_t ticks) {
   for (const std::string &line : metricLines()) {
     std::printf("%s\n", line.c_str());
   }
-  if (!saveOccupancy() || !saveHeatmap()) { // P9.5, P9.6: no window needed
+  // P9.5 to P9.7: no window needed.
+  if (!saveOccupancy() || !saveHeatmap() || !saveFrameJson()) {
     return 1;
   }
   // The same scenario, seed and ticks always print the same hash (P6.1).
@@ -435,6 +437,7 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
   }
   sensorSaved = saveOccupancy() && sensorSaved; // P9.5
   sensorSaved = saveHeatmap() && sensorSaved;   // P9.6
+  sensorSaved = saveFrameJson() && sensorSaved; // P9.7
   if (scenario) {
     std::cout << "state hash " << hashText(hashState(scene.world.state()))
               << "\n";
@@ -667,6 +670,29 @@ std::vector<std::string> Application::metricLines() {
     lines.push_back(metric);
   }
   return lines;
+}
+
+bool Application::saveFrameJson() {
+  // The frame as it is now (P9.7): every object's pose and every contact.
+  const FrameSnapshot frame = scene.world.frame();
+  try {
+    if (posesPath) {
+      writeText(*posesPath, posesJson(frame));
+      std::printf("poses      %s (%zu objects, frame %llu)\n",
+                  posesPath->string().c_str(), frame.objects.size(),
+                  static_cast<unsigned long long>(frame.tick));
+    }
+    if (contactsPath) {
+      writeText(*contactsPath, contactsJson(frame));
+      std::printf("contacts   %s (%zu contacts, frame %llu)\n",
+                  contactsPath->string().c_str(), frame.contacts.size(),
+                  static_cast<unsigned long long>(frame.tick));
+    }
+  } catch (const std::runtime_error &error) {
+    std::cerr << "Cannot write the frame's JSON: " << error.what() << "\n";
+    return false;
+  }
+  return true;
 }
 
 bool Application::saveHeatmap() {

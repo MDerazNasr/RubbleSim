@@ -213,6 +213,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(rubblesim_core STATIC
     src/CommandLine.cpp
     src/Version.cpp
+    src/export/FrameExport.cpp
     src/profiling/Benchmark.cpp
     src/profiling/BenchmarkCsv.cpp
     src/profiling/BenchmarkSummary.cpp

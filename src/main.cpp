@@ -52,6 +52,12 @@ int main(int argc, char **argv) {
   if (options.heatmap) { // P9.6
     app.saveHeatmapTo(*options.heatmap);
   }
+  if (options.poses) { // P9.7
+    app.savePosesTo(*options.poses);
+  }
+  if (options.contacts) {
+    app.saveContactsTo(*options.contacts);
+  }
   if (options.benchmark) { // P8.2
     std::optional<std::int64_t> ticks = options.ticks;
     if (!ticks) {

@@ -69,6 +69,9 @@ std::string usageText() {
          "                       floor map as a PNG, one pixel per cell\n"
          "  --heatmap FILE       with --headless or --screenshot: save where\n"
          "                       the contacts pushed over the run (PNG)\n"
+         "  --poses FILE         with --headless or --screenshot: every\n"
+         "                       object's pose in the last frame (JSON)\n"
+         "  --contacts FILE      likewise, the last frame's contacts (JSON)\n"
          "  --summary FILE       with --benchmark: write the summary as a\n"
          "                       one-row CSV\n"
          "  --warmup N           ticks to run and drop before measuring\n"
@@ -129,6 +132,14 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
         return failWith("--seed needs a whole number of 0 or more");
       }
       options.seed = *seed;
+      ++i;
+    } else if (arg == "--poses" || arg == "--contacts") {
+      const auto path = value(1);
+      if (!path) {
+        return failWith(std::string(arg) + " needs a file name");
+      }
+      (arg == "--poses" ? options.poses : options.contacts) =
+          std::filesystem::path(*path);
       ++i;
     } else if (arg == "--heatmap") {
       const auto path = value(1);
@@ -267,6 +278,11 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
   }
   if (options.csv && !options.benchmark) {
     return failWith("--csv needs --benchmark: it holds a benchmark's frames");
+  }
+  if ((options.poses || options.contacts) && !options.headless &&
+      !options.screenshot) {
+    return failWith("--poses and --contacts go with --headless or "
+                    "--screenshot: they save the last frame");
   }
   if (options.heatmap && !options.headless && !options.screenshot) {
     return failWith("--heatmap goes with --headless or --screenshot: it "

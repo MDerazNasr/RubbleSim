@@ -37,6 +37,8 @@ struct Options {
   std::optional<std::filesystem::path> ids;       // --ids FILE (P9.4)
   std::optional<std::filesystem::path> occupancy; // --occupancy FILE (P9.5)
   std::optional<std::filesystem::path> heatmap;   // --heatmap FILE (P9.6)
+  std::optional<std::filesystem::path> poses;     // --poses FILE (P9.7)
+  std::optional<std::filesystem::path> contacts;  // --contacts FILE (P9.7)
   std::optional<int> pixelHeight;                 // --pixel ROWS (0: off)
   // --show NAME / --hide NAME, in order: each overlay switched on or off.
   std::vector<std::pair<Overlay, bool>> overlayChanges;

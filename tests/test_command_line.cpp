@@ -293,3 +293,15 @@ TEST_CASE("--heatmap goes with --headless or --screenshot") {
         "--heatmap goes with --headless or --screenshot: it saves the run's "
         "contacts at the end");
 }
+
+TEST_CASE("--poses and --contacts go with --headless or --screenshot") {
+  const ParsedCommandLine parsed =
+      parse({"--scenario", "a.json", "--headless", "--poses", "p.json",
+             "--contacts", "c.json"});
+  REQUIRE(parsed.error.empty());
+  CHECK(parsed.options.poses->string() == "p.json");
+  CHECK(parsed.options.contacts->string() == "c.json");
+  CHECK(parse({"--scenario", "a.json", "--poses", "p.json"}).error ==
+        "--poses and --contacts go with --headless or --screenshot: they save "
+        "the last frame");
+}
