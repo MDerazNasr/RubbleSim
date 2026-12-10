@@ -50,6 +50,7 @@
 #include <iostream>
 #include <iterator>
 #include <random>
+#include <stdexcept>
 
 namespace rubblesim {
 

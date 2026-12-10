@@ -140,6 +140,11 @@ void readWhole(const json &parent, const char *key, const std::string &where,
   }
 }
 
+// The path of the file's top level, for arrayAt and error messages. A named
+// string, not "": GCC warns that a reference returned while a temporary
+// string argument exists may dangle (it can't, but the warning is on).
+const std::string kTopLevel;
+
 const json &arrayAt(const json &parent, const char *key,
                     const std::string &where) {
   const json &value = parent.at(key);
@@ -653,7 +658,7 @@ Scenario readScenario(const json &root, const ObjectCatalogue *catalogue) {
     scenario.pusher = readPusher(root.at("pusher"), "/pusher");
   }
   if (root.contains("objects")) {
-    const json &list = arrayAt(root, "objects", "");
+    const json &list = arrayAt(root, "objects", kTopLevel);
     for (std::size_t i = 0; i < list.size(); ++i) {
       scenario.objects.push_back(
           readObject(list[i], "/objects/" + std::to_string(i), catalogue));
@@ -665,7 +670,7 @@ Scenario readScenario(const json &root, const ObjectCatalogue *catalogue) {
                           catalogueOrDefault(catalogue));
   }
   if (root.contains("generate")) {
-    const json &list = arrayAt(root, "generate", "");
+    const json &list = arrayAt(root, "generate", kTopLevel);
     for (std::size_t i = 0; i < list.size(); ++i) {
       scenario.generate.push_back(
           readRule(list[i], "/generate/" + std::to_string(i)));
@@ -675,7 +680,7 @@ Scenario readScenario(const json &root, const ObjectCatalogue *catalogue) {
     scenario.path = readPath(root.at("path"), "/path");
   }
   if (root.contains("drive")) {
-    scenario.drive = readDrive(arrayAt(root, "drive", ""), "/drive");
+    scenario.drive = readDrive(arrayAt(root, "drive", kTopLevel), "/drive");
   }
   if (root.contains("sensor")) {
     scenario.sensor = readSensor(root.at("sensor"), "/sensor");
@@ -686,7 +691,7 @@ Scenario readScenario(const json &root, const ObjectCatalogue *catalogue) {
     scenario.runSeconds = seconds;
   }
   if (root.contains("cameras")) {
-    const json &list = arrayAt(root, "cameras", "");
+    const json &list = arrayAt(root, "cameras", kTopLevel);
     for (std::size_t i = 0; i < list.size(); ++i) {
       scenario.cameras.push_back(
           readCamera(list[i], "/cameras/" + std::to_string(i)));
@@ -797,7 +802,7 @@ ObjectCatalogue parseCatalogue(std::string_view text,
     }
     ObjectCatalogue catalogue;
     catalogue.sourceJson = std::string(text);
-    const json &list = arrayAt(root, "kinds", "");
+    const json &list = arrayAt(root, "kinds", kTopLevel);
     for (std::size_t i = 0; i < list.size(); ++i) {
       const std::string where = "/kinds/" + std::to_string(i);
       ObjectKind kind = readKind(list[i], where);
