@@ -5,6 +5,7 @@ add_executable(rubblesim_tests
     test_command_line.cpp
     export/test_frame_export.cpp
     export/test_metadata.cpp
+    export/test_output_layout.cpp
     profiling/test_benchmark.cpp
     profiling/test_benchmark_csv.cpp
     profiling/test_benchmark_summary.cpp
@@ -407,3 +408,11 @@ add_test(NAME rubblesim_metadata
         "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs"
         "${CMAKE_CURRENT_BINARY_DIR}/metadata")
 set_tests_properties(rubblesim_metadata PROPERTIES LABELS gpu)
+
+# P9.9: --export-frame writes the scope's output/scenario_NNNN layout.
+add_test(NAME rubblesim_output_layout
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_output_layout.py"
+        "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs"
+        "${CMAKE_CURRENT_BINARY_DIR}/output_layout")
+set_tests_properties(rubblesim_output_layout PROPERTIES LABELS gpu)

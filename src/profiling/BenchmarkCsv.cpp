@@ -39,9 +39,9 @@ void writeBenchmarkCsv(std::ostream &out, const BenchmarkInfo &info,
         << ms(s.sections.simulationSeconds) << ","
         << ms(s.sections.broadphaseSeconds) << ","
         << ms(s.sections.contactSeconds) << "," << ms(s.sections.renderSeconds)
-        << "," << ms(0.0) << "," << s.activeObjects << "," << s.candidatePairs
-        << "," << s.contacts << ",0," << s.drawCalls << "," << scenario << ","
-        << info.seed << "," << s.tick << "," << tail << "\n";
+        << "," << ms(s.sections.exportSeconds) << "," << s.activeObjects << ","
+        << s.candidatePairs << "," << s.contacts << ",0," << s.drawCalls << ","
+        << scenario << "," << info.seed << "," << s.tick << "," << tail << "\n";
   }
 }
 

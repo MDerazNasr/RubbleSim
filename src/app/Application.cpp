@@ -5,6 +5,7 @@
 #include "rubblesim/app/KeyboardInput.h"
 #include "rubblesim/export/FrameExport.h"
 #include "rubblesim/export/Metadata.h"
+#include "rubblesim/export/OutputLayout.h"
 #include "rubblesim/profiling/Benchmark.h"
 #include "rubblesim/profiling/BenchmarkCsv.h"
 #include "rubblesim/profiling/BenchmarkSummary.h"
@@ -117,6 +118,7 @@ bool Application::loadReplay(const std::filesystem::path &path) {
   std::optional<Scenario> recorded;
   try {
     replay = loadRecording(path);
+    replaySource = path;
     recorded = scenarioOf(*replay);
   } catch (const RecordingError &error) {
     std::cerr << error.what() << "\n";
@@ -450,6 +452,131 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
   return saved && sensorSaved ? 0 : 1;
 }
 
+bool Application::exportFrame(const std::filesystem::path &folder) {
+  // Every output of this moment (P9.9), each in its folder under frames/,
+  // through the same savers as the single-file options.
+  const std::uint64_t frame = scene.world.tick();
+  const auto at = [&](std::size_t kind) {
+    return framePath(folder, kFrameOutputs[kind], frame);
+  };
+  depthPath = at(1);
+  idsPath = at(2);
+  occupancyPath = at(3);
+  heatmapPath = at(4);
+  posesPath = at(5);
+  contactsPath = at(6);
+  const bool saved = saveSensorFrame(at(0)) && saveOccupancy() &&
+                     saveHeatmap() && saveFrameJson();
+  depthPath.reset();
+  idsPath.reset();
+  occupancyPath.reset();
+  heatmapPath.reset();
+  posesPath.reset();
+  contactsPath.reset();
+  return saved;
+}
+
+int Application::exportFrames(const std::filesystem::path &root,
+                              std::span<const std::uint64_t> frames) {
+  const std::vector<std::uint64_t> plan = exportPlan(frames);
+  const std::filesystem::path folder = nextScenarioFolder(root);
+  try {
+    for (const FrameOutput &output : kFrameOutputs) {
+      std::filesystem::create_directories(folder / "frames" /
+                                          std::string(output.kind));
+    }
+  } catch (const std::filesystem::filesystem_error &error) {
+    std::cerr << "Cannot make the export folder: " << error.what() << "\n";
+    return 1;
+  }
+  if (!startup(false)) {
+    return 1;
+  }
+  std::printf("export     %s: %zu frames, the last at tick %llu\n",
+              folder.string().c_str(), plan.size(),
+              static_cast<unsigned long long>(plan.back()));
+  // The run itself, so the export can be made again: a replay is copied as
+  // it is; anything else is recorded as it runs.
+  const std::filesystem::path replayFile = folder / "replay.json";
+  if (replay) {
+    std::filesystem::copy_file(
+        replaySource, replayFile,
+        std::filesystem::copy_options::overwrite_existing);
+  } else {
+    recordTo(replayFile);
+  }
+  writePreviews = false;
+
+  const std::unique_ptr<InputSource> drive = scriptedCommands();
+  BenchmarkRecorder timings(0); // every tick, with what its export cost
+  bool saved = true;
+  std::size_t next = 0;
+  if (plan.front() == 0) { // the start, before any step
+    saved = exportFrame(folder);
+    ++next;
+  }
+  while (saved && next < plan.size()) {
+    const auto frameStart = std::chrono::steady_clock::now();
+    BenchmarkSample sample;
+    timedStep(drive->commandFor(scene.world.tick()), sample.sections);
+    // A tick at a time, as a screenshot does, so the robot is drawn where
+    // the same tick's screenshot would draw it.
+    animateRobot(scene.world.frame(), scene.world.timestepSeconds());
+    if (scene.world.tick() == plan[next]) {
+      const ScopedTimer timer(sample.sections.exportSeconds);
+      saved = exportFrame(folder);
+      ++next;
+    }
+    sample.frameSeconds = std::chrono::duration<double>(
+                              std::chrono::steady_clock::now() - frameStart)
+                              .count();
+    sample.tick = scene.world.tick();
+    for (const Object &object : scene.world.objects()) {
+      sample.activeObjects +=
+          !object.isStatic && !object.isKinematic && !object.isSleeping;
+    }
+    sample.contacts =
+        countPairs(scene.world.objects(), scene.world.contacts()).all;
+    sample.candidatePairs = scene.world.frame().candidatePairs;
+    timings.record(sample);
+  }
+
+  const std::filesystem::path csv = folder / "benchmark.csv";
+  std::ofstream csvFile(csv);
+  writeBenchmarkCsv(csvFile, benchmarkInfo("export", true), timings.samples());
+  csvFile.close();
+  if (csvFile.fail()) {
+    std::cerr << "Cannot write " << csv.string() << "\n";
+    saved = false;
+  }
+
+  // Last, listing everything, with paths relative to the folder so it can
+  // be moved or shared as a whole.
+  MetadataInput input = metadataInput();
+  input.exportedFrames = plan;
+  input.benchmarkEnabled = true;
+  input.outputs.push_back({"replay", "replay.json", "json"});
+  input.outputs.push_back({"benchmark", "benchmark.csv", "csv"});
+  for (const FrameOutput &output : kFrameOutputs) {
+    input.outputs.push_back({std::string(output.kind), framePattern(output),
+                             std::string(output.format)});
+  }
+  try {
+    writeText(folder / "metadata.json", metadataJson(input));
+  } catch (const std::runtime_error &error) {
+    std::cerr << "Cannot write the metadata: " << error.what() << "\n";
+    saved = false;
+  }
+  if (scenario) {
+    std::cout << "state hash " << hashText(hashState(scene.world.state()))
+              << "\n";
+  }
+  saved = finishRecording() && saved;
+  shutdown();
+  std::printf("exported   %s\n", saved ? folder.string().c_str() : "FAILED");
+  return saved ? 0 : 1;
+}
+
 bool Application::startup(bool showWindow) {
   if (!showWindow) {
     // macOS: stay a background process, with no Dock icon and no focus change.
@@ -675,10 +802,7 @@ std::vector<std::string> Application::metricLines() {
   return lines;
 }
 
-bool Application::saveMetadata() {
-  if (!metadataPath) {
-    return true;
-  }
+MetadataInput Application::metadataInput() const {
   // Everything a tool needs to read this run's exports (P9.8).
   MetadataInput input;
   input.scenarioName = scenario ? scenario->name : "Demo scene";
@@ -698,6 +822,16 @@ bool Application::saveMetadata() {
         GridInfo{floorMap->cellSize(), floorMap->origin().x,
                  floorMap->origin().y, floorMap->width(), floorMap->depth()};
   }
+  input.buildType = std::string(buildKind());
+  input.version = std::string(versionString());
+  return input;
+}
+
+bool Application::saveMetadata() {
+  if (!metadataPath) {
+    return true;
+  }
+  MetadataInput input = metadataInput();
   const auto add = [&input](const std::optional<std::filesystem::path> &path,
                             const char *kind, const char *format) {
     if (path) {
@@ -706,12 +840,15 @@ bool Application::saveMetadata() {
   };
   add(sensorPath, "rgb",
       sensorPath && sensorPath->extension() == ".png" ? "png" : "ppm");
-  add(depthPath, "depth", "pgm16");
+  const auto exact = [](const std::optional<std::filesystem::path> &path) {
+    return path && path->extension() == ".png" ? "png16" : "pgm16";
+  };
+  add(depthPath, "depth", exact(depthPath));
   if (depthPath) {
     add(std::filesystem::path(*depthPath).replace_extension(".preview.png"),
         "depth_preview", "png");
   }
-  add(idsPath, "object_id", "pgm16");
+  add(idsPath, "object_id", exact(idsPath));
   if (idsPath) {
     add(std::filesystem::path(*idsPath).replace_extension(".preview.png"),
         "object_id_preview", "png");
@@ -720,8 +857,6 @@ bool Application::saveMetadata() {
   add(heatmapPath, "contact_heatmap", "png");
   add(posesPath, "poses", "json");
   add(contactsPath, "contacts", "json");
-  input.buildType = std::string(buildKind());
-  input.version = std::string(versionString());
   try {
     writeText(*metadataPath, metadataJson(input));
   } catch (const std::runtime_error &error) {
@@ -956,14 +1091,22 @@ bool Application::saveSensorFrame(const std::filesystem::path &path) {
     std::filesystem::path preview = *depthPath;
     preview.replace_extension(".preview.png");
     try {
-      savePgm16(depth, *depthPath);
-      savePng(depthPreview(depth), preview);
+      // The same millimetres either way: a 16-bit PNG (P9.9) or PGM.
+      if (depthPath->extension() == ".png") {
+        saveDepthPng16(depth, *depthPath);
+      } else {
+        savePgm16(depth, *depthPath);
+      }
+      if (writePreviews) {
+        savePng(depthPreview(depth), preview);
+      }
     } catch (const ImageError &error) {
       std::cerr << "Cannot write the depth image: " << error.what() << "\n";
       return false;
     }
-    std::printf("depth      %s (millimetres) and %s\n",
-                depthPath->string().c_str(), preview.string().c_str());
+    std::printf("depth      %s (millimetres)%s%s\n",
+                depthPath->string().c_str(), writePreviews ? " and " : "",
+                writePreviews ? preview.string().c_str() : "");
   }
   try {
     if (path.extension() == ".png") {
@@ -991,18 +1134,41 @@ bool Application::saveSensorFrame(const std::filesystem::path &path) {
     std::filesystem::path preview = *idsPath;
     preview.replace_extension(".preview.png");
     try {
-      saveIdPgm(mask, *idsPath);
-      savePng(idPreview(mask), preview);
+      if (idsPath->extension() == ".png") {
+        saveIdPng16(mask, *idsPath);
+      } else {
+        saveIdPgm(mask, *idsPath);
+      }
+      if (writePreviews) {
+        savePng(idPreview(mask), preview);
+      }
     } catch (const ImageError &error) {
       std::cerr << "Cannot write the object-ID mask: " << error.what() << "\n";
       return false;
     }
-    std::printf("ids        %s (object id + 1; 0 = nothing) and %s\n",
-                idsPath->string().c_str(), preview.string().c_str());
+    std::printf("ids        %s (object id + 1; 0 = nothing)%s%s\n",
+                idsPath->string().c_str(), writePreviews ? " and " : "",
+                writePreviews ? preview.string().c_str() : "");
   }
   std::printf("sensor     %s (%d x %d)\n", path.string().c_str(), sensor.width,
               sensor.height);
   return true;
+}
+
+BenchmarkInfo Application::benchmarkInfo(const char *mode, bool drawn) const {
+  BenchmarkInfo info;
+  info.scenario = scenario ? scenario->name : "Demo scene";
+  info.seed = scenario ? scenario->seed : 0;
+  info.engine =
+      scenario && scenario->engine == PhysicsEngine::Mujoco ? "mujoco" : "box";
+  info.mode = mode;
+  info.buildType = std::string(buildKind());
+  info.hardware = cpuName();
+  if (drawn) {
+    const auto *gpu = reinterpret_cast<const char *>(glGetString(GL_RENDERER));
+    info.hardware += std::string("; ") + (gpu != nullptr ? gpu : "GPU?");
+  }
+  return info;
 }
 
 int Application::runBenchmark(std::int64_t ticks, std::int64_t warmup,
@@ -1094,20 +1260,7 @@ int Application::runBenchmark(std::int64_t ticks, std::int64_t warmup,
               hashText(hashState(scene.world.state())).c_str());
   int result = 0;
   if (csvPath || summaryPath) {
-    BenchmarkInfo info;
-    info.scenario = scenario ? scenario->name : "Demo scene";
-    info.seed = scenario ? scenario->seed : 0;
-    info.engine = scenario && scenario->engine == PhysicsEngine::Mujoco
-                      ? "mujoco"
-                      : "box";
-    info.mode = draw ? "drawn" : "headless";
-    info.buildType = std::string(buildKind());
-    info.hardware = cpuName();
-    if (draw) {
-      const auto *gpu =
-          reinterpret_cast<const char *>(glGetString(GL_RENDERER));
-      info.hardware += std::string("; ") + (gpu != nullptr ? gpu : "GPU?");
-    }
+    const BenchmarkInfo info = benchmarkInfo(draw ? "drawn" : "headless", draw);
     const auto save = [&result](const std::filesystem::path &path,
                                 const auto &write) {
       std::ofstream file(path);

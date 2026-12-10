@@ -1,9 +1,11 @@
-"""Read an 8-bit RGB or RGBA PNG with the standard library only (P9.2).
+"""Read our PNGs with the standard library only (P9.2, P9.9).
 
 The tests' Python may not have Pillow, and our PNGs are simple: one
-image, 8 bits per channel, no interlacing. Returns (width, height,
-channels, rows) where rows is a list of bytes objects, top row first.
-Raises ValueError for anything else, including a file that isn't a PNG.
+image, no interlacing, either 8-bit RGB/RGBA or 16-bit greyscale (depth
+and object ids, P9.9). read_png returns (width, height, channels, rows)
+where rows is a list of bytes objects, top row first; read_png16 returns
+(width, height, rows) with each row a list of 0-65535 numbers. Raises
+ValueError for anything else, including a file that isn't a PNG.
 """
 
 import struct
@@ -26,24 +28,27 @@ def read_png(path):
         if kind == b"IHDR":
             width, height, depth, colour, _, _, interlace = struct.unpack(
                 ">IIBBBBB", body)
-            if depth != 8 or interlace != 0 or colour not in (2, 6):
+            if interlace != 0 or (depth, colour) not in (
+                    (8, 2), (8, 6), (16, 0)):
                 raise ValueError(f"{path}: unsupported PNG kind")
-            channels = 3 if colour == 2 else 4
+            channels = {2: 3, 6: 4, 0: 1}[colour]
+            bytes_per_pixel = channels * depth // 8
         elif kind == b"IDAT":
             compressed += body
         elif kind == b"IEND":
             break
     raw = zlib.decompress(compressed)
-    stride = width * channels
+    stride = width * bytes_per_pixel
+    step = bytes_per_pixel  # filters look one whole pixel to the left
     rows, previous = [], bytearray(stride)
     for y in range(height):
         start = y * (stride + 1)
         kind = raw[start]
         row = bytearray(raw[start + 1:start + 1 + stride])
         for i in range(stride):
-            left = row[i - channels] if i >= channels else 0
+            left = row[i - step] if i >= step else 0
             up = previous[i]
-            corner = previous[i - channels] if i >= channels else 0
+            corner = previous[i - step] if i >= step else 0
             if kind == 1:
                 row[i] = (row[i] + left) & 0xFF
             elif kind == 2:
@@ -58,3 +63,13 @@ def read_png(path):
         rows.append(bytes(row))
         previous = row
     return width, height, channels, rows
+
+
+def read_png16(path):
+    width, height, channels, rows = read_png(path)
+    if channels != 1:
+        raise ValueError(f"{path} is not a 16-bit greyscale PNG")
+    # PNG stores 16-bit samples high byte first.
+    return width, height, [
+        [row[2 * x] << 8 | row[2 * x + 1] for x in range(width)]
+        for row in rows]

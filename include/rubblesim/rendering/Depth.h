@@ -53,6 +53,10 @@ DepthImage depthFromBuffer(int width, int height,
 // (stb_image_write can't write 16-bit PNG.) Throws ImageError on failure.
 void savePgm16(const DepthImage &depth, const std::filesystem::path &path);
 
+// The same millimetres as a 16-bit greyscale PNG (P9.9), the export
+// layout's format and the one depth datasets use. Throws ImageError.
+void saveDepthPng16(const DepthImage &depth, const std::filesystem::path &path);
+
 // An 8-bit picture of it for people: the nearest thing in the image white,
 // the furthest dark grey (40), nothing hit black; linear in millimetres
 // between them. Stretched to the image's own range, because the sensor's

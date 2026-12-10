@@ -43,6 +43,10 @@ int main(int argc, char **argv) {
   for (const auto &[overlay, on] : options.overlayChanges) {
     app.setOverlay(overlay, on);
   }
+  if (!options.exportFrames.empty()) { // P9.9
+    return app.exportFrames(options.outputRoot.value_or("output"),
+                            options.exportFrames);
+  }
   if (options.checkDeterminism) {
     return app.checkDeterminism(*options.ticks);
   }

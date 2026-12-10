@@ -88,6 +88,10 @@ std::string metadataJson(const MetadataInput &input) {
         {{"kind", o.kind}, {"path", o.path}, {"format", o.format}});
   }
   out["exported_outputs"] = outputs;
+  if (!input.exportedFrames.empty()) {
+    // Fill a pattern's {frame} with each of these to get the files (P9.9).
+    out["exported_frames"] = input.exportedFrames;
+  }
   // How to read the exports.
   json conventions;
   conventions["units"] = {

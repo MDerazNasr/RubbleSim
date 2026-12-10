@@ -42,6 +42,8 @@ struct MetadataInput {
   std::optional<GridInfo> grid;
   bool benchmarkEnabled = false;
   std::vector<ExportedOutput> outputs;
+  // The frames an export run saved (P9.9); output paths are then patterns.
+  std::vector<std::uint64_t> exportedFrames;
   std::string buildType;
   std::string version;
 };

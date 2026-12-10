@@ -8,10 +8,13 @@
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <span>
 #include <vector>
 
 #include "rubblesim/app/DemoScene.h"
 #include "rubblesim/app/Input.h"
+#include "rubblesim/export/Metadata.h"
+#include "rubblesim/profiling/BenchmarkCsv.h"
 #include "rubblesim/profiling/FrameProfile.h"
 #include "rubblesim/rendering/OrbitCamera.h"
 #include "rubblesim/rendering/Renderer.h"
@@ -141,6 +144,13 @@ public:
   // ticks: how many simulation steps to run before drawing.
   int saveScreenshot(const std::filesystem::path &path, int ticks = 0);
 
+  // Runs the scenario (or replay) to the last of `frames`, saving every
+  // output of each frame into the next root/scenario_NNNN folder in the
+  // scope's layout, with metadata.json, replay.json and benchmark.csv
+  // (P9.9). Draws offscreen; no window appears. Returns the exit code.
+  int exportFrames(const std::filesystem::path &root,
+                   std::span<const std::uint64_t> frames);
+
 private:
   // void = does not return value
   //
@@ -215,6 +225,9 @@ private:
   bool saveFrameJson();
   std::optional<std::filesystem::path> metadataPath; // P9.8
   bool saveMetadata();
+  MetadataInput metadataInput() const; // all but the outputs
+  // What a benchmark CSV's rows say they ran on; `drawn` adds the GPU.
+  BenchmarkInfo benchmarkInfo(const char *mode, bool drawn) const;
   std::optional<ContactHeatmap> heatmap; // every step's pushes, added up
   bool saveHeatmap();
   // Saves the floor map if asked; false if it couldn't.
@@ -280,6 +293,12 @@ private:
   std::vector<CameraSpec> cameraPresets;
   bool panelStarted = false;
   bool panelInScreenshots = false;
+  // Depth and id previews (PNG for people) beside the exact files; an
+  // export run (P9.9) leaves them out of its layout.
+  bool writePreviews = true;
+  std::filesystem::path replaySource; // the recording loaded, if any
+  // Saves every output of the current frame into `folder` (P9.9).
+  bool exportFrame(const std::filesystem::path &folder);
   int pixelHeight = 0;   // the pixel look's rows; 0 for off
   int pixelOnRows = 240; // what P switches it to when it's off
 };

@@ -31,6 +31,10 @@ IdImage idsFromBuffer(int width, int height,
 // ImageError if a value doesn't fit 16 bits or the file can't be written.
 void saveIdPgm(const IdImage &mask, const std::filesystem::path &path);
 
+// The same values as a 16-bit greyscale PNG (P9.9). Throws ImageError as
+// saveIdPgm does.
+void saveIdPng16(const IdImage &mask, const std::filesystem::path &path);
+
 // A picture of it for people: each object its own colour (spread round the
 // colour wheel by the golden ratio, so neighbouring ids look different),
 // nothing black. The same id always gets the same colour.

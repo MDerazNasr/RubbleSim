@@ -2,6 +2,8 @@
 
 #include <doctest/doctest.h>
 
+#include <cstdint>
+#include <filesystem>
 #include <initializer_list>
 #include <vector>
 
@@ -312,4 +314,38 @@ TEST_CASE("--metadata goes with --headless or --screenshot") {
   CHECK(parse({"--scenario", "a.json", "--metadata", "m.json"}).error ==
         "--metadata goes with --headless or --screenshot: it describes the "
         "run's exports");
+}
+
+TEST_CASE("--export-frame: repeated, with an optional --output") {
+  const ParsedCommandLine parsed =
+      parse({"--scenario", "a.json", "--export-frame", "60", "--export-frame",
+             "0", "--output", "out"});
+  REQUIRE(parsed.error.empty());
+  CHECK(parsed.options.exportFrames == std::vector<std::uint64_t>{60, 0});
+  CHECK(parsed.options.outputRoot == std::filesystem::path("out"));
+  CHECK(parse({"--replay", "r.json", "--export-frame", "5"}).error.empty());
+  // The window never opens, so --headless does no harm.
+  CHECK(parse({"--scenario", "a.json", "--headless", "--export-frame", "5"})
+            .error.empty());
+}
+
+TEST_CASE("--export-frame runs on its own") {
+  CHECK_FALSE(parse({"--export-frame", "5"}).error.empty()); // no scenario
+  CHECK_FALSE(
+      parse({"--scenario", "a.json", "--export-frame", "x"}).error.empty());
+  CHECK_FALSE(
+      parse({"--scenario", "a.json", "--export-frame", "-1"}).error.empty());
+  CHECK_FALSE(parse({"--scenario", "a.json", "--output", "o"}).error.empty());
+  CHECK_FALSE(parse({"--scenario", "a.json", "--export-frame", "5",
+                     "--screenshot", "s.ppm"})
+                  .error.empty());
+  CHECK_FALSE(
+      parse({"--scenario", "a.json", "--export-frame", "5", "--record", "r"})
+          .error.empty());
+  CHECK_FALSE(parse({"--scenario", "a.json", "--headless", "--export-frame",
+                     "5", "--ticks", "9"})
+                  .error.empty());
+  CHECK_FALSE(parse({"--scenario", "a.json", "--headless", "--export-frame",
+                     "5", "--poses", "p.json"})
+                  .error.empty());
 }

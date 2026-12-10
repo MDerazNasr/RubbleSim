@@ -74,6 +74,13 @@ std::string usageText() {
          "  --contacts FILE      likewise, the last frame's contacts (JSON)\n"
          "  --metadata FILE      with --headless or --screenshot: describe\n"
          "                       the run and list its exports (JSON)\n"
+         "  --export-frame N     save every output of tick N into\n"
+         "                       output/scenario_NNNN/ (the scope's layout,\n"
+         "                       with metadata, replay and timings); repeat\n"
+         "                       for more frames; needs --scenario or\n"
+         "                       --replay\n"
+         "  --output DIR         with --export-frame: the folder to export\n"
+         "                       into (default: output)\n"
          "  --summary FILE       with --benchmark: write the summary as a\n"
          "                       one-row CSV\n"
          "  --warmup N           ticks to run and drop before measuring\n"
@@ -217,6 +224,22 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
       }
       options.pixelHeight = *rows;
       ++i;
+    } else if (arg == "--export-frame") {
+      const auto text = value(1);
+      const auto tick = text ? toInteger<std::uint64_t>(*text) : std::nullopt;
+      if (!tick) {
+        return failWith(
+            "--export-frame needs a tick: a whole number of 0 or more");
+      }
+      options.exportFrames.push_back(*tick);
+      ++i;
+    } else if (arg == "--output") {
+      const auto path = value(1);
+      if (!path) {
+        return failWith("--output needs a folder name");
+      }
+      options.outputRoot = std::filesystem::path(*path);
+      ++i;
     } else if (arg == "--seek") {
       const auto text = value(1);
       const auto tick = text ? toInteger<std::uint64_t>(*text) : std::nullopt;
@@ -263,6 +286,26 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
   }
 
   // Combinations that can't be right.
+  if (options.outputRoot && options.exportFrames.empty()) {
+    return failWith("--output goes with --export-frame: where to export");
+  }
+  if (!options.exportFrames.empty()) { // P9.9: a mode of its own
+    if (!options.scenario && !options.replay) {
+      return failWith("--export-frame needs --scenario or --replay: the demo "
+                      "scene has no sensor or floor map");
+    }
+    if (options.screenshot || options.benchmark || options.checkDeterminism ||
+        options.record || !options.seeks.empty() || options.ticks) {
+      return failWith("--export-frame runs on its own: it runs to its last "
+                      "frame and saves its own replay and timings");
+    }
+    if (options.sensor || options.depth || options.ids || options.occupancy ||
+        options.heatmap || options.poses || options.contacts ||
+        options.metadata || options.csv || options.summary) {
+      return failWith("--export-frame writes every output itself: leave out "
+                      "the single-file options");
+    }
+  }
   if (options.record && (options.screenshot || options.checkDeterminism)) {
     return failWith("--record works with a window or --headless only");
   }

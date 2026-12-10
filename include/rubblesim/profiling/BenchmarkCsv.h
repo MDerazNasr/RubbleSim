@@ -33,9 +33,9 @@ inline constexpr std::string_view kBenchmarkCsvHeader =
 std::string csvField(std::string_view text);
 
 // The header, then one row per sample: `frame` counts measured frames from
-// 0; times in milliseconds with microsecond precision. export_ms and dirty
-// are 0 until Phase 9 adds map export (the columns are there so later
-// tables line up).
+// 0; times in milliseconds with microsecond precision. export_ms is the
+// time spent writing that frame's files in an export run (P9.9), else 0;
+// dirty is always 0 (kept so tables line up).
 void writeBenchmarkCsv(std::ostream &out, const BenchmarkInfo &info,
                        std::span<const BenchmarkSample> samples);
 

@@ -49,6 +49,25 @@ void savePpm(const Image &image, const std::filesystem::path &path);
 Image fromBottomUpRows(int width, int height,
                        std::span<const std::uint8_t> rgba);
 
+// A one-channel picture with 16 bits a pixel (P9.9): exact values such as
+// depth in millimetres or object ids, which 8 bits (0 to 255) can't hold.
+// Top row first, like Image.
+struct Grey16Image {
+  int width = 0;
+  int height = 0;
+  std::vector<std::uint16_t> values; // width * height
+};
+
+// A Grey16Image to a 16-bit greyscale PNG, the format depth datasets use.
+// PNG stores 16-bit samples big-endian (high byte first) and compresses
+// without loss. Throws ImageError if it can't be written or the size is
+// wrong.
+void savePng16(const Grey16Image &image, const std::filesystem::path &path);
+
+// Reads a 16-bit greyscale PNG back exactly. Throws ImageError if the file
+// can't be read or isn't one.
+Grey16Image loadPng16(const std::filesystem::path &path);
+
 // A test pattern: `cells` x `cells` squares alternating between two colours,
 // `size` pixels across. The built-in texture "checker".
 Image makeChecker(int size, int cells, glm::u8vec4 a, glm::u8vec4 b);

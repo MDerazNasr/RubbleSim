@@ -90,4 +90,9 @@ Image depthPreview(const DepthImage &depth) {
   return image;
 }
 
+void saveDepthPng16(const DepthImage &depth,
+                    const std::filesystem::path &path) {
+  savePng16(Grey16Image{depth.width, depth.height, depth.millimetres}, path);
+}
+
 } // namespace rubblesim

@@ -41,6 +41,8 @@ struct Options {
   std::optional<std::filesystem::path> contacts;  // --contacts FILE (P9.7)
   std::optional<std::filesystem::path> metadata;  // --metadata FILE (P9.8)
   std::optional<int> pixelHeight;                 // --pixel ROWS (0: off)
+  std::vector<std::uint64_t> exportFrames; // each --export-frame N (P9.9)
+  std::optional<std::filesystem::path> outputRoot; // --output DIR
   // --show NAME / --hide NAME, in order: each overlay switched on or off.
   std::vector<std::pair<Overlay, bool>> overlayChanges;
   bool help = false; // --help or -h

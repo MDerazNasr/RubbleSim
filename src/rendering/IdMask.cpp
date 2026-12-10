@@ -50,6 +50,19 @@ void saveIdPgm(const IdImage &mask, const std::filesystem::path &path) {
   }
 }
 
+void saveIdPng16(const IdImage &mask, const std::filesystem::path &path) {
+  Grey16Image image{mask.width, mask.height, {}};
+  image.values.reserve(mask.ids.size());
+  for (const std::uint32_t id : mask.ids) {
+    if (id > 65535) {
+      throw ImageError("object id " + std::to_string(id - 1) +
+                       " doesn't fit a 16-bit mask");
+    }
+    image.values.push_back(static_cast<std::uint16_t>(id));
+  }
+  savePng16(image, path);
+}
+
 glm::u8vec4 idColour(std::uint32_t maskId) {
   if (maskId == 0) {
     return {0, 0, 0, 255};
