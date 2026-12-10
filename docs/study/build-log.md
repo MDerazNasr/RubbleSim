@@ -2288,3 +2288,25 @@ panel).
 - All 39 automatic checks pass.
 - 4 new tests.
 - 4 planted bugs were all caught.
+
+## P10.2 Demo scripts
+
+Each demo is now one command:
+
+- `scripts/run_demo.sh doorway` opens the blocked doorway. The other demos
+  are `stack`, `narrow`, `jam`, `objects` and `room`, and `--list` shows
+  them all. Anything you add is passed on, for example `--show debug`.
+- `scripts/export_demo_frames.sh doorway` runs the demo and records it.
+  Then it saves 10 evenly spaced moments as a sensor dataset in `output/`:
+  camera picture, depth, object ids, floor map, contact heat, poses and
+  contacts. The dataset checks itself, and it keeps the recording it was
+  made from.
+
+![Four of the ten exported moments of the doorway run](demos/p102-export-demo-frames.png)
+
+The doorway export took about 12 seconds in all, with each frame taking
+about 22 ms.
+
+**Tests:**
+- A new automatic check runs both scripts for real. All 40 checks pass.
+- 6 planted bugs were all caught.

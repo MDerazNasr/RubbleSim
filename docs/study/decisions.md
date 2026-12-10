@@ -1468,3 +1468,22 @@ records the reasoning in a form you can say out loud.
     view per scenario was what was asked.
 - **Why:** P10 is about a demo someone else watches. Looks stay in data the
   physics never reads, and a test proves it byte for byte for every demo.
+
+## D104. Demo scripts: short names, Release by default, export through a recording (P10.2)
+
+- **Chose:**
+  - Six short demo names shared in `scripts/demo_list.sh`; anything after
+    the name passes straight to rubblesim.
+  - The fast (Release) build by default, as `run_benchmark.sh` does;
+    `RUBBLESIM_BIN` overrides (the test uses the debug build).
+  - Exports: record headless, pick evenly spaced ticks including the first
+    and last (`FRAMES`, default 10), replay and export; the export's own
+    check decides success.
+- **Alternatives:**
+  - Export during the first run: no recording beside the frames, so a
+    random room couldn't be reproduced.
+  - One script with subcommands: the plan and the scope name two scripts.
+  - Fixed ticks (every second): a short run would get one frame, a long
+    one hundreds.
+- **Why:** the demo and the video must be one command each and repeatable,
+  and every dataset should carry what is needed to remake it.

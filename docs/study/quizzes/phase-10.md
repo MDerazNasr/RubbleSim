@@ -60,3 +60,47 @@ compact and an expanded panel?"
 > no retained widget tree to rebuild or keep in sync.
 
 You:
+
+## P10.2 Demo scripts
+
+**Q10.2a** Why does `export_demo_frames.sh` record the run and export from
+the replay instead of exporting during the first run?
+
+> The export folder then holds the exact recording the frames came from,
+> so anyone can re-export or check them, even for a fresh random seed.
+> The replay is deterministic, so the frames are those of the recorded run.
+
+You:
+
+**Q10.2b** Which ticks do 10 frames of a 900-tick run export, and why that
+formula?
+
+> 0, 100, …, 900: tick = 900 × i / 9. Dividing by FRAMES − 1 includes both
+> the first and the last tick, so the dataset shows before and after.
+
+You:
+
+**Q10.2c** Why does the script refuse `FRAMES=0` itself instead of letting
+rubblesim decide?
+
+> With no `--export-frame`, `--replay` alone would open the replay window.
+> Checking inputs first, with exit code 2, means bad input never starts
+> anything.
+
+You:
+
+**Q10.2d** *Interview:* "What does `exec` do at the end of `run_demo.sh`?"
+
+> It replaces the shell process with rubblesim: no extra process waits,
+> signals such as Ctrl-C go straight to the app, and the app's exit code
+> is the script's.
+
+You:
+
+**Q10.2e** *Interview:* "How do you test a shell script?"
+
+> Run it for real from a test (here against the debug build through
+> RUBBLESIM_BIN): check outputs, exit codes, files written and cleaned up,
+> and plant bugs to prove each check can fail.
+
+You:
