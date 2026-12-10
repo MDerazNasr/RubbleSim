@@ -43,6 +43,9 @@ int main(int argc, char **argv) {
   if (options.record) {
     app.recordTo(*options.record);
   }
+  if (options.expandPanel) { // P10.1
+    app.expandPanel();
+  }
   if (options.sensorView) { // P9.10
     app.showSensorView(*options.sensorView);
   }

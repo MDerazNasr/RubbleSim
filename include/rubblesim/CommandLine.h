@@ -29,6 +29,7 @@ struct Options {
   std::optional<std::filesystem::path> screenshot; // --screenshot FILE
   std::optional<glm::vec3> view; // --view YAW PITCH DISTANCE (degrees, metres)
   bool panel = false;            // --panel
+  bool expandPanel = false;      // --expand-panel (P10.1)
   bool benchmark = false;        // --benchmark (P8.2)
   std::int64_t warmup = 120;     // --warmup N: ticks dropped first
   std::optional<std::filesystem::path> csv;       // --csv FILE (P8.3)

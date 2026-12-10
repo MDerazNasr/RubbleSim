@@ -144,6 +144,8 @@ public:
 
   // Draws the control panel into screenshots too (for demo pictures).
   void showPanelInScreenshots() { panelInScreenshots = true; }
+  // Every panel section open at full size, as before P10.1.
+  void expandPanel() { panelExpanded = true; }
   // Shows the sensor window (and its frustum) in this mode (P9.10).
   void showSensorView(SensorMode mode) {
     sensorMode = mode;
@@ -327,6 +329,7 @@ private:
   std::vector<CameraSpec> cameraPresets;
   bool panelStarted = false;
   bool panelInScreenshots = false;
+  bool panelExpanded = false;
   // Depth and id previews (PNG for people) beside the exact files; an
   // export run (P9.9) leaves them out of its layout.
   bool writePreviews = true;

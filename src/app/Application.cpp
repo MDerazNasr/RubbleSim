@@ -1560,6 +1560,7 @@ void Application::updatePanel(const FrameSnapshot &frame, bool fixedSize) {
       }
     }
   }
+  info.expanded = panelExpanded;
   if (sensorTexture) { // P9.10
     const SensorSpec sensor = sensorSpec();
     info.sensor =

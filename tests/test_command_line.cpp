@@ -379,3 +379,9 @@ TEST_CASE("--show debug turns the everyday set on in one go") {
   CHECK(parsed.options.overlayChanges.back() ==
         std::pair{rubblesim::Overlay::Axes, false});
 }
+
+TEST_CASE("--expand-panel, for the window or a screenshot") {
+  CHECK(parse({"--expand-panel"}).options.expandPanel);
+  CHECK(parse({"--expand-panel", "--panel", "--screenshot", "s.ppm"})
+            .error.empty());
+}

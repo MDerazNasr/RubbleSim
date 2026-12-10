@@ -14,7 +14,7 @@ import sys
 
 app, scenario, image = sys.argv[1:]
 subprocess.run(
-    [app, "--panel", "--scenario", scenario, "--ticks", "30",
+    [app, "--panel", "--expand-panel", "--scenario", scenario, "--ticks", "30",
      "--screenshot", image],
     check=True,
     stdout=subprocess.DEVNULL,

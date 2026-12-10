@@ -54,6 +54,7 @@ std::string usageText() {
          "                       several times, in order\n"
          "  --view YAW PITCH D   screenshot camera: degrees, degrees, metres\n"
          "  --panel              draw the control panel in the screenshot\n"
+         "  --expand-panel       open every panel section at full size\n"
          "  --benchmark          time a scenario's run, drawn offscreen (with\n"
          "                       --headless: the simulation only); --ticks N\n"
          "                       or its run_seconds\n"
@@ -129,6 +130,8 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
       options.checkDeterminism = true;
     } else if (arg == "--panel") {
       options.panel = true;
+    } else if (arg == "--expand-panel") {
+      options.expandPanel = true;
     } else if (arg == "--scenario" || arg == "--screenshot" ||
                arg == "--record" || arg == "--replay") {
       const auto file = value(1);

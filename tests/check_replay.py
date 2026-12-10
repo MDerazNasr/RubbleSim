@@ -145,7 +145,7 @@ print(f"20 jumps: ends exactly as playing to tick {walk[-1]}")
 # The timeline slider shows where the replay is: its handle a quarter of the
 # way along at tick 150 of 600.
 image = out / "timeline.ppm"
-run("--replay", str(out / "doorway.json"), "--panel", "--screenshot",
+run("--replay", str(out / "doorway.json"), "--panel", "--expand-panel", "--screenshot",
     str(image), "--ticks", "600", "--seek", "150")
 with open(image, "rb") as file:
     assert file.readline() == b"P6\n"
