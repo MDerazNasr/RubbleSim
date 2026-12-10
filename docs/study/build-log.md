@@ -2310,3 +2310,30 @@ about 22 ms.
 **Tests:**
 - A new automatic check runs both scripts for real. All 40 checks pass.
 - 6 planted bugs were all caught.
+
+## P10.3 Replay video
+
+Any run can now become a video file:
+
+- `scripts/make_video.sh stack` runs the stack collapse and records it.
+  Then it draws every moment and saves `output/videos/stack.mp4`, which
+  plays at real speed.
+- It also works from a saved recording, and you can add options such as
+  `--show debug` or `--panel`. So the same run can be filmed again with
+  the debugging view, and the motion will be identical.
+
+The pictures are taken at fixed moments of the simulation (every 4 steps
+for 30 pictures a second), so the video is smooth even on a slow
+computer. A 10-second video took about 10 seconds to make and is about
+half a megabyte.
+
+![A moment from the stack-collapse video, with contacts and trails](demos/p103-replay-video.png)
+
+Animation: [p103-replay-video.gif](demos/p103-replay-video.gif) is 4 seconds
+cut from that video.
+
+**Tests:**
+- A new automatic check proves each picture is exactly the simulation at
+  its moment, and that the MP4 is a standard H.264 video. All 41 checks
+  pass.
+- 7 planted bugs were all caught.

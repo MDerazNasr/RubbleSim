@@ -386,7 +386,7 @@ Goal: a stranger understands the project in two minutes.
 
 - [x] **P10.1 Visual pass** — readable colors, clear overlays, sensible default cameras (the retro look, robot and objects were built in P7.2–P7.9). Claude alerts the learner before starting: appearance and animation decisions.
 - [x] **P10.2 Demo scripts** — `scripts/run_demo.sh` and `scripts/export_demo_frames.sh`.
-- [ ] **P10.3 Replay video** — export an image sequence and encode MP4 with ffmpeg.
+- [x] **P10.3 Replay video** — export an image sequence and encode MP4 with ffmpeg.
 - [ ] **P10.4 Demo video** — 60–90 s following the 13 steps in section 20 of the PDF.
 - [ ] **P10.5 Technical docs** — `docs/architecture.md`, `collision_system.md`, `replay_system.md`.
 - [ ] **P10.6 Results and limitations** — `docs/results.md` and `docs/limitations.md` with all three required tables.

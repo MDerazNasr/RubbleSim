@@ -1487,3 +1487,24 @@ records the reasoning in a form you can say out loud.
     one hundreds.
 - **Why:** the demo and the video must be one command each and repeatable,
   and every dataset should carry what is needed to remake it.
+
+## D105. Replay video: pictures at fixed ticks, PNG files, then ffmpeg (P10.3)
+
+- **Chose:**
+  - `--video DIR`: rubblesim draws a picture every 120 / fps ticks
+    offscreen, through the same `drawStill` as screenshots.
+  - PNG files in a temporary folder.
+  - `make_video.sh` encodes them with ffmpeg as H.264, yuv420p, CRF 20,
+    faststart. A demo is recorded first, and the recording is kept beside
+    the video.
+- **Alternatives:**
+  - Screen-record the window: frames drop when the machine is busy, and
+    the recording would include the desktop.
+  - Restart rubblesim per picture, as `clip.sh` does: the cost grows with
+    the square of the length.
+  - Pipe raw frames into ffmpeg: faster and with no temporary files, but
+    harder to test and debug apart, and stdout carries rubblesim's own
+    messages.
+  - Encode inside rubblesim (libav): a large new dependency.
+- **Why:** real-speed video on any machine; every picture is provably the
+  data at its tick; ffmpeg stays an outside tool.

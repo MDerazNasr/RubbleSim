@@ -104,3 +104,55 @@ You:
 > and plant bugs to prove each check can fail.
 
 You:
+
+## P10.3 Replay video
+
+**Q10.3a** Why must `--fps` divide 120?
+
+> Pictures must fall on ticks the same distance apart. With 120 ticks per
+> second, 30 fps gives one every 4 ticks. 7 fps would need 17.14 ticks, so
+> the spacing would vary and the motion would stutter.
+
+You:
+
+**Q10.3b** The computer takes 200 ms per picture in the debug build. Does
+the video play slowly?
+
+> No. Pictures are taken at fixed simulated ticks, not by the clock, so
+> the video always plays at real speed. Only making it takes longer.
+
+You:
+
+**Q10.3c** What does yuv420p mean, and why ask for it?
+
+> Brightness at full resolution and the two colour channels at half width
+> and half height. Eyes barely notice the lost colour detail, it halves
+> the data, and almost every player requires it.
+
+You:
+
+**Q10.3d** How is "picture i is tick i × stride" proven?
+
+> The test draws picture 2 of a 30 fps video (tick 8) and compares it pixel
+> for pixel with `--screenshot --ticks 8`. They are identical, and picture 1
+> differs.
+
+You:
+
+**Q10.3e** *Interview:* "Why write PNG files instead of piping frames to
+ffmpeg?"
+
+> The two programs stay separate: each can be tested alone, the pictures
+> can be kept (`KEEP_FRAMES`) and reused for a GIF, and a failure shows
+> which side broke. The price is temporary disk space and PNG compression
+> time. A pipe would be faster and is a fine next step.
+
+You:
+
+**Q10.3f** *Interview:* "What are I-frames and P-frames?"
+
+> An I-frame is a complete picture coded on its own; you can jump to it.
+> A P-frame stores motion vectors and the leftover difference from an
+> earlier frame, so it is much smaller. B-frames can also use later frames.
+
+You:
