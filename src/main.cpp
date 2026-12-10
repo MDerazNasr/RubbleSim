@@ -43,6 +43,12 @@ int main(int argc, char **argv) {
   if (options.record) {
     app.recordTo(*options.record);
   }
+  if (options.camera && !app.useCamera(*options.camera)) { // P10.4
+    return 2;
+  }
+  if (options.panelSections) { // P10.4
+    app.openPanelSections(*options.panelSections);
+  }
   if (options.expandPanel) { // P10.1
     app.expandPanel();
   }

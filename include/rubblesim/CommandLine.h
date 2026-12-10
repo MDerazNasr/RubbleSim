@@ -49,6 +49,9 @@ struct Options {
   std::optional<SensorMode> sensorView;       // --sensor-view MODE (P9.10)
   std::optional<std::filesystem::path> video; // --video DIR (P10.3)
   std::optional<int> fps;                     // --fps N, with --video
+  std::optional<std::string> camera;          // --camera NAME (P10.4)
+  // --panel-sections a,b,...: the panel sections that start open (P10.4).
+  std::optional<std::vector<std::string>> panelSections;
   // --show NAME / --hide NAME, in order: each overlay switched on or off.
   std::vector<std::pair<Overlay, bool>> overlayChanges;
   bool help = false; // --help or -h

@@ -115,7 +115,11 @@ void Application::useScenario(Scenario loaded, std::string text,
     std::cerr << source << ": warning: " << warning << "\n";
   }
   cameraPresets = scenario->cameras;
-  cameraPresets.push_back(topCamera());
+  // The overhead view, unless the scenario has its own "top" already.
+  if (std::none_of(cameraPresets.begin(), cameraPresets.end(),
+                   [](const CameraSpec &c) { return c.name == "top"; })) {
+    cameraPresets.push_back(topCamera());
+  }
   if (!scenario->cameras.empty()) {
     applyCamera(scenario->cameras.front());
   }
@@ -265,6 +269,22 @@ bool Application::finishRecording() {
   std::cout << "Recorded " << recording->tickCount() << " ticks to "
             << recordPath.string() << "\n";
   return true;
+}
+
+bool Application::useCamera(std::string_view name) {
+  for (const CameraSpec &preset : cameraPresets) {
+    if (preset.name == name) {
+      applyCamera(preset);
+      return true;
+    }
+  }
+  std::string names;
+  for (const CameraSpec &preset : cameraPresets) {
+    names += (names.empty() ? "" : ", ") + preset.name;
+  }
+  std::cerr << "rubblesim: no camera \"" << name << "\"; this scene has "
+            << names << "\n";
+  return false;
 }
 
 void Application::applyCamera(const CameraSpec &view) {
@@ -455,7 +475,7 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
 }
 
 bool Application::drawStill(const std::filesystem::path &path,
-                            bool firstPanelFrame) {
+                            bool firstPanelFrame, double *drawSeconds) {
   updateFloorMap(scene.world.frame());
   std::function<void()> overlay;
   if (panelStarted) {
@@ -478,7 +498,7 @@ bool Application::drawStill(const std::filesystem::path &path,
   renderer->setShowGrid(showFloorGrid());
   return saveFrame(*renderer,
                    drawList(scene.world.frame(), scene, robot.pose()),
-                   debugLines, camera.toCamera(), path, overlay);
+                   debugLines, camera.toCamera(), path, overlay, drawSeconds);
 }
 
 int Application::saveVideo(const std::filesystem::path &folder,
@@ -545,16 +565,27 @@ int Application::saveVideo(const std::filesystem::path &folder,
   };
   bool saved = drawStill(pictureName(0), true);
   std::uint64_t index = 1;
+  // The panel's timing (P10.4): one frame per picture, as in the window,
+  // made of the stride's steps and the picture's drawing (not the PNG).
+  FrameSections picture;
   for (std::uint64_t tick = 1; saved && tick <= *ticks; ++tick) {
     // The same steps as a screenshot after the same ticks, so picture i is
     // what --screenshot --ticks (i x stride) would draw.
     FrameSections sections;
     timedStep(drive->commandFor(scene.world.tick()), sections);
-    profile.record(sections.simulationSeconds, sections);
+    picture.simulationSeconds += sections.simulationSeconds;
+    picture.broadphaseSeconds += sections.broadphaseSeconds;
+    picture.contactSeconds += sections.contactSeconds;
+    picture.phasesMeasured = picture.phasesMeasured || sections.phasesMeasured;
     trails.record(scene.world.frame());
     animateRobot(scene.world.frame(), scene.world.timestepSeconds());
     if (tick % stride == 0) {
-      saved = drawStill(pictureName(index++), false);
+      saved = drawStill(pictureName(index++), false, &picture.renderSeconds);
+      const double frameSeconds =
+          picture.simulationSeconds + picture.renderSeconds;
+      profile.record(frameSeconds, picture);
+      shownFrameSeconds = frameSeconds;
+      picture = {};
     }
   }
   const double seconds =
@@ -1628,7 +1659,10 @@ void Application::updatePanel(const FrameSnapshot &frame, bool fixedSize) {
   info.timeSeconds = frame.timeSeconds;
   info.objectCount = frame.objects.size();
   info.stateHash = hashState(scene.world.state());
-  info.framesPerSecond = ImGui::GetIO().Framerate;
+  // A video's pictures take longer to save than to draw: show the drawing.
+  info.framesPerSecond = shownFrameSeconds && *shownFrameSeconds > 0.0
+                             ? static_cast<float>(1.0 / *shownFrameSeconds)
+                             : ImGui::GetIO().Framerate;
   info.paused = pause.isPaused();
   info.cameras = &cameraPresets;
   info.overlays = overlays;
@@ -1668,6 +1702,7 @@ void Application::updatePanel(const FrameSnapshot &frame, bool fixedSize) {
     }
   }
   info.expanded = panelExpanded;
+  info.openSections = panelSections;
   if (sensorTexture) { // P9.10
     const SensorSpec sensor = sensorSpec();
     info.sensor =

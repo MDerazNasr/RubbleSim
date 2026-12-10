@@ -95,6 +95,26 @@ again = rubblesim("--scenario", scenario, "--video", str(plain),
 check(again.returncode == 2 and "already holds pictures" in again.stderr,
       "a folder with pictures in it is refused")
 
+# --camera (P10.4): a named preset, or exit 2 naming them all once each.
+wrong = rubblesim("--scenario", scenario, "--camera", "nope",
+                  "--video", str(root / "nope"), "--ticks", "4")
+check(wrong.returncode == 2 and "side, top" in wrong.stderr and
+      wrong.stderr.count("top") == 1,
+      "--camera nope is refused, listing side and top once each")
+top = root / "top"
+rubblesim("--scenario", scenario, "--camera", "top", "--video", str(top),
+          "--ticks", "0")
+check(rgb_rows(top / "frame_00000.png") != without,
+      "--camera top draws from another place")
+
+# --panel-sections: the Timing section open changes the panel.
+timing = root / "timing"
+rubblesim("--scenario", scenario, "--video", str(timing), "--ticks", "4",
+          "--fps", "60", "--panel", "--panel-sections", "timing")
+check(rgb_rows(timing / "frame_00002.png")[200:400] !=
+      rgb_rows(panel / "frame_00002.png")[200:400],
+      "--panel-sections timing lays the panel out differently")
+
 # make_video.sh, from a recording of 12 ticks.
 env = dict(os.environ, RUBBLESIM_BIN=app, TMPDIR=str(root))
 

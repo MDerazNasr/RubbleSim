@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <initializer_list>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -416,4 +417,22 @@ TEST_CASE("--video: a picture sequence, on its own (P10.3)") {
   }
   CHECK(parse({"--video", "f", "--ticks", "6", "--poses", "p.json"}).error ==
         "--video saves pictures only: leave out the single-file options");
+}
+
+TEST_CASE("--camera starts at a named preset (P10.4)") {
+  CHECK(parse({"--camera", "top"}).options.camera == "top");
+  CHECK(parse({"--camera"}).error == "--camera needs a preset's name");
+  CHECK(parse({"--camera", "top", "--screenshot", "s.ppm", "--view", "1", "2",
+               "3"})
+            .error == "--camera and --view both set the camera: use one");
+}
+
+TEST_CASE("--panel-sections names the sections that start open (P10.4)") {
+  CHECK(parse({"--panel-sections", "timing,floor"}).options.panelSections ==
+        std::vector<std::string>{"timing", "floor"});
+  CHECK(parse({"--panel-sections", "none"}).options.panelSections ==
+        std::vector<std::string>{});
+  CHECK(parse({"--panel-sections", "timing,clock"}).error ==
+        "--panel-sections: no section \"clock\"; the sections are replay, "
+        "contacts, floor, timing, metrics, overlays and keys (or none)");
 }

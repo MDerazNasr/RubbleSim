@@ -450,3 +450,10 @@ add_test(NAME rubblesim_video
         "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}"
         "${CMAKE_CURRENT_BINARY_DIR}/video")
 set_tests_properties(rubblesim_video PROPERTIES LABELS gpu)
+
+# P10.4: the demo video's pieces (the video itself takes a minute).
+add_test(NAME rubblesim_demo_video_parts
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_demo_video_parts.py"
+        "${CMAKE_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/demo_video_parts")
+set_tests_properties(rubblesim_demo_video_parts PROPERTIES SKIP_RETURN_CODE 77)

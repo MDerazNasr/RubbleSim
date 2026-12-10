@@ -89,6 +89,9 @@ struct PanelInfo {
   // Every section open at its full size (--expand-panel), rather than the
   // compact panel (P10.1).
   bool expanded = false;
+  // The sections that start open, if given (--panel-sections, P10.4):
+  // replay, contacts, floor, timing, metrics, overlays, keys.
+  std::optional<std::vector<std::string>> openSections;
   std::size_t candidatePairs = 0;
   bool hasBroadphase = false;
 };

@@ -1,7 +1,9 @@
 #include "rubblesim/CommandLine.h"
 
+#include <algorithm>
 #include <charconv>
 #include <cstdlib>
+#include <iterator>
 
 namespace rubblesim {
 
@@ -94,6 +96,11 @@ std::string usageText() {
          "                       sequence (frame_00000.png, ...) for a video;\n"
          "                       --ticks N, or the replay's or scenario's\n"
          "                       length; with --view, --panel, --show\n"
+         "  --panel-sections L   the panel sections open at the start, e.g.\n"
+         "                       timing,floor (replay, contacts, floor,\n"
+         "                       timing, metrics, overlays, keys; or none)\n"
+         "  --camera NAME        start at the scene's camera preset NAME\n"
+         "                       (its panel buttons: overview, top, ...)\n"
          "  --fps N              with --video: pictures per second of\n"
          "                       simulated time (default 30)\n"
          "  --sensor-view MODE   show the sensor's frustum and its live view\n"
@@ -271,6 +278,39 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
       }
       options.video = std::filesystem::path(*path);
       ++i;
+    } else if (arg == "--panel-sections") {
+      const auto list = value(1);
+      if (!list) {
+        return failWith("--panel-sections needs a list, such as timing,floor");
+      }
+      constexpr std::string_view kSections[] = {
+          "replay",  "contacts", "floor", "timing",
+          "metrics", "overlays", "keys"};
+      std::vector<std::string> sections;
+      std::string_view rest = *list;
+      while (!rest.empty() && rest != "none") {
+        const std::size_t comma = rest.find(',');
+        const std::string_view name = rest.substr(0, comma);
+        if (std::find(std::begin(kSections), std::end(kSections), name) ==
+            std::end(kSections)) {
+          return failWith("--panel-sections: no section \"" +
+                          std::string(name) +
+                          "\"; the sections are replay, contacts, floor, "
+                          "timing, metrics, overlays and keys (or none)");
+        }
+        sections.emplace_back(name);
+        rest = comma == std::string_view::npos ? std::string_view{}
+                                               : rest.substr(comma + 1);
+      }
+      options.panelSections = sections;
+      ++i;
+    } else if (arg == "--camera") {
+      const auto name = value(1);
+      if (!name) {
+        return failWith("--camera needs a preset's name");
+      }
+      options.camera = std::string(*name);
+      ++i;
     } else if (arg == "--fps") {
       const auto text = value(1);
       const auto fps = text ? toInteger<int>(*text) : std::nullopt;
@@ -367,6 +407,9 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
       return failWith("--export-frame writes every output itself: leave out "
                       "the single-file options");
     }
+  }
+  if (options.camera && options.view) {
+    return failWith("--camera and --view both set the camera: use one");
   }
   if (options.fps && !options.video) {
     return failWith("--fps goes with --video: pictures per second");

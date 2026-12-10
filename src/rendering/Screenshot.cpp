@@ -4,6 +4,7 @@
 
 #include <glad/gl.h>
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
@@ -29,7 +30,7 @@ bool writePpm(const std::filesystem::path &path, int width, int height,
 bool saveFrame(Renderer &renderer, const std::vector<DrawItem> &items,
                const DebugLines &lines, const Camera &camera,
                const std::filesystem::path &path,
-               const std::function<void()> &overlay) {
+               const std::function<void()> &overlay, double *drawSeconds) {
   constexpr int width = 1280;
   constexpr int height = 720;
 
@@ -55,6 +56,7 @@ bool saveFrame(Renderer &renderer, const std::vector<DrawItem> &items,
 
   // An incomplete framebuffer makes the draw calls fail, which glGetError
   // reports below.
+  const auto start = std::chrono::steady_clock::now();
   renderer.draw(items, lines, camera, width, height);
   if (overlay) {
     overlay();
@@ -64,6 +66,13 @@ bool saveFrame(Renderer &renderer, const std::vector<DrawItem> &items,
   // Rows are tightly packed, not padded to a multiple of 4 bytes.
   glPixelStorei(GL_PACK_ALIGNMENT, 1);
   glReadPixels(0, 0, width, height, GL_RGB, GL_UNSIGNED_BYTE, pixels.data());
+  // Reading the pixels waits for the GPU, so this is the whole frame's
+  // drawing, as a benchmark's drawn frame measures it (P10.4).
+  if (drawSeconds != nullptr) {
+    *drawSeconds =
+        std::chrono::duration<double>(std::chrono::steady_clock::now() - start)
+            .count();
+  }
 
   const GLenum error = glGetError();
   if (error != GL_NO_ERROR) {

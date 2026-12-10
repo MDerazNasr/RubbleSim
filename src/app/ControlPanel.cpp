@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <iterator>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace rubblesim {
@@ -165,8 +166,16 @@ PanelActions drawControlPanel(const PanelInfo &info) {
   // widget function returns true on the frame it is clicked.
   // Compact by default (P10.1): only status, buttons and the floor map
   // open; `expanded` opens every section at the old sizes.
-  const ImGuiTreeNodeFlags openIfExpanded =
-      info.expanded ? ImGuiTreeNodeFlags_DefaultOpen : ImGuiTreeNodeFlags_None;
+  // `openSections` (--panel-sections, P10.4) names exactly which start
+  // open instead.
+  const auto startOpen = [&info](std::string_view section, bool byDefault) {
+    const bool open =
+        info.openSections
+            ? std::find(info.openSections->begin(), info.openSections->end(),
+                        section) != info.openSections->end()
+            : byDefault;
+    return open ? ImGuiTreeNodeFlags_DefaultOpen : ImGuiTreeNodeFlags_None;
+  };
   const float wide = info.expanded ? 340.0F : 250.0F;
   ImGui::SetNextWindowPos({12.0F, 12.0F}, ImGuiCond_FirstUseEver);
   ImGui::SetNextWindowBgAlpha(0.85F);
@@ -212,7 +221,7 @@ PanelActions drawControlPanel(const PanelInfo &info) {
   if (info.replay) {
     const ReplayStatus &replay = *info.replay;
     ImGui::Separator();
-    if (ImGui::CollapsingHeader("Replay", ImGuiTreeNodeFlags_DefaultOpen)) {
+    if (ImGui::CollapsingHeader("Replay", startOpen("replay", true))) {
       std::uint64_t tick = replay.tick;
       const std::uint64_t first = 0;
       ImGui::SetNextItemWidth(wide);
@@ -257,7 +266,8 @@ PanelActions drawControlPanel(const PanelInfo &info) {
   ImGui::Text("Contacts %zu   groups %zu (largest %zu)", info.contacts.size(),
               info.groupCount, info.largestGroup);
   if (!info.contacts.empty() &&
-      ImGui::CollapsingHeader("Contact list", openIfExpanded)) {
+      ImGui::CollapsingHeader("Contact list",
+                              startOpen("contacts", info.expanded))) {
     constexpr ImGuiTableFlags kFlags =
         ImGuiTableFlags_ScrollY | ImGuiTableFlags_RowBg |
         ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingFixedFit;
@@ -297,7 +307,7 @@ PanelActions drawControlPanel(const PanelInfo &info) {
   // The floor map (P7.10), under the contacts so they keep their place.
   if (info.occupancy) {
     ImGui::Separator();
-    if (ImGui::CollapsingHeader("Floor map", ImGuiTreeNodeFlags_DefaultOpen)) {
+    if (ImGui::CollapsingHeader("Floor map", startOpen("floor", true))) {
       drawOccupancy(*info.occupancy, info.expanded);
     }
   }
@@ -314,8 +324,8 @@ PanelActions drawControlPanel(const PanelInfo &info) {
   if (info.profile != nullptr) {
     ImGui::Separator();
     // Closed at first during a replay, so the panel fits with the timeline.
-    if (ImGui::CollapsingHeader("Timing", info.replay ? ImGuiTreeNodeFlags_None
-                                                      : openIfExpanded)) {
+    if (ImGui::CollapsingHeader(
+            "Timing", startOpen("timing", !info.replay && info.expanded))) {
       drawTiming(info);
     }
   }
@@ -340,7 +350,7 @@ PanelActions drawControlPanel(const PanelInfo &info) {
   // (they're printed when a scripted run ends, too).
   if (!info.metrics.empty()) {
     ImGui::Separator();
-    if (ImGui::CollapsingHeader("Metrics")) {
+    if (ImGui::CollapsingHeader("Metrics", startOpen("metrics", false))) {
       ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + wide);
       if (!info.expanded && !info.settling.empty()) {
         ImGui::TextUnformatted(("Settling: " + info.settling).c_str());
@@ -355,7 +365,7 @@ PanelActions drawControlPanel(const PanelInfo &info) {
   // The overlays (P5.9): a checkbox each, with its number key. Closed at the
   // start, so the panel stays short.
   ImGui::Separator();
-  if (ImGui::CollapsingHeader("Overlays")) {
+  if (ImGui::CollapsingHeader("Overlays", startOpen("overlays", false))) {
     for (const OverlayInfo &overlay : overlayList()) {
       bool on = info.overlays.isOn(overlay.overlay);
       const std::string label =
@@ -368,7 +378,8 @@ PanelActions drawControlPanel(const PanelInfo &info) {
 
   // The keys: open in the expanded panel, a header in the compact one.
   ImGui::Separator();
-  if (info.expanded || ImGui::CollapsingHeader("Keys")) {
+  if ((info.expanded && !info.openSections) ||
+      ImGui::CollapsingHeader("Keys", startOpen("keys", false))) {
     ImGui::TextDisabled("W A S D drive   Space pause");
     ImGui::TextDisabled("N step   R reset   0-9 overlays");
     ImGui::TextDisabled("P pixel look");

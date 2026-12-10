@@ -9,6 +9,9 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 #include "rubblesim/app/ControlPanel.h"
@@ -68,6 +71,9 @@ public:
 
   // Where the camera starts, around its usual target.
   void setView(float yawRadians, float pitchRadians, float distance);
+  // Starts at the scene's camera preset with this name (--camera, P10.4);
+  // false, naming the presets, if there is none.
+  bool useCamera(std::string_view name);
 
   // Replaces the demo scene with a scenario file's, and starts at its first
   // camera. Prints the problem and returns false if the file has an error.
@@ -146,6 +152,10 @@ public:
   void showPanelInScreenshots() { panelInScreenshots = true; }
   // Every panel section open at full size, as before P10.1.
   void expandPanel() { panelExpanded = true; }
+  // Exactly these panel sections start open (--panel-sections, P10.4).
+  void openPanelSections(std::vector<std::string> sections) {
+    panelSections = std::move(sections);
+  }
   // Shows the sensor window (and its frustum) in this mode (P9.10).
   void showSensorView(SensorMode mode) {
     sensorMode = mode;
@@ -272,7 +282,9 @@ private:
   // depth and ids if asked (each read waits for the GPU).
   // Draws the current moment offscreen to path, with the panel when it
   // was started; firstPanelFrame lays the panel out once before drawing.
-  bool drawStill(const std::filesystem::path &path, bool firstPanelFrame);
+  // drawSeconds receives the drawing's time (see saveFrame).
+  bool drawStill(const std::filesystem::path &path, bool firstPanelFrame,
+                 double *drawSeconds = nullptr);
   bool showFloorGrid() const;
   SensorCapture captureSensor(bool withDepth, bool withIds);
   // The sensor window's picture (P9.10), redrawn while its overlay is on:
@@ -343,6 +355,9 @@ private:
   bool panelStarted = false;
   bool panelInScreenshots = false;
   bool panelExpanded = false;
+  std::optional<std::vector<std::string>> panelSections;
+  // A video's last frame time (steps + drawing), shown as the panel's FPS.
+  std::optional<double> shownFrameSeconds;
   // Depth and id previews (PNG for people) beside the exact files; an
   // export run (P9.9) leaves them out of its layout.
   bool writePreviews = true;
