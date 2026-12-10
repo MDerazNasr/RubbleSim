@@ -434,3 +434,11 @@ add_test(NAME rubblesim_output_layout
         "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs"
         "${CMAKE_CURRENT_BINARY_DIR}/output_layout")
 set_tests_properties(rubblesim_output_layout PROPERTIES LABELS gpu)
+
+# P10.2: the demo scripts, with the debug build (nothing is built).
+add_test(NAME rubblesim_demo_scripts
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_demo_scripts.py"
+        "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}"
+        "${CMAKE_CURRENT_BINARY_DIR}/demo_scripts")
+set_tests_properties(rubblesim_demo_scripts PROPERTIES LABELS gpu)
