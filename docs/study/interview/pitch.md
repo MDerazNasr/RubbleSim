@@ -3,7 +3,7 @@
 Rewritten with the learner at the end of each phase. Practise saying these out
 loud; an interviewer will interrupt, so each version should survive follow-ups.
 
-*Last updated: end of Phase 8. Draft by Claude; make it your own when you study.*
+*Last updated: end of Phase 9. Draft by Claude; make it your own when you study.*
 
 ## 30 seconds
 
@@ -29,7 +29,11 @@ robot.
 
 Measured honestly: 500 objects simulate in 0.04 ms a step and draw in
 0.44 ms a frame in Release, after profiling showed draw calls were 96% of
-the frame and instanced rendering cut them from 509 to 5.
+the frame and instanced rendering cut them from 509 to 5. And it produces
+data: a simulated camera exports RGB, depth in millimetres, object-ID
+masks, occupancy and contact heatmaps, poses and contacts as JSON, with
+camera intrinsics and the replay that regenerates them byte for byte;
+every export validates itself.
 
 ## 2 minutes
 
@@ -99,6 +103,20 @@ the driver's draw call. Instanced rendering cut 509 calls to 5 and the
 500-object frame from 1.06 to 0.44 ms, with screenshots byte-identical. One
 script reruns everything and regenerates the README table, and a test
 checks they match.
+
+Phase 9 made it a data generator. A sensor camera defined in the
+scenario renders offscreen; depth is linearised from the depth buffer and
+saved as 16-bit PNG in millimetres (our own PNG writer: stb only does 8
+bits), and a second integer render pass with flat-shaded ids gives the
+instance mask. Poses and contacts are JSON with exact floats; metadata
+carries pinhole intrinsics, checked by projecting every pose into the
+mask. `--export-frame` writes the scope's folder layout, named by tick,
+with the recording and per-tick timings, and replaying that recording
+reproduces every file byte for byte. Exports check themselves: schema,
+then cross-file consistency such as every mask id existing in the pose
+file, proven by corrupting copies seven ways. In the app, the sensor's
+frustum and a live view of each output show exactly what an export will
+save.
 
 I test performance and correctness separately: the grid finds pairs 47 times
 faster than brute force at 4,000 objects, and it is checked against the brute
@@ -182,4 +200,13 @@ ready.
    time; Release, 3 runs, medians. Debug was 16× slower: never quote it.
    Profile → 64% in glDrawElements → instancing (divisor-1 attributes,
    orphaned buffer) → 509 → 5 calls, 2.4× → bit-identical output.
-13. **Next (30 s).** Sensor-style map export (Phase 9), polish (Phase 10).
+13. **Sensor data (1.5 min).** Sensor = a camera spec in the scenario,
+   rendered offscreen at its own resolution; rows flipped (GL is
+   bottom-up). Depth: d = 2nf / (f + n − ndc(f − n)), along the optical
+   axis, mm in 16-bit PNG (chunks, CRC-32, "up" filter, ~30× smaller than
+   raw). IDs: R32UI target, `flat uint`, `glVertexAttribIPointer`, id + 1
+   so 0 is background. Intrinsics fy = (H/2)/tan(fov/2), validated by
+   projecting poses into the mask (21 of 23 hit; 2 occluded). Layout by
+   tick; regenerated from its own replay byte for byte; validated on
+   write; PNG compression dominates export time (~22 ms a frame).
+14. **Next (30 s).** Demo, videos and documentation (Phase 10).
