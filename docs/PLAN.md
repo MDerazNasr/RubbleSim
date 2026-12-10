@@ -390,7 +390,7 @@ Goal: a stranger understands the project in two minutes.
 - [x] **P10.4 Demo video** — 60–90 s following the 13 steps in section 20 of the PDF.
 - [x] **P10.5 Technical docs** — `docs/architecture.md`, `collision_system.md`, `replay_system.md`.
 - [x] **P10.6 Results and limitations** — `docs/results.md` and `docs/limitations.md` with all three required tables.
-- [ ] **P10.7 Technical report** — what was built, how it was measured, what is simplified.
+- [x] **P10.7 Technical report** — what was built, how it was measured, what is simplified.
 - [ ] **P10.8 README** — demo GIF, diagram, screenshots, build and run commands, measured tables, key bindings, future work.
 - [ ] **P10.9 License and CI** — choose a license; GitHub Actions build and headless tests (optional).
 - [ ] **P10.10 Clean-machine check** — fresh clone, follow only the README, run every command in it.

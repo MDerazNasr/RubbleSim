@@ -2426,3 +2426,32 @@ pieces, so they wedge.
 **Tests:**
 - New checks cover the tables and how the program's reports are read.
 - 6 planted bugs were all caught.
+
+## P10.7 Technical report
+
+The project now has one document that explains all of it:
+[the technical report](../technical_report.md). It reads like a short
+paper and takes about fifteen minutes. It covers:
+
+- the problem;
+- how the program is built;
+- what each part does;
+- how everything was measured;
+- the results, including the speed-up story;
+- what is simplified;
+- how it was tested;
+- what the project taught;
+- what comes next.
+
+It is the written form of the 10-minute interview pitch.
+
+Its numbers are checked by a test against the saved measurements. For
+example, the report's line "500 objects run at 2,214 drawn frames a
+second" fails the test if a new benchmark measures something else.
+
+![Nine moments from the demo video, one of the report's pictures](demos/p104-demo-video.png)
+
+**Tests:**
+- The document check now covers the report: links, pictures, 12
+  measured numbers and the test counts.
+- 5 planted mistakes were all caught.

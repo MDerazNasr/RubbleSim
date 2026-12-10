@@ -1571,3 +1571,19 @@ records the reasoning in a form you can say out loud.
   for each limit make the results believable, and one command refreshes
   them.
 
+## D109. One technical report in Markdown, its numbers checked (P10.7)
+
+- **Chose:** `docs/technical_report.md`, structured like a short paper:
+  abstract, problem, design, method, results, limits, process, lessons,
+  future work. It links to the detailed documents instead of repeating
+  them. A test recomputes its measured numbers from the saved CSVs and
+  its test counts from the repository.
+- **Alternatives:**
+  - A PDF (LaTeX or pandoc): looks formal, but it can't be read on GitHub
+    without downloading, and no PDF tool is installed here. Markdown can
+    be turned into a PDF later.
+  - Only the README: too long once it holds design, method and process.
+  - Copying the full tables in: two copies drift apart.
+- **Why:** it reads on GitHub, it is one link to send, and its numbers
+  can't silently go out of date.
+

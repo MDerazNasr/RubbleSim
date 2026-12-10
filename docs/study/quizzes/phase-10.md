@@ -287,3 +287,44 @@ simulator?"
 > fix.
 
 You:
+
+## P10.7 Technical report
+
+**Q10.7a** What are the three design choices in section 2 of the report?
+
+> One copyable world state that only `World::step(command)` changes; a
+> presentation that only reads a frozen snapshot; and a fixed 1/120 s step
+> fed by interchangeable input sources (keyboard, script, takeover,
+> recording).
+
+You:
+
+**Q10.7b** Why do drawn benchmarks call `glFinish` each frame?
+
+> OpenGL calls only queue work for the GPU. Without waiting, the frame
+> time would measure queuing, not drawing. `glFinish` waits for the GPU,
+> so its work is counted.
+
+You:
+
+**Q10.7c** Which of the report's numbers are checked automatically, and
+which aren't?
+
+> Checked: the measurements (recomputed from the CSVs) and the test
+> counts (counted from the repository). Not checked: one-off experiment
+> results from the lessons, such as the 2.4 m tower and 18 of 90 drives.
+> Each of those names the lesson it comes from.
+
+You:
+
+**Q10.7d** *Interview:* "What did this project teach you?"
+
+> Determinism is a design property: it came almost free from one state
+> struct, sorted pairs and a fixed step, and the one leak (MuJoCo's
+> hidden solver state) was caught by a test. Measure before optimising:
+> the profile said draw calls, not physics, and instancing gave 2.4×. A
+> simple engine beside a real one turns "looks wrong" into numbers. And
+> chaos is real: one tick's change can wedge a pipe, which is the argument
+> for closed-loop control.
+
+You:
