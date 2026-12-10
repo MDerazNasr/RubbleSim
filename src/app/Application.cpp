@@ -10,6 +10,7 @@
 #include "rubblesim/profiling/ScopedTimer.h"
 #include "rubblesim/rendering/Camera.h"
 #include "rubblesim/rendering/Depth.h"
+#include "rubblesim/rendering/HeatmapView.h"
 #include "rubblesim/rendering/IdMask.h"
 #include "rubblesim/rendering/OccupancyView.h"
 #include "rubblesim/rendering/OffscreenTarget.h"
@@ -210,6 +211,12 @@ void Application::resetScene() {
     floorMap.emplace(-half, half, 0.1F, scene.world.physics().floorHeight);
     updateFloorMap(scene.world.frame());
   }
+  heatmap.reset(); // P9.6: where the pushing happens, same cells
+  if (scenario) {
+    const glm::vec2 half{scenario->arena.width / 2.0F,
+                         scenario->arena.depth / 2.0F};
+    heatmap.emplace(-half, half, 0.1F);
+  }
   restartMeasurements(); // P7.12 to P7.15: from where everything starts
   if (recording) {
     recordTo(recordPath); // a reset is a new run: record it from tick 0
@@ -306,7 +313,7 @@ int Application::runHeadless(std::int64_t ticks) {
   for (const std::string &line : metricLines()) {
     std::printf("%s\n", line.c_str());
   }
-  if (!saveOccupancy()) { // P9.5: no window needed
+  if (!saveOccupancy() || !saveHeatmap()) { // P9.5, P9.6: no window needed
     return 1;
   }
   // The same scenario, seed and ticks always print the same hash (P6.1).
@@ -427,6 +434,7 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
     std::cout << line << "\n";
   }
   sensorSaved = saveOccupancy() && sensorSaved; // P9.5
+  sensorSaved = saveHeatmap() && sensorSaved;   // P9.6
   if (scenario) {
     std::cout << "state hash " << hashText(hashState(scene.world.state()))
               << "\n";
@@ -661,6 +669,27 @@ std::vector<std::string> Application::metricLines() {
   return lines;
 }
 
+bool Application::saveHeatmap() {
+  if (!heatmapPath) {
+    return true;
+  }
+  if (!heatmap) {
+    std::cerr << "--heatmap needs a scenario: the demo scene has no map\n";
+    return false;
+  }
+  try {
+    savePng(heatmapImage(*heatmap), *heatmapPath);
+  } catch (const ImageError &error) {
+    std::cerr << "Cannot write the contact heatmap: " << error.what() << "\n";
+    return false;
+  }
+  std::printf("heatmap    %s (%d x %d cells; hottest %.2f N s, all %.2f N s)"
+              "\n",
+              heatmapPath->string().c_str(), heatmap->width(), heatmap->depth(),
+              heatmap->largest(), heatmap->total());
+  return true;
+}
+
 bool Application::saveOccupancy() {
   if (!occupancyPath) {
     return true;
@@ -737,6 +766,9 @@ void Application::restartMeasurements() {
   settling.record(scene.world.objects(), now);
   runMetrics.reset();
   runMetrics.record(scene.world.objects(), scene.world.contacts(), now);
+  if (heatmap) {
+    heatmap->clear();
+  }
   pathTimeline.clear();
   samplePath();
 }
@@ -773,6 +805,9 @@ void Application::timedStep(const InputCommand &command,
   settling.record(scene.world.objects(), scene.world.frame().timeSeconds);
   runMetrics.record(scene.world.objects(), scene.world.contacts(),
                     scene.world.frame().timeSeconds);
+  if (heatmap) {
+    heatmap->add(scene.world.contacts()); // P9.6
+  }
   samplePath();
   // Checkpoints (P6.5): kept when recording, compared when replaying.
   if (recording) {

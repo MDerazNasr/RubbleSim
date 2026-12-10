@@ -52,6 +52,7 @@ add_executable(rubblesim_tests
     sim/test_broadphase_compare.cpp
     sim/test_contact.cpp
     sim/test_contact_graph.cpp
+    sim/test_contact_heatmap.cpp
     sim/test_contact_records.cpp
     sim/test_fixed_step_clock.cpp
     sim/test_frame_snapshot.cpp
@@ -380,3 +381,10 @@ add_test(NAME rubblesim_occupancy_export
         "${CMAKE_CURRENT_SOURCE_DIR}/check_occupancy_export.py"
         "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs"
         "${CMAKE_CURRENT_BINARY_DIR}/occupancy_export")
+
+# The contact heatmap from a headless run (P9.6).
+add_test(NAME rubblesim_heatmap_export
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_heatmap_export.py"
+        "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs"
+        "${CMAKE_CURRENT_BINARY_DIR}/heatmap_export")

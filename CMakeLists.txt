@@ -235,6 +235,7 @@ add_library(rubblesim_core STATIC
     src/rendering/ScreenLabels.cpp
     src/rendering/TrajectoryTrails.cpp
     src/rendering/DrawParts.cpp
+    src/rendering/HeatmapView.cpp
     src/rendering/IdMask.cpp
     src/rendering/Image.cpp
     src/rendering/PixelLook.cpp
@@ -245,6 +246,7 @@ add_library(rubblesim_core STATIC
     src/sim/Aabb.cpp
     src/sim/Broadphase.cpp
     src/sim/Contact.cpp
+    src/sim/ContactHeatmap.cpp
     src/sim/ContactGraph.cpp
     src/sim/FixedStepClock.cpp
     src/sim/Generator.cpp

@@ -21,6 +21,7 @@
 #include "rubblesim/replay/Player.h"
 #include "rubblesim/replay/Recording.h"
 #include "rubblesim/replay/Timeline.h"
+#include "rubblesim/sim/ContactHeatmap.h"
 #include "rubblesim/sim/FixedStepClock.h"
 #include "rubblesim/sim/InputSource.h"
 #include "rubblesim/sim/Occupancy.h"
@@ -99,6 +100,10 @@ public:
   // PNG, one pixel per cell (P9.5).
   void saveOccupancyTo(std::filesystem::path path) {
     occupancyPath = std::move(path);
+  }
+  // Likewise the contact heatmap of the whole run (P9.6).
+  void saveHeatmapTo(std::filesystem::path path) {
+    heatmapPath = std::move(path);
   }
   // Where it writes its one-row summary (P8.5), if anywhere.
   void writeSummaryTo(std::filesystem::path path) {
@@ -195,6 +200,9 @@ private:
   std::optional<std::filesystem::path> depthPath;     // P9.3
   std::optional<std::filesystem::path> idsPath;       // P9.4
   std::optional<std::filesystem::path> occupancyPath; // P9.5
+  std::optional<std::filesystem::path> heatmapPath;   // P9.6
+  std::optional<ContactHeatmap> heatmap; // every step's pushes, added up
+  bool saveHeatmap();
   // Saves the floor map if asked; false if it couldn't.
   bool saveOccupancy();
   // Draws the sensor's view offscreen and saves it as a PPM.

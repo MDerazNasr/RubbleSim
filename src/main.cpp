@@ -49,6 +49,9 @@ int main(int argc, char **argv) {
   if (options.occupancy) { // P9.5
     app.saveOccupancyTo(*options.occupancy);
   }
+  if (options.heatmap) { // P9.6
+    app.saveHeatmapTo(*options.heatmap);
+  }
   if (options.benchmark) { // P8.2
     std::optional<std::int64_t> ticks = options.ticks;
     if (!ticks) {

@@ -285,3 +285,11 @@ TEST_CASE("--occupancy goes with --headless or --screenshot") {
         "--occupancy goes with --headless or --screenshot: it saves the floor "
         "map at the end");
 }
+
+TEST_CASE("--heatmap goes with --headless or --screenshot") {
+  CHECK(parse({"--scenario", "a.json", "--headless", "--heatmap", "h.png"})
+            .error.empty());
+  CHECK(parse({"--scenario", "a.json", "--heatmap", "h.png"}).error ==
+        "--heatmap goes with --headless or --screenshot: it saves the run's "
+        "contacts at the end");
+}
