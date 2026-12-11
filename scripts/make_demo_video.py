@@ -107,20 +107,22 @@ def framed_box(draw, box, fill=PANEL + (235,)):
     draw.rectangle((x0, y0, x0 + 8, y0 + 8), fill=AMBER + (255,))
 
 
-def caption_png(text, step, path, left=40):
+def caption_png(text, step, path, left=40, scale=2):
     """A caption bar along the bottom, transparent elsewhere; `left` keeps
-    it clear of the control panel."""
+    it clear of the control panel. `scale`: the size of a font pixel."""
     image = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
     lines = text.split("\n")
-    height = 22 + 34 * len(lines)
+    line_height = 17 * scale
+    height = 22 + line_height * len(lines)
     framed_box(draw, (left, H - 40 - height, W - 40, H - 40))
     if step:
-        badge = pixel_text(step, 2, AMBER)
+        badge = pixel_text(step, scale, AMBER)
         image.alpha_composite(badge, (W - 60 - badge.width, H - 40 - height + 14))
     for i, line in enumerate(lines):
-        image.alpha_composite(pixel_text(line, 2, INK),
-                              (left + 24, H - 40 - height + 14 + 34 * i))
+        image.alpha_composite(pixel_text(line, scale, INK),
+                              (left + 24,
+                               H - 40 - height + 14 + line_height * i))
     image.save(path)
 
 
@@ -169,6 +171,7 @@ class Cut:
     def __init__(self, work, app):
         self.work, self.app, self.shots = work, app, []
         self.crf = "30" if QUICK else "18"
+        self.caption_scale = 2
 
     def _encode(self, inputs, filters, seconds, name):
         out = self.work / f"shot_{len(self.shots):02d}_{name}.mp4"
@@ -191,11 +194,13 @@ class Cut:
                      seconds, name)
 
     def shot(self, name, recording, start, end, captions, speed=1.0,
-             hold=0.0, reverse=None, options=(), scenario=None):
+             hold=0.0, reverse=None, options=(), scenario=None, zoom=None):
         """Simulated seconds start..end of a recording, played at `speed`
         (0.5: half speed). hold: freeze the first picture this long.
         reverse: then play the last this-many seconds backwards (a scrub).
-        captions: (text, step, from, to) in the shot's own seconds."""
+        captions: (text, step, from, to) in the shot's own seconds.
+        zoom: (x, y, width) of the picture to blow up to the full frame,
+        16:9, before the captions go on."""
         picture_rate = int(round(FPS / speed))
         pictures = self.work / f"pictures_{name}"
         ticks = int(round(end * 120))
@@ -219,12 +224,17 @@ class Cut:
             # Play forward, then the last stretch backwards: a scrub.
             chain += (f",split[f][b];[b]trim=start={seconds - 2 * reverse}"
                       f",setpts=PTS-STARTPTS,reverse[r];[f][r]concat=n=2:v=1")
+        if zoom:
+            x, y, width = zoom
+            chain += (f",crop={width}:{width * H // W}:{x}:{y},"
+                      f"scale={W}:{H}:flags=lanczos")
         chain += ",format=rgba[s0]"
         filters = [chain]
         for i, (text, step, t0, t1) in enumerate(captions):
             png = self.work / f"caption_{name}_{i}.png"
             caption_png(text, step, png,
-                        left=350 if "--panel" in options else 40)
+                        left=350 if "--panel" in options else 40,
+                        scale=self.caption_scale)
             inputs += ["-i", png]
             filters.append(
                 f"[s{i}][{i + 1}]overlay=0:0:enable='between(t,{t0},{t1})'"

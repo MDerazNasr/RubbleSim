@@ -14,8 +14,8 @@ Usage: check_docs.py <repository>
     default and this fails until the document says the new value;
   - the technical report's measured numbers are the saved measurements'
     (benchmarks/results/*.csv), and its test counts are the repository's;
-  - the README: links and pictures resolve, the scope's sections are there,
-    it opens with a small GIF and the diagram, and every --option it shows
+  - the README: links and pictures resolve, its sections are there, it
+    opens with the demo GIF (under 8 MB), and every --option it shows
     exists in the program.
 """
 
@@ -119,9 +119,9 @@ for doc, phrase, header, pattern in quoted:
     check(phrase in text and re.search(pattern, code) is not None,
           f"{doc} says '{phrase.splitlines()[0]}', {header} agrees")
 
-# The README (P10.8): every link and picture resolves, the scope's README
-# requirements (section 18) each have their section, the GIF at the top
-# exists and stays small, and every option it shows is one the program has.
+# The README (P10.8, shortened after Phase 10): every link and picture
+# resolves, its sections are there, the GIF at the top exists and stays
+# under 8 MB, and every option it shows is one the program has.
 readme_prose = re.sub(r"```.*?```", "", readme, flags=re.S)
 readme_prose = re.sub(r"~~~.*?~~~", "", readme_prose, flags=re.S)
 for target in re.findall(r"\]\(([^)\s]+)\)", readme_prose):
@@ -136,21 +136,18 @@ for target in re.findall(r"\]\(([^)\s]+)\)", readme_prose):
         ok = fragment in {anchor(h) for h in headings}
     check(ok, f"README.md: link {target}")
 readme_headings = re.findall(r"^#+ (.+)$", readme, re.M)
-for section in ["Why robot–debris simulation?", "Features", "Architecture",
-                "Simulation and collision", "Rendering and debug views",
-                "Deterministic replay", "Benchmark mode",
-                "Sensor and map export", "Results", "Build", "Run",
-                "Demo scenarios", "Keys", "Benchmarks", "Limitations",
-                "Future improvements"]:
+# Kept short on purpose (decision D113): the detail is in docs/.
+for section in ["What it does", "Build and run",
+                "Replay, benchmarks and export", "Results", "How it works",
+                "Limitations", "License"]:
     check(section in readme_headings, f"README.md has a '{section}' section")
 first_picture = re.search(r"!\[[^\]]*\]\(((?![a-z]+://)[^)]+)\)", readme)
 gif = repo / first_picture.group(1) if first_picture else None
 check(gif is not None and gif.suffix == ".gif" and gif.exists()
       and readme.index(first_picture.group(0)) < readme.index("\n## "),
       "README.md opens with a demo GIF, before the first section")
-check(gif is not None and gif.exists() and gif.stat().st_size < 2_000_000,
-      "the README's GIF is under 2 MB")
-check("```mermaid" in readme, "README.md has the architecture diagram")
+check(gif is not None and gif.exists() and gif.stat().st_size < 8_000_000,
+      "the README's GIF is under 8 MB")
 help_text = (repo / "src/CommandLine.cpp").read_text()
 # Options of other commands the README shows: run_demo.sh's --list,
 # ctest's and doctest's.

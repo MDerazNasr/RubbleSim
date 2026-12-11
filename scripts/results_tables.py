@@ -394,6 +394,10 @@ def main():
         doc = path.read_text()
         if path in DOCS:
             for name, table in tables().items():
+                # The README shows only some tables; results.md has all.
+                if (path != DOCS[0]
+                        and f"<!-- results-{name}:start -->" not in doc):
+                    continue
                 doc, current = fill(doc, name, table, label)
                 if current != "\n" + table + "\n":
                     stale.append(f"{label} ({name})")
