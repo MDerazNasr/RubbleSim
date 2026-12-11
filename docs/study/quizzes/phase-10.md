@@ -407,3 +407,42 @@ libraries?"
 > all compatible with MIT.
 
 You:
+
+## P10.10 Clean-machine check
+
+**Q10.10a** Why does the check read the commands from the README instead
+of keeping its own list?
+
+> So it tests the README as it is. A separate list would drift: a command
+> edited in the README would go untested.
+
+You:
+
+**Q10.10b** Why did the jam test pass in `scripts/build.sh` but fail in
+`scripts/build.sh Release`?
+
+> The optimised build rounds differently, and in that run a pipe on the
+> wedged heap keeps rocking, so the scene is still moving at the end. The
+> test required settling, which was only true in Debug.
+
+You:
+
+**Q10.10c** What went wrong after following the README's measuring
+commands, and how was it fixed?
+
+> Re-measuring rewrote the tables but not the numbers quoted in the
+> technical report's prose, so the docs check failed. Those numbers now
+> sit in markers that the same script fills in, and the benchmark script
+> refreshes them.
+
+You:
+
+**Q10.10d** *Interview:* "How do you know someone else can build your
+project?"
+
+> I check it: a script clones the repository fresh and runs every command
+> in the README, in order, and reports which worked. CI builds it on Linux
+> and macOS on every push. The first clean run failed 3 of 27 commands,
+> for real reasons that are now fixed.
+
+You:

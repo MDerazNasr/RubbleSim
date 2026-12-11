@@ -1634,3 +1634,26 @@ records the reasoning in a form you can say out loud.
   hidden assumptions, and they found six. Honest reporting was the
   project's rule from the start.
 
+## D112. The clean-machine check is a script that follows the README itself (P10.10)
+
+- **Chose:** `scripts/clean_machine_check.py`:
+  - it clones into a temporary folder and runs every command from the
+    README's bash blocks;
+  - commands that open a window run headless instead, and the report
+    says so;
+  - it exits 1 on any failure.
+
+  Both things it found were fixed at the cause: the test that only held
+  in Debug, and the report's numbers going stale.
+- **Alternatives:**
+  - Following the README by hand once: it can't be repeated, and it is
+    easy to skip a step.
+  - A fresh macOS user account or virtual machine: closer to a new
+    machine, but heavy. Linux in Docker (P10.9) already covers a clean
+    system.
+  - Opening the windows: steals focus on a shared laptop.
+  - Making the docs check ignore re-measured numbers: hides real drift.
+- **Why:** the plan's done-when is that a stranger succeeds with the
+  README alone. A script makes that checkable at any time, including
+  against the published copy once it is pushed.
+

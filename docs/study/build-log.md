@@ -2510,3 +2510,27 @@ macOS (full local build):      100% tests passed, 0 tests failed out of 45
 ```
 
 The workflow runs on GitHub once the code is pushed, which waits for you.
+
+## P10.10 Clean-machine check
+
+The last task: pretend to be a newcomer. A new script makes a fresh copy
+of the project and runs **every command in the README**, in order. That
+covers building, the demos, recording and replay, benchmarks, exports,
+the videos and the tests. Commands that would open the window run
+without it.
+
+The first try: 24 of 27 worked. The three failures were real:
+
+- a test passed only in the debug build, not the optimised one (the
+  rocking pipe found in P10.9);
+- after re-measuring, the technical report still quoted the old numbers.
+
+Both are fixed. The report's numbers now update with the measurements,
+like the tables. The second try:
+
+```text
+27 of 27 commands worked
+```
+
+Every task in the plan is now done. To repeat the check at any time:
+`scripts/clean_machine_check.py`.

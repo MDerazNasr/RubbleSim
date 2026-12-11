@@ -3,7 +3,8 @@
 Rewritten with the learner at the end of each phase. Practise saying these out
 loud; an interviewer will interrupt, so each version should survive follow-ups.
 
-*Last updated: end of Phase 9. Draft by Claude; make it your own when you study.*
+*Last updated: end of Phase 10 (the project is finished). Draft by Claude;
+make it your own when you study.*
 
 ## 30 seconds
 
@@ -12,7 +13,7 @@ crates, planks and pipes that shift, jam and collapse. I wrote the physics
 myself: a spatial-hash broadphase, box contacts, a sequential-impulse solver
 with friction, warm starting, position correction and sleeping. It's
 deterministic: the same scenario, seed and commands always give the same
-result, and the core library runs headless and is covered by over 200 unit
+result, and the core library runs headless and is covered by 577 unit
 tests, including tests that check the physics against textbook results.
 Then I added MuJoCo behind the same interface, so everyday objects behave by
 shape: balls and pipes roll, towers topple, and I measured the difference
@@ -33,7 +34,10 @@ the frame and instanced rendering cut them from 509 to 5. And it produces
 data: a simulated camera exports RGB, depth in millimetres, object-ID
 masks, occupancy and contact heatmaps, poses and contacts as JSON, with
 camera intrinsics and the replay that regenerates them byte for byte;
-every export validates itself.
+every export validates itself. It ships with a 74-second demo video made
+from saved runs by one command, a technical report whose numbers are
+checked against the measurements by a test, an honest limitations page,
+and CI that builds and tests it on Linux and macOS.
 
 ## 2 minutes
 
@@ -117,6 +121,18 @@ then cross-file consistency such as every mask id existing in the pose
 file, proven by corrupting copies seven ways. In the app, the sensor's
 frustum and a live view of each output show exactly what an export will
 save.
+
+Phase 10 packaged it. The demo video is filmed from recordings, picture
+by picture at fixed ticks, so every frame is the real simulation and can
+be re-made with one command. The README, results and technical report
+quote numbers that are generated from saved CSVs, and a test fails if any
+document drifts from its data or names an option the program doesn't
+have. The first Linux build (in Docker, before pushing) found a missing
+include, a GCC-only warning, and something more interesting: my "jam
+settles at 13.4 s" was a lucky quiet moment at the end of the run. Over
+longer runs a pipe keeps rocking on the heap, because MuJoCo's contacts
+are soft. So the table now says "still moving at 18 s", and the
+limitations page names the fix.
 
 I test performance and correctness separately: the grid finds pairs 47 times
 faster than brute force at 4,000 objects, and it is checked against the brute
@@ -209,4 +225,13 @@ ready.
    projecting poses into the mask (21 of 23 hit; 2 occluded). Layout by
    tick; regenerated from its own replay byte for byte; validated on
    write; PNG compression dominates export time (~22 ms a frame).
-14. **Next (30 s).** Demo, videos and documentation (Phase 10).
+14. **Packaging and honesty (1 min).** Video from recordings at fixed
+   ticks (no screen capture, nothing dropped), joined without
+   re-encoding. Documents with generated tables and checked numbers.
+   MIT license. CI on Linux and macOS without the GPU checks, tested in
+   Docker first: a missing include, a GCC warning, and a settling result
+   that was luck, now reported as "still moving". A clean-clone check
+   runs every README command.
+15. **Next (30 s).** A closed-loop robot planning from the exported floor
+   map; rotation and oriented boxes in my engine; sensor noise; a ROS 2
+   bridge; MuJoCo no-slip passes so piles stop creeping.
