@@ -1,5 +1,9 @@
 # RubbleSim: technical report
 
+<!-- Numbers wrapped in "n:NAME" comment markers are filled in from the
+saved measurements by scripts/results_tables.py; the rest is written by
+hand. -->
+
 *A real-time C++ simulation and rendering sandbox for robot–debris
 interaction, with custom broadphase collision, contact visualization,
 deterministic replay, benchmark telemetry and synthetic map export.*
@@ -33,9 +37,9 @@ map, contact heatmap, object poses and contacts.
 
 Measured on an Apple M4 laptop:
 
-- 500 objects run at 2,214 drawn frames a second, with a p95 frame time of
-  0.507 ms;
-- the doorway scenario clears 100% of its blocked path;
+- 500 objects run at <!-- n:fps500 -->2,214<!-- /n --> drawn frames a second, with a p95 frame time of
+  <!-- n:p95_500 -->0.507<!-- /n --> ms;
+- the doorway scenario clears <!-- n:doorway_cleared -->100<!-- /n -->% of its blocked path;
 - the project has 577 unit and integration test cases, plus 45 checks
   that run the program end to end.
 
@@ -225,16 +229,16 @@ Full tables and their discussion: [results.md](results.md).
 
 **Scenarios.**
 
-- The **blocked doorway** clears 100% of its blocked path and settles 6.36 s
+- The **blocked doorway** clears <!-- n:doorway_cleared -->100<!-- /n -->% of its blocked path and settles <!-- n:doorway_settle -->6.36<!-- /n --> s
   after the first push.
-- The **narrow path** clears 81.4%, then the pieces jam between the walls.
-- The **pipe and plank jam** clears 49.7%. That is by design: the gap is
+- The **narrow path** clears <!-- n:narrow_cleared -->81.4<!-- /n -->%, then the pieces jam between the walls.
+- The **pipe and plank jam** clears <!-- n:jam_cleared -->49.7<!-- /n -->%. That is by design: the gap is
   narrower than the pieces. Widening only the gap clears 97.7%.
-- The **stack collapse** (MuJoCo) brings a tower down and settles 4.78 s
+- The **stack collapse** (MuJoCo) brings a tower down and settles <!-- n:stack_settle -->4.78<!-- /n --> s
   after the hit.
 
-**Performance.** At 500 objects a drawn frame takes 0.443 ms at the median
-and 0.507 ms at p95: 2,214 frames a second. The simulation is 0.039 ms of
+**Performance.** At 500 objects a drawn frame takes <!-- n:p50_500 -->0.443<!-- /n --> ms at the median
+and <!-- n:p95_500 -->0.507<!-- /n --> ms at p95: <!-- n:fps500 -->2,214<!-- /n --> frames a second. The simulation is <!-- n:sim_500 -->0.039<!-- /n --> ms of
 that and the rest is drawing. Simulation cost grows roughly linearly,
 because the spatial hash keeps pair checks proportional to the objects.
 
@@ -247,8 +251,8 @@ byte-identical pictures.
 
 ![Typical drawn frame before and after instanced batching](study/demos/P8.6-instancing.png)
 
-**Engines.** Our engine costs 3–4 µs a tick on its scenarios; MuJoCo
-costs 160–476 µs on its heavier ones. Both are far inside the 8,333 µs a
+**Engines.** Our engine costs <!-- n:box_cost -->3–4<!-- /n --> µs a tick on its scenarios; MuJoCo
+costs <!-- n:mujoco_cost -->160–476<!-- /n --> µs on its heavier ones. Both are far inside the 8,333 µs a
 120 Hz tick allows. On the same knocked tower the box engine leaves a
 2.4 m pile and MuJoCo leaves one crate (0.6 m).
 

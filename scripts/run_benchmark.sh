@@ -78,7 +78,9 @@ rm "$summary.rows"
 echo "==> Wrote $summary ($(($(wc -l < "$summary") - 1)) runs) and $out/raw/"
 
 # The README's table comes from the default results only (P8.7), so a quick
-# run into another folder never rewrites it.
+# run into another folder never rewrites it. The results tables and the
+# technical report's numbers come from the same summary (P10.10).
 if [[ "$out" == "benchmarks/results" ]]; then
   python3 scripts/benchmark_table.py
+  python3 scripts/results_tables.py
 fi

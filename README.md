@@ -350,6 +350,10 @@ $B --scenario configs/bench_250.json --benchmark --headless           # simulati
 scripts/results_tables.py measure                         # the scenario and export tables
 ~~~
 
+Re-measuring rewrites every table and the numbers the technical report
+quotes. The explanations around them are written by hand for the
+committed measurements, so read them as describing those.
+
 ### Exports and video
 
 ~~~bash

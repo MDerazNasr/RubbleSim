@@ -18,7 +18,9 @@ The tables:
   3. Export summary    <- benchmarks/results/exports.csv (one export run)
 
 Each sits between <!-- results-<name>:start --> and <!-- results-<name>:end -->
-markers, so the prose around them is written by hand and kept.
+markers, so the prose around them is written by hand and kept. Single
+numbers quoted in the technical report sit in <!-- n:NAME -->...<!-- /n -->
+markers and are filled in the same way, so re-measuring updates them too.
 
 Settings (environment variables), for "measure":
   RUBBLESIM_BIN=path   use this rubblesim instead of the Release build
@@ -40,6 +42,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "benchmarks/results"
 # Every file holding the tables: the results document and the README.
 DOCS = [ROOT / "docs/results.md", ROOT / "README.md"]
+# Documents with single numbers in running text, in n:NAME markers (P10.10).
+NUMBER_DOCS = [ROOT / "docs/technical_report.md"]
 
 # The scope's four scenarios, in its order.
 SCENARIOS = [
@@ -304,6 +308,61 @@ def export_table(rows):
     return "\n".join(lines)
 
 
+def numbers():
+    """The single numbers quoted in running text (the technical report),
+    by the name in their <!-- n:NAME -->...<!-- /n --> markers."""
+    summary = [r for r in read_csv(RESULTS / "summary.csv")
+               if r["mode"] == "drawn" and r["objects"] == "500"]
+
+    def median(column):
+        return statistics.median(float(r[column]) for r in summary)
+
+    scenarios = {r["scenario"]: r for r in read_csv(RESULTS / "scenarios.csv")}
+
+    def cost_range(engine):
+        costs = [float(r["tick_ms"]) * 1000 for r in scenarios.values()
+                 if r["engine"] == engine]
+        return f"{min(costs):.0f}–{max(costs):.0f}"
+
+    def settle(name):
+        value = scenarios[name]["settle_after_s"]
+        return f"{float(value):.2f}" if value else "(still moving)"
+
+    return {
+        "fps500": f"{median('fps'):,.0f}",
+        "p50_500": f"{median('p50_ms'):.3f}",
+        "p95_500": f"{median('p95_ms'):.3f}",
+        "sim_500": f"{median('simulation_ms'):.3f}",
+        "doorway_cleared":
+            f"{float(scenarios['Blocked doorway']['path_cleared_pct']):.0f}",
+        "doorway_settle": settle("Blocked doorway"),
+        "narrow_cleared":
+            f"{float(scenarios['Narrow path']['path_cleared_pct']):.1f}",
+        "jam_cleared":
+            f"{float(scenarios['Pipe and plank jam']['path_cleared_pct']):.1f}",
+        "stack_settle": settle("Stack collapse"),
+        "box_cost": cost_range("box"),
+        "mujoco_cost": cost_range("mujoco"),
+    }
+
+
+NUMBER = re.compile(r"<!-- n:(\w+) -->(.*?)<!-- /n -->")
+
+
+def fill_numbers(doc, label, stale):
+    values = numbers()
+
+    def replace(match):
+        name = match.group(1)
+        if name not in values:
+            sys.exit(f"{label}: no number called {name!r}")
+        if match.group(2) != values[name]:
+            stale.append(f"{label} (number {name})")
+        return f"<!-- n:{name} -->{values[name]}<!-- /n -->"
+
+    return NUMBER.sub(replace, doc)
+
+
 def tables():
     return {
         "scenarios": scenario_table(read_csv(RESULTS / "scenarios.csv")),
@@ -330,13 +389,15 @@ def main():
         write_csv(RESULTS / "scenarios.csv", measure_scenarios(bin_path, runs))
         write_csv(RESULTS / "exports.csv", measure_export(bin_path))
     stale = []
-    for path in DOCS:
+    for path in DOCS + NUMBER_DOCS:
         label = path.relative_to(ROOT).as_posix()
         doc = path.read_text()
-        for name, table in tables().items():
-            doc, current = fill(doc, name, table, label)
-            if current != "\n" + table + "\n":
-                stale.append(f"{label} ({name})")
+        if path in DOCS:
+            for name, table in tables().items():
+                doc, current = fill(doc, name, table, label)
+                if current != "\n" + table + "\n":
+                    stale.append(f"{label} ({name})")
+        doc = fill_numbers(doc, label, stale)
         if "--check" not in args:
             path.write_text(doc)
     if "--check" in args:

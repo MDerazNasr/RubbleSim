@@ -166,7 +166,9 @@ def rows(name):
         return list(csv.DictReader(file))
 
 
-report = (docs / "technical_report.md").read_text()
+# Read as it renders: the n:NAME number markers (P10.10) are invisible.
+report = re.sub(r"<!-- /?n(?::\w+)? -->", "",
+                (docs / "technical_report.md").read_text())
 drawn = [r for r in rows("summary.csv")
          if r["mode"] == "drawn" and r["objects"] == "500"]
 
