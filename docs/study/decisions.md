@@ -1657,3 +1657,21 @@ records the reasoning in a form you can say out loud.
   README alone. A script makes that checkable at any time, including
   against the published copy once it is pushed.
 
+
+## D113. A short README that opens with a longer robot demo (after Phase 10)
+
+- **Chose:**
+  - the README is cut from 459 lines to about 140: what it does, how to
+    build and run it, the commands, two result tables, how it works, the
+    limits and the license;
+  - only two badges, no diagram or extra pictures;
+  - it opens with a 49-second GIF of what the robot can do, made by
+    `scripts/make_readme_gif.py` from scripted runs.
+- **Alternatives:**
+  - Keep the scope's 17 README sections (D110): complete, but the learner
+    found it long and over-styled.
+  - An MP4 in the README: GitHub only plays videos uploaded through its
+    website, not ones committed to the repository.
+- **Why:** the learner asked for concise text and a longer demo of the
+  robot up front. The detail already lives in `docs/`, and the README
+  links to it. The checks still cover every link, command and table.
