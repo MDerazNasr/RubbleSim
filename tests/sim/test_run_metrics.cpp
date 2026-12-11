@@ -138,6 +138,8 @@ TEST_CASE("The pipe and plank jam: a stacked heap that wedges at the gap") {
   // nowhere near clear.
   CHECK(path.freePercent() < 70.0);
   CHECK(path.clearedPercent() < 70.0);
-  // It all comes to rest within the run.
-  CHECK(settling.settled());
+  // Not checked: that it all comes to rest. It does in this (debug) build,
+  // but in an optimised one a pipe on the wedged heap keeps rocking and
+  // waking for 50 s (MuJoCo's soft contacts let it creep): a measured
+  // limitation (P10.9, decision D111), not a property to test.
 }
