@@ -14,7 +14,7 @@ import subprocess
 import sys
 
 app, scenario, image = sys.argv[1:]
-subprocess.run([app, "--scenario", scenario, "--screenshot", image, "--ticks", "30"],
+subprocess.run([app, "--scenario", scenario, "--show", "debug", "--screenshot", image, "--ticks", "30"],
                check=True)
 
 with open(image, "rb") as file:
@@ -59,7 +59,7 @@ assert not colour_near((x, centre + 0.3, z), CYAN), \
     "the arrow points up: it should follow the velocity, down"
 
 # With the velocity overlay hidden (P5.9), no arrow.
-subprocess.run([app, "--scenario", scenario, "--hide", "velocity", "--screenshot", image,
+subprocess.run([app, "--scenario", scenario, "--show", "debug", "--hide", "velocity", "--screenshot", image,
                 "--ticks", "30"], check=True)
 with open(image, "rb") as file:
     for _ in range(3):

@@ -434,3 +434,40 @@ add_test(NAME rubblesim_output_layout
         "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}/configs"
         "${CMAKE_CURRENT_BINARY_DIR}/output_layout")
 set_tests_properties(rubblesim_output_layout PROPERTIES LABELS gpu)
+
+# P10.2: the demo scripts, with the debug build (nothing is built).
+add_test(NAME rubblesim_demo_scripts
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_demo_scripts.py"
+        "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}"
+        "${CMAKE_CURRENT_BINARY_DIR}/demo_scripts")
+set_tests_properties(rubblesim_demo_scripts PROPERTIES LABELS gpu)
+
+# P10.3: picture sequences for videos, and the MP4 script.
+add_test(NAME rubblesim_video
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_video.py"
+        "$<TARGET_FILE:rubblesim>" "${CMAKE_SOURCE_DIR}"
+        "${CMAKE_CURRENT_BINARY_DIR}/video")
+set_tests_properties(rubblesim_video PROPERTIES LABELS gpu)
+
+# P10.4: the demo video's pieces (the video itself takes a minute).
+add_test(NAME rubblesim_demo_video_parts
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_demo_video_parts.py"
+        "${CMAKE_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/demo_video_parts")
+set_tests_properties(rubblesim_demo_video_parts PROPERTIES SKIP_RETURN_CODE 77)
+
+# P10.5: the technical documents' links, modules and numbers.
+add_test(NAME rubblesim_docs
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_docs.py" "${CMAKE_SOURCE_DIR}")
+
+# P10.6: docs/results.md's three tables match the saved measurements.
+add_test(NAME rubblesim_results_tables
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/scripts/results_tables.py" --check)
+add_test(NAME rubblesim_results_reports
+    COMMAND "${RUBBLESIM_PYTHON_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_results_tables.py"
+        "${CMAKE_SOURCE_DIR}" "$<TARGET_FILE:rubblesim>")

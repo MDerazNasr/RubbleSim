@@ -384,16 +384,16 @@ Goal: write robot-relevant data for any chosen frame. Concepts: framebuffers, re
 
 Goal: a stranger understands the project in two minutes.
 
-- [ ] **P10.1 Visual pass** — readable colors, clear overlays, sensible default cameras (the retro look, robot and objects were built in P7.2–P7.9). Claude alerts the learner before starting: appearance and animation decisions.
-- [ ] **P10.2 Demo scripts** — `scripts/run_demo.sh` and `scripts/export_demo_frames.sh`.
-- [ ] **P10.3 Replay video** — export an image sequence and encode MP4 with ffmpeg.
-- [ ] **P10.4 Demo video** — 60–90 s following the 13 steps in section 20 of the PDF.
-- [ ] **P10.5 Technical docs** — `docs/architecture.md`, `collision_system.md`, `replay_system.md`.
-- [ ] **P10.6 Results and limitations** — `docs/results.md` and `docs/limitations.md` with all three required tables.
-- [ ] **P10.7 Technical report** — what was built, how it was measured, what is simplified.
-- [ ] **P10.8 README** — demo GIF, diagram, screenshots, build and run commands, measured tables, key bindings, future work.
-- [ ] **P10.9 License and CI** — choose a license; GitHub Actions build and headless tests (optional).
-- [ ] **P10.10 Clean-machine check** — fresh clone, follow only the README, run every command in it.
+- [x] **P10.1 Visual pass** — readable colors, clear overlays, sensible default cameras (the retro look, robot and objects were built in P7.2–P7.9). Claude alerts the learner before starting: appearance and animation decisions.
+- [x] **P10.2 Demo scripts** — `scripts/run_demo.sh` and `scripts/export_demo_frames.sh`.
+- [x] **P10.3 Replay video** — export an image sequence and encode MP4 with ffmpeg.
+- [x] **P10.4 Demo video** — 60–90 s following the 13 steps in section 20 of the PDF.
+- [x] **P10.5 Technical docs** — `docs/architecture.md`, `collision_system.md`, `replay_system.md`.
+- [x] **P10.6 Results and limitations** — `docs/results.md` and `docs/limitations.md` with all three required tables.
+- [x] **P10.7 Technical report** — what was built, how it was measured, what is simplified.
+- [x] **P10.8 README** — demo GIF, diagram, screenshots, build and run commands, measured tables, key bindings, future work.
+- [x] **P10.9 License and CI** — choose a license; GitHub Actions build and headless tests (optional).
+- [x] **P10.10 Clean-machine check** — fresh clone, follow only the README, run every command in it.
 
 **Done when:** every row of the [Finished product](#finished-product) table is demonstrably true.
 

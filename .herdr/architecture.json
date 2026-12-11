@@ -163,6 +163,25 @@
         "tests/check_replay_measurements.py",
         "tests/check_occupancy_view.py"
       ]
+    },
+    {
+      "id": "docs",
+      "label": "Docs & delivery",
+      "paths": [
+        "README.md",
+        "LICENSE",
+        "docs/*.md",
+        "docs/media/**",
+        ".github/**",
+        "benchmarks/results/*.csv"
+      ],
+      "cmds": [
+        "make_demo_video",
+        "make_video",
+        "results_tables",
+        "clean_machine_check",
+        "check_docs"
+      ]
     }
   ],
   "edges": [
@@ -213,6 +232,14 @@
     [
       "occupancy",
       "ui"
+    ],
+    [
+      "docs",
+      "profile"
+    ],
+    [
+      "docs",
+      "replay"
     ]
   ]
 }

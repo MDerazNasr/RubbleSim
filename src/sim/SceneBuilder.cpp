@@ -230,6 +230,15 @@ Scene buildScene(const Scenario &scenario) {
     if (!spec.texture.empty()) {
       scene.textures.resize(scene.colors.size());
       scene.textures.back() = spec.texture;
+    } else if (spec.isStatic && spec.shape == Shape::Box && scenario.room &&
+               !scenario.room->wallTexture.empty()) {
+      // In a room, a plain static box is an inner wall: built like the
+      // room's walls, tiled the same way (P10.1).
+      scene.colors.back() = spec.color.value_or(glm::vec3(1.0F));
+      scene.textures.resize(scene.colors.size());
+      scene.tileMetres.resize(scene.colors.size(), 0.0F);
+      scene.textures.back() = scenario.room->wallTexture;
+      scene.tileMetres.back() = scenario.room->tileMetres;
     }
   }
 

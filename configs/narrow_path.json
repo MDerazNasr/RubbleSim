@@ -10,6 +10,11 @@
   "physics": "box",
   "arena": { "width": 8, "depth": 10, "wall_height": 0.6, "wall_thickness": 0.2 },
 
+  // The retro look (P10.1): drawn 240 rows tall and scaled up, plank floor
+  // and boarded walls, textured pieces. Looks only: the physics is the same.
+  "look": { "pixel_height": 240 },
+  "room": { "floor": "room/floor.png", "wall": "room/wall.png", "tile_metres": 1.0 },
+
   "pusher": { "position": [0, 4.3], "width": 1.4, "height": 0.5,
               "thickness": 0.15, "max_speed": 2.0, "robot": true },
 
@@ -23,8 +28,8 @@
   // small rubble. (Planks and pipes, up to 2 m long and turned at random,
   // don't fit in the corridor's width.)
   "generate": [
-    { "kind": "crate", "count": 3, "area": { "min": [-0.7, -2.8], "max": [0.7, 2.8] } },
-    { "kind": "rubble", "count": 12, "area": { "min": [-0.8, -3.0], "max": [0.8, 3.0] } }
+    { "kind": "crate", "count": 3, "area": { "min": [-0.7, -2.8], "max": [0.7, 2.8] }, "texture": "objects/crate.png" },
+    { "kind": "rubble", "count": 12, "area": { "min": [-0.8, -3.0], "max": [0.8, 3.0] }, "texture": "rubble/concrete.png" }
   ],
 
   // The corridor's floor (P7.11): how much of it is free, over time (P7.13).
@@ -40,9 +45,11 @@
   // without --ticks go this far; the window prints the same report here.
   "run_seconds": 10,
 
+  // The first camera is the start view (P10.1): the action framed to the
+  // right of the control panel.
   "cameras": [
-    { "name": "along", "target": [0, 0.3, 0.5], "yaw_degrees": 20,
-      "pitch_degrees": 40, "distance": 9 },
+    { "name": "along", "target": [-0.03, 0.30, 0.85], "yaw_degrees": 30,
+      "pitch_degrees": 45, "distance": 8 },
     { "name": "top", "target": [0, 0, 0], "yaw_degrees": 0,
       "pitch_degrees": 80, "distance": 11 }
   ]

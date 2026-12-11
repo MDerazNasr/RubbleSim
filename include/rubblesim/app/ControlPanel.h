@@ -86,6 +86,12 @@ struct PanelInfo {
   std::optional<ReplayStatus> replay;      // only while replaying
   std::optional<OccupancyPanel> occupancy; // scenarios only
   std::optional<SensorViewPanel> sensor;   // while its overlay is on
+  // Every section open at its full size (--expand-panel), rather than the
+  // compact panel (P10.1).
+  bool expanded = false;
+  // The sections that start open, if given (--panel-sections, P10.4):
+  // replay, contacts, floor, timing, metrics, overlays, keys.
+  std::optional<std::vector<std::string>> openSections;
   std::size_t candidatePairs = 0;
   bool hasBroadphase = false;
 };

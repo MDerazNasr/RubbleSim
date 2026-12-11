@@ -2256,3 +2256,281 @@ twice gives byte-identical files, and every file passes the checks.
   the debug and fast builds.
 - Seven kinds of file damage are each caught, and seven planted bugs
   were all caught.
+
+## P10.1 Visual pass
+
+The first thing someone sees is now the scene, not the debugging tools:
+
+- **Retro everywhere:** every demo has the cabin's plank floor and boarded
+  walls, the robot, and pixel-art pieces. New pictures for concrete rubble,
+  planks and pipes.
+- **Clean start:** no debug drawing at first. `--show debug` (or the
+  Overlays section, or keys 0–9) brings it back.
+- **Compact panel:** narrower, with only the status, buttons and floor map
+  open.
+- **Framed start view:** each scenario starts with its action filling the
+  space beside the panel.
+
+**Nothing about the physics changed.** I checked this two ways. A new test
+builds every demo with and without the new looks and finds the worlds
+identical. Full runs before and after print the same results.
+
+![Before and after: Blocked doorway and Stack collapse](demos/p101-visual-pass.png)
+
+Animation: [p101-retro-doorway.gif](demos/p101-retro-doorway.gif) shows the
+doorway run in the new look.
+
+**Try it:** `./build/rubblesim --scenario configs/blocked_doorway.json`
+(add `--show debug` for the debugging view, `--expand-panel` for the full
+panel).
+
+**Tests:**
+- All 39 automatic checks pass.
+- 4 new tests.
+- 4 planted bugs were all caught.
+
+## P10.2 Demo scripts
+
+Each demo is now one command:
+
+- `scripts/run_demo.sh doorway` opens the blocked doorway. The other demos
+  are `stack`, `narrow`, `jam`, `objects` and `room`, and `--list` shows
+  them all. Anything you add is passed on, for example `--show debug`.
+- `scripts/export_demo_frames.sh doorway` runs the demo and records it.
+  Then it saves 10 evenly spaced moments as a sensor dataset in `output/`:
+  camera picture, depth, object ids, floor map, contact heat, poses and
+  contacts. The dataset checks itself, and it keeps the recording it was
+  made from.
+
+![Four of the ten exported moments of the doorway run](demos/p102-export-demo-frames.png)
+
+The doorway export took about 12 seconds in all, with each frame taking
+about 22 ms.
+
+**Tests:**
+- A new automatic check runs both scripts for real. All 40 checks pass.
+- 6 planted bugs were all caught.
+
+## P10.3 Replay video
+
+Any run can now become a video file:
+
+- `scripts/make_video.sh stack` runs the stack collapse and records it.
+  Then it draws every moment and saves `output/videos/stack.mp4`, which
+  plays at real speed.
+- It also works from a saved recording, and you can add options such as
+  `--show debug` or `--panel`. So the same run can be filmed again with
+  the debugging view, and the motion will be identical.
+
+The pictures are taken at fixed moments of the simulation (every 4 steps
+for 30 pictures a second), so the video is smooth even on a slow
+computer. A 10-second video took about 10 seconds to make and is about
+half a megabyte.
+
+![A moment from the stack-collapse video, with contacts and trails](demos/p103-replay-video.png)
+
+Animation: [p103-replay-video.gif](demos/p103-replay-video.gif) is 4 seconds
+cut from that video.
+
+**Tests:**
+- A new automatic check proves each picture is exactly the simulation at
+  its moment, and that the MP4 is a standard H.264 video. All 41 checks
+  pass.
+- 7 planted bugs were all caught.
+
+## P10.4 Demo video
+
+The demo video is made: 74 seconds following the scope's 13 steps, silent,
+with pixel-style captions. One command makes it again:
+
+`python3 scripts/make_demo_video.py`
+
+It saves `output/videos/rubblesim_demo.mp4` (about 7 MB). The video
+shows, in order:
+
+1. the title;
+2. the robot clearing the blocked doorway;
+3. the same run slowed down with the debugging drawing;
+4. the floor map from above;
+5. the stack collapsing;
+6. the replay, scrubbed back and seen from another camera;
+7. the 500-object benchmark with its timings;
+8. one exported sensor frame;
+9. the measured table and the closing claim.
+
+Every shot is the real simulation, drawn from saved runs.
+
+![Nine moments of the demo video](demos/p104-demo-video.png)
+
+Animation: [p104-demo-video.gif](demos/p104-demo-video.gif) shows 5
+seconds of the debug shot.
+
+**Tests:**
+- New checks cover the camera and panel options and the caption
+  lettering. All 42 checks pass.
+- 5 planted bugs were all caught.
+
+## P10.5 Technical docs
+
+Three documents now explain how RubbleSim works:
+
+- [architecture](../architecture.md): the parts and how one frame runs;
+- [collision system](../collision_system.md): how objects find and push
+  each other, on both engines;
+- [replay system](../replay_system.md): how a run is recorded, replayed
+  exactly and checked.
+
+The README links to them. They are also the best summary to read first
+when you start studying.
+
+A new test keeps them honest. It checks every link and every file name,
+and compares each number the documents quote with the code that sets it.
+Part of its output:
+
+```text
+ok   collision_system.md says 'eight passes per step', sim/Solver.h agrees
+ok   collision_system.md says 'under 5 cm/s for 0.5 s', sim/Sleep.h agrees
+ok   replay_system.md says 'every 120 ticks', replay/Keyframes.h agrees
+ok   replay_system.md says 'hash = 0xcbf29ce484222325', replay/StateHash.h agrees
+all document checks passed
+```
+
+**Tests:**
+- 48 of 48 document checks pass. All 43 tests pass.
+- 4 planted mistakes were all caught: a wrong number, a broken link, a
+  file name in the wrong case and a missing heading.
+
+## P10.6 Results and limitations
+
+Two new documents:
+
+- [results](../results.md) has the three tables the project scope asks
+  for, with what each one shows;
+- [limitations](../limitations.md) lists everything RubbleSim simplifies
+  or gets wrong, the measurement that shows it, and what would fix it.
+
+The tables are made from saved measurements by one command
+(`scripts/results_tables.py measure`), and a test fails if a table stops
+matching its data. The scenario table:
+
+| Scenario | Engine | Objects (free + static) | Contact pairs (peak / at end) | Settling time | Path cleared | Sim cost per tick |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Blocked doorway | Box (ours) | 22 + 7 | 17 / 10 | 6.36 s | 100.0% | 4 µs |
+| Stack collapse | MuJoCo | 18 + 5 | 19 / 10 | 4.78 s | n/a (no path) | 162 µs |
+| Narrow path | Box (ours) | 15 + 7 | 17 / 13 | 4.24 s | 81.4% | 3 µs |
+| Pipe and plank jam | MuJoCo | 21 + 7 | 35 / 30 | 13.40 s | 49.7% | 517 µs |
+
+The jam clearing only half is on purpose: the gap is narrower than the
+pieces, so they wedge.
+
+**Tests:**
+- New checks cover the tables and how the program's reports are read.
+- 6 planted bugs were all caught.
+
+## P10.7 Technical report
+
+The project now has one document that explains all of it:
+[the technical report](../technical_report.md). It reads like a short
+paper and takes about fifteen minutes. It covers:
+
+- the problem;
+- how the program is built;
+- what each part does;
+- how everything was measured;
+- the results, including the speed-up story;
+- what is simplified;
+- how it was tested;
+- what the project taught;
+- what comes next.
+
+It is the written form of the 10-minute interview pitch.
+
+Its numbers are checked by a test against the saved measurements. For
+example, the report's line "500 objects run at 2,214 drawn frames a
+second" fails the test if a new benchmark measures something else.
+
+![Nine moments from the demo video, one of the report's pictures](demos/p104-demo-video.png)
+
+**Tests:**
+- The document check now covers the report: links, pictures, 12
+  measured numbers and the test counts.
+- 5 planted mistakes were all caught.
+
+## P10.8 README
+
+The README, the project's front page on GitHub, is rewritten for the
+finished project. It used to describe plans and had empty tables. It now
+opens with a moving picture of the robot clearing the doorway, with the
+contacts drawn. Then come:
+
+- what the project does and why;
+- a diagram of how it fits together;
+- a short section and a picture for each part;
+- the three measured tables;
+- commands to build and run it, every one of which was run first;
+- the keys;
+- the tests;
+- the honest limitations;
+- what comes next.
+
+![Top: frames of the README's moving picture. Bottom: the debug view, the floor map, a replay and the stack collapse](demos/p108-readme.png)
+
+The tables are filled in from the measurements automatically. A test
+checks every link, picture and section, and that every command-line
+option the README mentions really exists.
+
+**Tests:**
+- 6 planted mistakes were all caught.
+- Writing it also caught a wrong version number (MuJoCo 3 instead of 4.1)
+  in the three earlier documents. All three are fixed.
+
+## P10.9 License and CI
+
+RubbleSim now has a license (MIT, as you chose), so others may legally
+reuse the code. The README lists the separate terms of the borrowed art
+and libraries.
+
+It also has **continuous integration**. Every time the code is pushed,
+GitHub will build it on Linux and on a Mac and run every test that
+doesn't need a graphics card. Before pushing anything, I ran the same
+steps on Linux in a container on this laptop. The project had never been
+built anywhere but this Mac, and it turned up real problems:
+
+- a missing `#include` that the Mac's compiler had hidden;
+- four warnings that only Linux's compiler gives;
+- two MuJoCo tests whose limits were too tight. A barrel rocked against
+  a wall for 2.5 minutes before resting.
+- the pipe-and-plank jam's "settles at 13.4 s" was a lucky quiet moment.
+  Watched longer, a pipe on the heap keeps rocking. The results now say
+  "still moving at 18 s", and the limitations page explains why.
+
+```text
+Linux (Ubuntu 24.04, GCC 13):  100% tests passed, 0 tests failed out of 17
+macOS (full local build):      100% tests passed, 0 tests failed out of 45
+```
+
+The workflow runs on GitHub once the code is pushed, which waits for you.
+
+## P10.10 Clean-machine check
+
+The last task: pretend to be a newcomer. A new script makes a fresh copy
+of the project and runs **every command in the README**, in order. That
+covers building, the demos, recording and replay, benchmarks, exports,
+the videos and the tests. Commands that would open the window run
+without it.
+
+The first try: 24 of 27 worked. The three failures were real:
+
+- a test passed only in the debug build, not the optimised one (the
+  rocking pipe found in P10.9);
+- after re-measuring, the technical report still quoted the old numbers.
+
+Both are fixed. The report's numbers now update with the measurements,
+like the tables. The second try:
+
+```text
+27 of 27 commands worked
+```
+
+Every task in the plan is now done. To repeat the check at any time:
+`scripts/clean_machine_check.py`.

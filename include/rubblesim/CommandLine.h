@@ -29,6 +29,7 @@ struct Options {
   std::optional<std::filesystem::path> screenshot; // --screenshot FILE
   std::optional<glm::vec3> view; // --view YAW PITCH DISTANCE (degrees, metres)
   bool panel = false;            // --panel
+  bool expandPanel = false;      // --expand-panel (P10.1)
   bool benchmark = false;        // --benchmark (P8.2)
   std::int64_t warmup = 120;     // --warmup N: ticks dropped first
   std::optional<std::filesystem::path> csv;       // --csv FILE (P8.3)
@@ -45,7 +46,12 @@ struct Options {
   std::vector<std::uint64_t> exportFrames; // each --export-frame N (P9.9)
   std::optional<std::filesystem::path> outputRoot;  // --output DIR
   std::optional<std::filesystem::path> checkExport; // --check-export DIR
-  std::optional<SensorMode> sensorView; // --sensor-view MODE (P9.10)
+  std::optional<SensorMode> sensorView;       // --sensor-view MODE (P9.10)
+  std::optional<std::filesystem::path> video; // --video DIR (P10.3)
+  std::optional<int> fps;                     // --fps N, with --video
+  std::optional<std::string> camera;          // --camera NAME (P10.4)
+  // --panel-sections a,b,...: the panel sections that start open (P10.4).
+  std::optional<std::vector<std::string>> panelSections;
   // --show NAME / --hide NAME, in order: each overlay switched on or off.
   std::vector<std::pair<Overlay, bool>> overlayChanges;
   bool help = false; // --help or -h

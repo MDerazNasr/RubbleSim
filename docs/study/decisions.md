@@ -1444,3 +1444,216 @@ records the reasoning in a form you can say out loud.
     way a reader would.
   - The checker ships with the app, and is proven by fault injection.
   - The costs are measured: PNG compression dominates.
+
+## D103. The visual pass: clean start, compact panel, retro demos, framed views (P10.1)
+
+- **Chose (the learner's four picks at the graphics alert):**
+  - Overlays all start off; `--show debug` turns on the everyday seven.
+  - A compact panel (250 px, most sections closed); `--expand-panel`
+    restores the full one, which the pixel-position checks use.
+  - Every demo scenario dressed in the cabin look: pixel look, plank floor
+    and boarded walls, textured pieces (three new textures: concrete,
+    plank, pipe), the robot, and inner walls in the wall texture. No
+    furniture or cutaway, because those are physics.
+  - Each scenario's first camera frames the action right of the panel.
+  - The floor grid is hidden on a plank floor.
+- **Alternatives:**
+  - Keep the debug view as the default: honest about the internals, but a
+    visitor sees boxes and numbers before the scene.
+  - Rewrite the panel checks for the new layout: more work, and the old
+    checks would no longer test what they were written for.
+  - Random tints per textured piece: one more random draw would move every
+    later piece.
+  - Automatic framing from the objects' bounds: more code, and a hand-tuned
+    view per scenario was what was asked.
+- **Why:** P10 is about a demo someone else watches. Looks stay in data the
+  physics never reads, and a test proves it byte for byte for every demo.
+
+## D104. Demo scripts: short names, Release by default, export through a recording (P10.2)
+
+- **Chose:**
+  - Six short demo names shared in `scripts/demo_list.sh`; anything after
+    the name passes straight to rubblesim.
+  - The fast (Release) build by default, as `run_benchmark.sh` does;
+    `RUBBLESIM_BIN` overrides (the test uses the debug build).
+  - Exports: record headless, pick evenly spaced ticks including the first
+    and last (`FRAMES`, default 10), replay and export; the export's own
+    check decides success.
+- **Alternatives:**
+  - Export during the first run: no recording beside the frames, so a
+    random room couldn't be reproduced.
+  - One script with subcommands: the plan and the scope name two scripts.
+  - Fixed ticks (every second): a short run would get one frame, a long
+    one hundreds.
+- **Why:** the demo and the video must be one command each and repeatable,
+  and every dataset should carry what is needed to remake it.
+
+## D105. Replay video: pictures at fixed ticks, PNG files, then ffmpeg (P10.3)
+
+- **Chose:**
+  - `--video DIR`: rubblesim draws a picture every 120 / fps ticks
+    offscreen, through the same `drawStill` as screenshots.
+  - PNG files in a temporary folder.
+  - `make_video.sh` encodes them with ffmpeg as H.264, yuv420p, CRF 20,
+    faststart. A demo is recorded first, and the recording is kept beside
+    the video.
+- **Alternatives:**
+  - Screen-record the window: frames drop when the machine is busy, and
+    the recording would include the desktop.
+  - Restart rubblesim per picture, as `clip.sh` does: the cost grows with
+    the square of the length.
+  - Pipe raw frames into ffmpeg: faster and with no temporary files, but
+    harder to test and debug apart, and stdout carries rubblesim's own
+    messages.
+  - Encode inside rubblesim (libav): a large new dependency.
+- **Why:** real-speed video on any machine; every picture is provably the
+  data at its tick; ffmpeg stays an outside tool.
+
+## D106. The demo video: one script, real shots, retro captions (P10.4)
+
+- **Chose (the learner's picks):** captions for each step plus title and
+  end cards; silent; retro pixel text (ProggyClean, the panel's font);
+  about 75 s (73.7 s).
+- **How:**
+  - `scripts/make_demo_video.py` (Python, because cards and captions need
+    image drawing) films each shot with `--video` from a recording and
+    overlays the captions with ffmpeg.
+  - Speed comes from the picture rate.
+  - Shots are joined without re-encoding.
+  - New options: `--camera` and `--panel-sections`.
+- **Alternatives:**
+  - Screen recording: frames drop and the shots can't be repeated exactly.
+  - A video editor: by hand, and not repeatable.
+  - ffmpeg's `drawtext` filter: not in this ffmpeg build, and not
+    pixel-crisp.
+  - Narration with the computer's voice: sounds robotic.
+  - Music: no licensed track.
+- **Why:** the video is remade with one command whenever the look changes,
+  and every frame is the real simulation.
+
+## D107. Technical documents checked against the code (P10.5)
+
+- **Chose:** three hand-written documents (`architecture.md`,
+  `collision_system.md`, `replay_system.md`) that quote the code's
+  constants, and a test (`check_docs.py`). The test checks:
+  - links and anchors resolve;
+  - module names exist, with exact case;
+  - 15 quoted numbers match the line in the code that sets them.
+- **Alternatives:**
+  - Generated API docs (Doxygen): they list functions but don't explain
+    the design, and the header comments already do the listing.
+  - Documents with no checks: they go stale silently.
+  - Generating the numbers into the documents: needs a template step,
+    and the documents become harder to read and edit.
+- **Why:** an interviewer reads design and trade-offs, not function lists.
+  The check is cheap and catches the usual drift, a changed default.
+
+## D108. Results tables generated from saved measurements; limitations with evidence (P10.6)
+
+- **Chose:**
+  - `scripts/results_tables.py` measures the scenarios and an export into
+    CSVs and writes the scope's three tables into `docs/results.md`,
+    between markers, with hand-written explanations around them.
+    `--check` runs in the tests.
+  - The performance table reuses the benchmark's `summary.csv`.
+  - `docs/limitations.md` is a table per area: the limitation, its
+    measured effect, the evidence and the fix.
+- **Alternatives:**
+  - Typing the numbers in by hand: drifts and can't be re-measured.
+  - Generating the whole document: there is no room to explain what the
+    numbers mean.
+  - Measuring in the test itself: the test build is unoptimised and
+    rounds differently, so its numbers aren't the results.
+  - A short bullet list of limitations: it doesn't show they were
+    measured.
+- **Why:** the scope says "include limitations honestly" and "skip
+  benchmark tables" is on its do-not list. Generated tables and evidence
+  for each limit make the results believable, and one command refreshes
+  them.
+
+## D109. One technical report in Markdown, its numbers checked (P10.7)
+
+- **Chose:** `docs/technical_report.md`, structured like a short paper:
+  abstract, problem, design, method, results, limits, process, lessons,
+  future work. It links to the detailed documents instead of repeating
+  them. A test recomputes its measured numbers from the saved CSVs and
+  its test counts from the repository.
+- **Alternatives:**
+  - A PDF (LaTeX or pandoc): looks formal, but it can't be read on GitHub
+    without downloading, and no PDF tool is installed here. Markdown can
+    be turned into a PDF later.
+  - Only the README: too long once it holds design, method and process.
+  - Copying the full tables in: two copies drift apart.
+- **Why:** it reads on GitHub, it is one link to send, and its numbers
+  can't silently go out of date.
+
+## D110. The README: the scope's order, real media, generated tables, checked commands (P10.8)
+
+- **Chose:**
+  - The README follows the scope's 17 points: GIF first, then why,
+    features, diagram, one section per system with a picture, results,
+    build, run and keys, tests, limitations, future work and a document
+    index.
+  - Media lives in `docs/media/`, drawn offscreen from real runs.
+  - The results tables are filled by `results_tables.py`.
+  - A test checks links, sections, the GIF and every command-line option.
+- **Alternatives:**
+  - A short README pointing to the documents: a first-time visitor
+    leaves before clicking.
+  - Media taken from the study demos: older looks, and named for tasks.
+  - An MP4 at the top: GitHub doesn't autoplay video files in a README,
+    but GIFs play.
+  - Hand-written tables: they drift.
+- **Why:** the README is what a recruiter or interviewer sees, often for
+  under two minutes. It has to show the project moving, be accurate, and
+  stay accurate.
+
+## D111. MIT license; CI on Linux and macOS without GPU checks; report unsettled runs as they are (P10.9)
+
+- **Chose (the learner's picks):** the MIT license, and GitHub Actions on
+  `ubuntu-24.04` and `macos-15`.
+  - Each job builds Debug and runs `ctest -LE gpu`, caching the fetched
+    dependencies.
+  - The formatting check stays local.
+  - The workflow was tested first in a Docker Ubuntu 24.04 container.
+  - Failures found there were fixed in code: includes, a GCC warning,
+    longer run limits.
+  - The jam's "still moving at 18 s" is reported rather than tuned away.
+- **Alternatives:**
+  - Apache 2.0: adds a patent grant, longer.
+  - No license: no one may reuse the code.
+  - macOS-only CI: the most likely to pass, and proves the least.
+  - Running GPU checks under a software renderer (Mesa llvmpipe): possible
+    on Linux, but slow and gives different pixels.
+  - Tuning MuJoCo (no-slip passes, stiffer contacts) until the jam
+    settles: it changes every MuJoCo result at the end of the project.
+    It is listed as the fix instead.
+  - Shortening the run so it ends in a quiet moment: that hides the
+    behaviour.
+- **Why:** a second compiler and platform are the cheapest way to find
+  hidden assumptions, and they found six. Honest reporting was the
+  project's rule from the start.
+
+## D112. The clean-machine check is a script that follows the README itself (P10.10)
+
+- **Chose:** `scripts/clean_machine_check.py`:
+  - it clones into a temporary folder and runs every command from the
+    README's bash blocks;
+  - commands that open a window run headless instead, and the report
+    says so;
+  - it exits 1 on any failure.
+
+  Both things it found were fixed at the cause: the test that only held
+  in Debug, and the report's numbers going stale.
+- **Alternatives:**
+  - Following the README by hand once: it can't be repeated, and it is
+    easy to skip a step.
+  - A fresh macOS user account or virtual machine: closer to a new
+    machine, but heavy. Linux in Docker (P10.9) already covers a clean
+    system.
+  - Opening the windows: steals focus on a shared laptop.
+  - Making the docs check ignore re-measured numbers: hides real drift.
+- **Why:** the plan's done-when is that a stranger succeeds with the
+  README alone. A script makes that checkable at any time, including
+  against the published copy once it is pushed.
+

@@ -147,6 +147,10 @@ struct GenerationRule {
   int count = 0;
   glm::vec2 areaMin{0.0F, 0.0F}; // x and z
   glm::vec2 areaMax{0.0F, 0.0F};
+  // A picture for every object it makes (P10.1), lightly tinted by each
+  // one's own colour. Looks only: the objects, and the seed's draws, are
+  // the same with or without it.
+  std::string texture;
 };
 
 struct CameraSpec {

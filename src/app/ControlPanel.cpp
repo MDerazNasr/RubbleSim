@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <iterator>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace rubblesim {
@@ -68,8 +69,10 @@ void drawTiming(const PanelInfo &info) {
 
 // The floor map (P7.10): before and now side by side, north at the top, then
 // how much of the floor is in each state.
-void drawOccupancy(const OccupancyPanel &map) {
-  const float side = 160.0F;
+void drawOccupancy(const OccupancyPanel &map, bool expanded) {
+  // Compact (P10.1): smaller pictures and narrower text.
+  const float side = expanded ? 160.0F : 120.0F;
+  const float wrap = expanded ? 340.0F : 250.0F;
   const ImVec2 size{side, side * static_cast<float>(map.depth) /
                               static_cast<float>(std::max(map.width, 1))};
   const auto picture = [&size](const char *title, unsigned int texture) {
@@ -98,18 +101,18 @@ void drawOccupancy(const OccupancyPanel &map) {
     // "path       Doorway passage: ..." without the report's column label.
     const std::string &line = *map.path;
     const std::size_t start = line.find_first_not_of(' ', 4);
-    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 340.0F);
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + wrap);
     ImGui::TextUnformatted(line.c_str() + start);
     ImGui::PopTextWrapPos();
   }
   if (map.freeOverTime.size() >= 2) { // P7.13: the path over time
-    const auto plot = [](const char *id, const char *name,
-                         const std::vector<float> &values, float bottom) {
+    const auto plot = [wrap](const char *id, const char *name,
+                             const std::vector<float> &values, float bottom) {
       char caption[32];
       std::snprintf(caption, sizeof(caption), "%s %.1f%%", name,
                     static_cast<double>(values.back()));
       ImGui::PlotLines(id, values.data(), static_cast<int>(values.size()), 0,
-                       caption, bottom, 100.0F, {340.0F, 40.0F});
+                       caption, bottom, 100.0F, {wrap, 40.0F});
     };
     // Cleared from 0 to 100%; free from just under its lowest, so its
     // smaller changes show.
@@ -161,6 +164,19 @@ PanelActions drawControlPanel(const PanelInfo &info) {
 
   // Immediate mode: the whole panel is described again every frame, and each
   // widget function returns true on the frame it is clicked.
+  // Compact by default (P10.1): only status, buttons and the floor map
+  // open; `expanded` opens every section at the old sizes.
+  // `openSections` (--panel-sections, P10.4) names exactly which start
+  // open instead.
+  const auto startOpen = [&info](std::string_view section, bool byDefault) {
+    const bool open =
+        info.openSections
+            ? std::find(info.openSections->begin(), info.openSections->end(),
+                        section) != info.openSections->end()
+            : byDefault;
+    return open ? ImGuiTreeNodeFlags_DefaultOpen : ImGuiTreeNodeFlags_None;
+  };
+  const float wide = info.expanded ? 340.0F : 250.0F;
   ImGui::SetNextWindowPos({12.0F, 12.0F}, ImGuiCond_FirstUseEver);
   ImGui::SetNextWindowBgAlpha(0.85F);
   ImGui::Begin("RubbleSim", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
@@ -171,7 +187,14 @@ PanelActions drawControlPanel(const PanelInfo &info) {
               static_cast<unsigned long long>(info.tick), info.timeSeconds);
   ImGui::Text("Objects  %zu", info.objectCount);
   if (!info.drive.empty()) {
-    ImGui::Text("Driver   %s", info.drive.c_str());
+    // Compact: who drives, in a word (the full sentence is the tooltip).
+    const bool you = info.drive.rfind("you", 0) == 0;
+    ImGui::Text("Driver   %s", info.expanded ? info.drive.c_str()
+                               : you         ? "you"
+                                             : "script (arrows take over)");
+    if (!info.expanded && ImGui::IsItemHovered()) {
+      ImGui::SetTooltip("%s", info.drive.c_str());
+    }
   }
   ImGui::Text("Hash     %016llx",
               static_cast<unsigned long long>(info.stateHash));
@@ -198,10 +221,10 @@ PanelActions drawControlPanel(const PanelInfo &info) {
   if (info.replay) {
     const ReplayStatus &replay = *info.replay;
     ImGui::Separator();
-    if (ImGui::CollapsingHeader("Replay", ImGuiTreeNodeFlags_DefaultOpen)) {
+    if (ImGui::CollapsingHeader("Replay", startOpen("replay", true))) {
       std::uint64_t tick = replay.tick;
       const std::uint64_t first = 0;
-      ImGui::SetNextItemWidth(340.0F);
+      ImGui::SetNextItemWidth(wide);
       if (ImGui::SliderScalar("##timeline", ImGuiDataType_U64, &tick, &first,
                               &replay.length, "tick %llu")) {
         actions.seek = tick;
@@ -218,7 +241,8 @@ PanelActions drawControlPanel(const PanelInfo &info) {
         if (i != 0) {
           ImGui::SameLine();
         }
-        if (ImGui::Button(kJumps[i].label, {52.0F, 0.0F})) {
+        if (ImGui::Button(kJumps[i].label,
+                          {info.expanded ? 52.0F : 36.0F, 0.0F})) {
           actions.seek = scrubTarget(replay.tick, replay.length,
                                      replay.ticksPerSecond, kJumps[i].action);
         }
@@ -242,7 +266,8 @@ PanelActions drawControlPanel(const PanelInfo &info) {
   ImGui::Text("Contacts %zu   groups %zu (largest %zu)", info.contacts.size(),
               info.groupCount, info.largestGroup);
   if (!info.contacts.empty() &&
-      ImGui::CollapsingHeader("Contact list", ImGuiTreeNodeFlags_DefaultOpen)) {
+      ImGui::CollapsingHeader("Contact list",
+                              startOpen("contacts", info.expanded))) {
     constexpr ImGuiTableFlags kFlags =
         ImGuiTableFlags_ScrollY | ImGuiTableFlags_RowBg |
         ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingFixedFit;
@@ -282,15 +307,16 @@ PanelActions drawControlPanel(const PanelInfo &info) {
   // The floor map (P7.10), under the contacts so they keep their place.
   if (info.occupancy) {
     ImGui::Separator();
-    if (ImGui::CollapsingHeader("Floor map", ImGuiTreeNodeFlags_DefaultOpen)) {
-      drawOccupancy(*info.occupancy);
+    if (ImGui::CollapsingHeader("Floor map", startOpen("floor", true))) {
+      drawOccupancy(*info.occupancy, info.expanded);
     }
   }
 
   // Settling (P7.12), below the sections the screenshot tests measure.
-  if (!info.settling.empty()) {
+  // Compact: it moves into Metrics, which starts closed.
+  if (!info.settling.empty() && info.expanded) {
     ImGui::Separator();
-    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 340.0F);
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + wide);
     ImGui::TextUnformatted(("Settling: " + info.settling).c_str());
     ImGui::PopTextWrapPos();
   }
@@ -298,9 +324,8 @@ PanelActions drawControlPanel(const PanelInfo &info) {
   if (info.profile != nullptr) {
     ImGui::Separator();
     // Closed at first during a replay, so the panel fits with the timeline.
-    if (ImGui::CollapsingHeader("Timing",
-                                info.replay ? ImGuiTreeNodeFlags_None
-                                            : ImGuiTreeNodeFlags_DefaultOpen)) {
+    if (ImGui::CollapsingHeader(
+            "Timing", startOpen("timing", !info.replay && info.expanded))) {
       drawTiming(info);
     }
   }
@@ -325,8 +350,11 @@ PanelActions drawControlPanel(const PanelInfo &info) {
   // (they're printed when a scripted run ends, too).
   if (!info.metrics.empty()) {
     ImGui::Separator();
-    if (ImGui::CollapsingHeader("Metrics")) {
-      ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 340.0F);
+    if (ImGui::CollapsingHeader("Metrics", startOpen("metrics", false))) {
+      ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + wide);
+      if (!info.expanded && !info.settling.empty()) {
+        ImGui::TextUnformatted(("Settling: " + info.settling).c_str());
+      }
       for (const std::string &line : info.metrics) {
         ImGui::TextUnformatted(line.c_str() + 11); // without "metrics    "
       }
@@ -337,7 +365,7 @@ PanelActions drawControlPanel(const PanelInfo &info) {
   // The overlays (P5.9): a checkbox each, with its number key. Closed at the
   // start, so the panel stays short.
   ImGui::Separator();
-  if (ImGui::CollapsingHeader("Overlays")) {
+  if (ImGui::CollapsingHeader("Overlays", startOpen("overlays", false))) {
     for (const OverlayInfo &overlay : overlayList()) {
       bool on = info.overlays.isOn(overlay.overlay);
       const std::string label =
@@ -348,16 +376,20 @@ PanelActions drawControlPanel(const PanelInfo &info) {
     }
   }
 
+  // The keys: open in the expanded panel, a header in the compact one.
   ImGui::Separator();
-  ImGui::TextDisabled("W A S D drive   Space pause");
-  ImGui::TextDisabled("N step   R reset   0-9 overlays");
-  ImGui::TextDisabled("P pixel look");
-  if (info.replay) {
-    ImGui::TextDisabled("Left/Right tick, +Shift second,");
-    ImGui::TextDisabled("Home/End start/end");
+  if ((info.expanded && !info.openSections) ||
+      ImGui::CollapsingHeader("Keys", startOpen("keys", false))) {
+    ImGui::TextDisabled("W A S D drive   Space pause");
+    ImGui::TextDisabled("N step   R reset   0-9 overlays");
+    ImGui::TextDisabled("P pixel look");
+    if (info.replay) {
+      ImGui::TextDisabled("Left/Right tick, +Shift second,");
+      ImGui::TextDisabled("Home/End start/end");
+    }
+    ImGui::TextDisabled("Mouse: drag orbit, right-drag pan,");
+    ImGui::TextDisabled("scroll zoom");
   }
-  ImGui::TextDisabled("Mouse: drag orbit, right-drag pan,");
-  ImGui::TextDisabled("scroll zoom");
   ImGui::End();
 
   if (info.sensor) {

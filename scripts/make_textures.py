@@ -622,7 +622,91 @@ def make_furniture(tileset_path):
         save(name, sheet.crop(box), "picture")
 
 
+
+# ---------------------------------------------------------------- rubble --
+# The demo scenarios' generated debris (P10.1): light, so each piece's own
+# colour tints it a little differently.
+
+def concrete_face(seed):
+    rng = random.Random(seed)
+    base, dark, light = (200, 198, 192), (150, 148, 142), (226, 224, 218)
+    c = Canvas(F, F, base)
+    for y in range(F):
+        for x in range(F):
+            r = rng.random()
+            if r < 0.10:
+                c.set(x, y, dark)
+            elif r < 0.18:
+                c.set(x, y, light)
+    # A crack wandering across, and a few holes from the gravel.
+    x, y = rng.randrange(4, F - 4), 1
+    while y < F - 1:
+        c.set(x, y, (110, 108, 104))
+        x = max(1, min(F - 2, x + rng.choice((-1, 0, 0, 1))))
+        y += 1
+    for _ in range(4):
+        hx, hy = rng.randrange(3, F - 4), rng.randrange(3, F - 4)
+        c.rect(hx, hy, hx + 1, hy + 1, (128, 126, 120))
+    c.outline(0, 0, F - 1, F - 1, (96, 94, 90))
+    return c
+
+
+def make_concrete():
+    faces = {n: concrete_face(10 + i) for i, n in
+             enumerate(["front", "right", "back", "left", "top", "bottom"])}
+    save("rubble/concrete.png", box_atlas(faces), "box")
+
+
+def plank_face(seed, end=False):
+    c = Canvas(F, F, WOOD["light"])
+    if end:  # the cut end: rings
+        for y in range(F):
+            for x in range(F):
+                ring = int(math.hypot(x - 15.5, y - 15.5)) % 4
+                c.set(x, y, WOOD["mid"] if ring == 0 else WOOD["light"])
+    else:  # grain along the board's length
+        planks(c, 0, 0, F - 1, F - 1, horizontal=True, width=8,
+               rng=random.Random(seed))
+    c.outline(0, 0, F - 1, F - 1, WOOD["out"])
+    return c
+
+
+def make_plank():
+    faces = {"front": plank_face(1, end=True), "back": plank_face(2, end=True),
+             "right": plank_face(3), "left": plank_face(4),
+             "top": plank_face(5), "bottom": plank_face(6)}
+    save("rubble/plank.png", box_atlas(faces), "box")
+
+
+def make_pipe():
+    metal, metal_dark, metal_hi = (178, 182, 188), (120, 124, 132), (222, 226, 230)
+    rust = (170, 96, 60)
+    rng = random.Random(7)
+    spots = {(rng.randrange(64), rng.randrange(32)) for _ in range(40)}
+
+    def side(x, y):
+        if y in (0, 31) or 2 <= y <= 3 or 28 <= y <= 29:  # flanges at the ends
+            return metal_dark
+        if (x, y) in spots:
+            return rust
+        if x % 16 in (5, 6):
+            return metal_hi
+        return metal if (x // 16) % 2 else (190, 194, 200)
+
+    def cap(r, dx, dy, bottom):
+        if r > 15.5:
+            return metal_dark
+        if r > 11.0:
+            return metal
+        return (40, 40, 46)  # hollow
+
+    save("rubble/pipe.png", cylinder_texture(side, cap), "cylinder")
+
+
 def main():
+    make_concrete()
+    make_plank()
+    make_pipe()
     make_crate()
     make_drawer_box()
     make_bench()

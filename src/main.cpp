@@ -43,11 +43,35 @@ int main(int argc, char **argv) {
   if (options.record) {
     app.recordTo(*options.record);
   }
+  if (options.camera && !app.useCamera(*options.camera)) { // P10.4
+    return 2;
+  }
+  if (options.panelSections) { // P10.4
+    app.openPanelSections(*options.panelSections);
+  }
+  if (options.expandPanel) { // P10.1
+    app.expandPanel();
+  }
   if (options.sensorView) { // P9.10
     app.showSensorView(*options.sensorView);
   }
   for (const auto &[overlay, on] : options.overlayChanges) {
     app.setOverlay(overlay, on);
+  }
+  if (options.video) { // P10.3
+    if (options.view) {
+      constexpr float radiansPerDegree = glm::pi<float>() / 180.0F;
+      app.setView(options.view->x * radiansPerDegree,
+                  options.view->y * radiansPerDegree, options.view->z);
+    }
+    if (options.panel) {
+      app.showPanelInScreenshots();
+    }
+    std::optional<std::uint64_t> ticks;
+    if (options.ticks) {
+      ticks = static_cast<std::uint64_t>(*options.ticks);
+    }
+    return app.saveVideo(*options.video, ticks, options.fps.value_or(30));
   }
   if (!options.exportFrames.empty()) { // P9.9
     return app.exportFrames(options.outputRoot.value_or("output"),

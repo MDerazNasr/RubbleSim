@@ -50,6 +50,7 @@
 #include <iostream>
 #include <iterator>
 #include <random>
+#include <stdexcept>
 
 namespace rubblesim {
 
@@ -96,6 +97,12 @@ bool Application::loadScenario(const std::filesystem::path &path,
   return true;
 }
 
+// The floor grid measures a plain floor; a plank floor shows the scale
+// itself, so the grid would only clutter the retro look (P10.1).
+bool Application::showFloorGrid() const {
+  return !scenario || !scenario->room || scenario->room->floorTexture.empty();
+}
+
 void Application::useScenario(Scenario loaded, std::string text,
                               const std::string &source) {
   if (loaded.pixelHeight > 0) {
@@ -109,7 +116,11 @@ void Application::useScenario(Scenario loaded, std::string text,
     std::cerr << source << ": warning: " << warning << "\n";
   }
   cameraPresets = scenario->cameras;
-  cameraPresets.push_back(topCamera());
+  // The overhead view, unless the scenario has its own "top" already.
+  if (std::none_of(cameraPresets.begin(), cameraPresets.end(),
+                   [](const CameraSpec &c) { return c.name == "top"; })) {
+    cameraPresets.push_back(topCamera());
+  }
   if (!scenario->cameras.empty()) {
     applyCamera(scenario->cameras.front());
   }
@@ -259,6 +270,22 @@ bool Application::finishRecording() {
   std::cout << "Recorded " << recording->tickCount() << " ticks to "
             << recordPath.string() << "\n";
   return true;
+}
+
+bool Application::useCamera(std::string_view name) {
+  for (const CameraSpec &preset : cameraPresets) {
+    if (preset.name == name) {
+      applyCamera(preset);
+      return true;
+    }
+  }
+  std::string names;
+  for (const CameraSpec &preset : cameraPresets) {
+    names += (names.empty() ? "" : ", ") + preset.name;
+  }
+  std::cerr << "rubblesim: no camera \"" << name << "\"; this scene has "
+            << names << "\n";
+  return false;
 }
 
 void Application::applyCamera(const CameraSpec &view) {
@@ -415,27 +442,10 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
     seekReplay(target);
     trails.record(scene.world.frame()); // backwards: the trails start again
   }
-  updateFloorMap(scene.world.frame());
-  std::function<void()> overlay;
   if (panelInScreenshots) {
     startPanel();
-    overlay = [this] {
-      // ImGui sizes windows to fit on their first frame, so lay the panel out
-      // once without drawing, then for real.
-      updatePanel(scene.world.frame(), true);
-      ImGui::EndFrame();
-      updatePanel(scene.world.frame(), true);
-      drawPanel();
-    };
   }
-  const SensorSpec sensor = sensorSpec();
-  debugLinesFor(scene.world.frame(), trails, overlays, debugLines,
-                floorMap ? &*floorMap : nullptr, pathToClear(), &sensor);
-  updateSensorView(true); // P9.10: drawn before the frame, in the panel
-  renderer->setPixelHeight(pixelHeight);
-  const bool saved =
-      saveFrame(*renderer, drawList(scene.world.frame(), scene, robot.pose()),
-                debugLines, camera.toCamera(), path, overlay);
+  const bool saved = drawStill(path, true);
   if (sensorImageRect) { // where the sensor window put its picture (P9.10)
     std::printf("sensor view %s at %.0f %.0f, %.0f x %.0f\n",
                 std::string(sensorModeName(sensorMode)).c_str(),
@@ -463,6 +473,134 @@ int Application::saveScreenshot(const std::filesystem::path &path, int ticks) {
 
   shutdown();
   return saved && sensorSaved ? 0 : 1;
+}
+
+bool Application::drawStill(const std::filesystem::path &path,
+                            bool firstPanelFrame, double *drawSeconds) {
+  updateFloorMap(scene.world.frame());
+  std::function<void()> overlay;
+  if (panelStarted) {
+    overlay = [this, firstPanelFrame] {
+      // ImGui sizes windows to fit on their first frame, so the first time
+      // lay the panel out once without drawing, then for real.
+      if (firstPanelFrame) {
+        updatePanel(scene.world.frame(), true);
+        ImGui::EndFrame();
+      }
+      updatePanel(scene.world.frame(), true);
+      drawPanel();
+    };
+  }
+  const SensorSpec sensor = sensorSpec();
+  debugLinesFor(scene.world.frame(), trails, overlays, debugLines,
+                floorMap ? &*floorMap : nullptr, pathToClear(), &sensor);
+  updateSensorView(true); // P9.10: drawn before the frame, in the panel
+  renderer->setPixelHeight(pixelHeight);
+  renderer->setShowGrid(showFloorGrid());
+  return saveFrame(*renderer,
+                   drawList(scene.world.frame(), scene, robot.pose()),
+                   debugLines, camera.toCamera(), path, overlay, drawSeconds);
+}
+
+int Application::saveVideo(const std::filesystem::path &folder,
+                           std::optional<std::uint64_t> ticks, int fps) {
+  if (!startup(false)) {
+    return 1;
+  }
+  // How long: --ticks, else the replay's length, else the scripted run.
+  if (!ticks && replay) {
+    ticks = replayLength();
+  }
+  if (!ticks) {
+    ticks = scriptedRunTicks();
+  }
+  const auto ticksPerSecond = static_cast<std::uint64_t>(
+      std::lround(1.0 / scene.world.timestepSeconds()));
+  const auto perPicture = static_cast<std::uint64_t>(fps);
+  std::string problem;
+  if (!ticks) {
+    problem = "--video needs --ticks N: this scenario has no \"run_seconds\"";
+  } else if (perPicture > ticksPerSecond || ticksPerSecond % perPicture != 0) {
+    // Every picture must fall on a tick, the same number of ticks apart,
+    // or the video would play unevenly.
+    problem = "--fps must divide the " + std::to_string(ticksPerSecond) +
+              " ticks per second evenly (30, 24, 60, ...)";
+  }
+  // A folder holding another run's pictures would mix the two videos.
+  std::error_code error;
+  std::filesystem::create_directories(folder, error);
+  if (problem.empty() && error) {
+    problem = "cannot make " + folder.string() + ": " + error.message();
+  }
+  if (problem.empty()) {
+    for (const auto &entry : std::filesystem::directory_iterator(folder)) {
+      if (entry.path().filename().string().starts_with("frame_")) {
+        problem = folder.string() + " already holds pictures: use an empty "
+                                    "folder";
+        break;
+      }
+    }
+  }
+  if (!problem.empty()) {
+    std::cerr << "rubblesim: " << problem << "\n";
+    shutdown();
+    return 2;
+  }
+
+  if (panelInScreenshots) {
+    startPanel();
+  }
+  const std::uint64_t stride = ticksPerSecond / perPicture;
+  const std::uint64_t pictures = *ticks / stride + 1;
+  std::printf(
+      "video      %s: %llu pictures at %d per second, %.2f s\n",
+      folder.string().c_str(), static_cast<unsigned long long>(pictures), fps,
+      static_cast<double>(*ticks) / static_cast<double>(ticksPerSecond));
+  const auto start = std::chrono::steady_clock::now();
+  const std::unique_ptr<InputSource> drive = scriptedCommands();
+  const auto pictureName = [&folder](std::uint64_t index) {
+    char name[32];
+    std::snprintf(name, sizeof(name), "frame_%05llu.png",
+                  static_cast<unsigned long long>(index));
+    return folder / name;
+  };
+  bool saved = drawStill(pictureName(0), true);
+  std::uint64_t index = 1;
+  // The panel's timing (P10.4): one frame per picture, as in the window,
+  // made of the stride's steps and the picture's drawing (not the PNG).
+  FrameSections picture;
+  for (std::uint64_t tick = 1; saved && tick <= *ticks; ++tick) {
+    // The same steps as a screenshot after the same ticks, so picture i is
+    // what --screenshot --ticks (i x stride) would draw.
+    FrameSections sections;
+    timedStep(drive->commandFor(scene.world.tick()), sections);
+    picture.simulationSeconds += sections.simulationSeconds;
+    picture.broadphaseSeconds += sections.broadphaseSeconds;
+    picture.contactSeconds += sections.contactSeconds;
+    picture.phasesMeasured = picture.phasesMeasured || sections.phasesMeasured;
+    trails.record(scene.world.frame());
+    animateRobot(scene.world.frame(), scene.world.timestepSeconds());
+    if (tick % stride == 0) {
+      saved = drawStill(pictureName(index++), false, &picture.renderSeconds);
+      const double frameSeconds =
+          picture.simulationSeconds + picture.renderSeconds;
+      profile.record(frameSeconds, picture);
+      shownFrameSeconds = frameSeconds;
+      picture = {};
+    }
+  }
+  const double seconds =
+      std::chrono::duration<double>(std::chrono::steady_clock::now() - start)
+          .count();
+  std::printf("video      %llu pictures in %.1f s (%.1f ms each)\n",
+              static_cast<unsigned long long>(index), seconds,
+              1000.0 * seconds / static_cast<double>(index));
+  if (scenario) {
+    std::cout << "state hash " << hashText(hashState(scene.world.state()))
+              << "\n";
+  }
+  shutdown();
+  return saved ? 0 : 1;
 }
 
 bool Application::exportFrame(const std::filesystem::path &folder,
@@ -834,6 +972,7 @@ void Application::tick() {
                   floorMap ? &*floorMap : nullptr, pathToClear(), &sensor);
     // The look can change at any time (P, a reset, a new scenario).
     renderer->setPixelHeight(pixelHeight);
+    renderer->setShowGrid(showFloorGrid());
     renderer->draw(drawList(frame, scene, robot.pose()), debugLines,
                    camera.toCamera(), framebufferWidth, framebufferHeight);
     drawPanel(); // on top of the scene
@@ -1159,7 +1298,7 @@ SensorCapture Application::captureSensor(bool withDepth, bool withIds) {
   renderer->draw(items, none, sensorCamera(sensor), sensor.width,
                  sensor.height);
   renderer->setPixelHeight(pixelLook);
-  renderer->setShowGrid(true);
+  renderer->setShowGrid(showFloorGrid());
   // RGBA, then turned the right way up (P9.2): OpenGL's first row is the
   // bottom of the picture, a PNG's is the top.
   std::vector<std::uint8_t> pixels(static_cast<std::size_t>(sensor.width) *
@@ -1521,7 +1660,10 @@ void Application::updatePanel(const FrameSnapshot &frame, bool fixedSize) {
   info.timeSeconds = frame.timeSeconds;
   info.objectCount = frame.objects.size();
   info.stateHash = hashState(scene.world.state());
-  info.framesPerSecond = ImGui::GetIO().Framerate;
+  // A video's pictures take longer to save than to draw: show the drawing.
+  info.framesPerSecond = shownFrameSeconds && *shownFrameSeconds > 0.0
+                             ? static_cast<float>(1.0 / *shownFrameSeconds)
+                             : ImGui::GetIO().Framerate;
   info.paused = pause.isPaused();
   info.cameras = &cameraPresets;
   info.overlays = overlays;
@@ -1560,6 +1702,8 @@ void Application::updatePanel(const FrameSnapshot &frame, bool fixedSize) {
       }
     }
   }
+  info.expanded = panelExpanded;
+  info.openSections = panelSections;
   if (sensorTexture) { // P9.10
     const SensorSpec sensor = sensorSpec();
     info.sensor =

@@ -12,8 +12,13 @@
 
   "arena": { "width": 10, "depth": 10, "wall_height": 1.0, "wall_thickness": 0.2 },
 
+  // The retro look (P10.1): drawn 240 rows tall and scaled up, plank floor
+  // and boarded walls, textured pieces. Looks only: the physics is the same.
+  "look": { "pixel_height": 240 },
+  "room": { "floor": "room/floor.png", "wall": "room/wall.png", "tile_metres": 1.0 },
+
   "pusher": { "position": [0, 3.5], "width": 1.4, "height": 0.5,
-              "thickness": 0.15, "max_speed": 2.0 },
+              "thickness": 0.15, "max_speed": 2.0, "robot": true },
 
   // Each object: "shape" is "box", "cylinder", "sphere" or "capsule"; "size"
   // is the full extent along x, y and z (round shapes are round across x and
@@ -44,9 +49,9 @@
   // Extra rubble placed from the seed (P2.9). Rules run in order, so the big
   // pieces go first while there is room for them.
   "generate": [
-    { "kind": "crate", "count": 2, "area": { "min": [-2.0, -2.5], "max": [2.0, -0.4] } },
-    { "kind": "plank", "count": 2, "area": { "min": [-2.2, 0.3], "max": [2.2, 2.6] } },
-    { "kind": "rubble", "count": 12, "area": { "min": [-2.2, 0.2], "max": [2.2, 2.6] } }
+    { "kind": "crate", "count": 2, "area": { "min": [-2.0, -2.5], "max": [2.0, -0.4] }, "texture": "objects/crate.png" },
+    { "kind": "plank", "count": 2, "area": { "min": [-2.2, 0.3], "max": [2.2, 2.6] }, "texture": "rubble/plank.png" },
+    { "kind": "rubble", "count": 12, "area": { "min": [-2.2, 0.2], "max": [2.2, 2.6] }, "texture": "rubble/concrete.png" }
   ],
 
   // The passage the robot must clear (P7.11): the blade's width plus a
@@ -73,9 +78,11 @@
   // without --ticks go this far; the window prints the same report here.
   "run_seconds": 7.5,
 
+  // The first camera is the start view (P10.1): the action framed to the
+  // right of the control panel.
   "cameras": [
-    { "name": "overview", "target": [0, 0.3, 0.5], "yaw_degrees": 25,
-      "pitch_degrees": 40, "distance": 10 },
+    { "name": "overview", "target": [-0.91, 0.30, 0.82], "yaw_degrees": 25,
+      "pitch_degrees": 42, "distance": 8.5 },
     { "name": "doorway", "target": [0, 0.3, 0.6], "yaw_degrees": 20,
       "pitch_degrees": 28, "distance": 4 }
   ],

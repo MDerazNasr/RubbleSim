@@ -64,7 +64,7 @@ if count(off, OCCUPIED) + count(off, CLEARED) > 20:
 # The panel sits at the left; its map pictures are under the contact list
 # (x0, x1, y0, y1; above the coloured "Cleared" text, which is nearly the
 # same green).
-panel = shoot("--ticks", "360", "--panel")
+panel = shoot("--ticks", "360", "--panel", "--expand-panel")
 left_half = (15, 183, 290, 470)  # "Start"
 right_half = (183, 352, 290, 470)  # "Now"
 start_green = count(panel, CLEARED, *left_half)

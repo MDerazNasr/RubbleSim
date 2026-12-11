@@ -18,7 +18,11 @@ project is built, task by task, and studied **after** the project is done.
 
 ## How to study (after the build)
 
-Go phase by phase, in plan order:
+Start with the three technical documents for the whole picture:
+[architecture](../architecture.md),
+[collision system](../collision_system.md) and
+[replay system](../replay_system.md). Then go phase by phase, in plan
+order:
 
 1. Read the phase's **concept notes**.
 2. Read each **lesson** with the code open beside it. For `[core]` tasks, do the
@@ -353,3 +357,54 @@ Application::captureSensor (offscreen, the sensor's size)
   - the live view reads back synchronously (PBOs would avoid the stall);
   - the 10 Hz limit isn't tested automatically.
 
+
+## Architecture after Phase 10
+
+Phase 10 added no new simulation code. It made the project presentable,
+measured and checkable.
+
+```text
+recordings (replay JSON)
+   |-- rubblesim --video DIR --fps N -> PNG sequence -> ffmpeg (H.264) ... make_video.sh
+   |-- make_demo_video.py: shots + captions (ProggyClean) + cards -> concat -> 74 s MP4
+   `-- export_demo_frames.sh -> output/scenario_NNNN/ (P9 layout)
+
+measurements (benchmarks/results/*.csv)
+   summary.csv   <- run_benchmark.sh      -> README benchmark table (benchmark_table.py)
+   scenarios.csv <- results_tables.py measure  -> docs/results.md + README
+   exports.csv   <- results_tables.py measure     (the scope's three tables)
+
+documents  docs/architecture.md, collision_system.md, replay_system.md,
+           results.md, limitations.md, technical_report.md, README.md
+   checked by tests/check_docs.py: links and anchors, module names (exact
+   case), constants quoted vs the code, report numbers vs the CSVs, README
+   sections / GIF / options
+
+delivery   LICENSE (MIT) · .github/workflows/ci.yml (Linux + macOS, ctest -LE gpu)
+           scripts/clean_machine_check.py: fresh clone, every README command
+```
+
+- **New in the program:**
+  - `--video`, `--fps`, `--camera` and `--panel-sections`;
+  - `--show debug` and `--hide`;
+  - the compact panel, with everything starting off.
+- **New scripts:**
+  - `run_demo.sh` and `export_demo_frames.sh`;
+  - `make_video.sh` and `make_demo_video.py`;
+  - `make_textures.py`;
+  - `results_tables.py` and `clean_machine_check.py`.
+- **Guarantees, tested:**
+  - the demos' retro look leaves their worlds byte-identical;
+  - videos are drawn from recordings at fixed ticks;
+  - every number in the documents matches the code or the saved
+    measurements;
+  - the project builds and passes its checks on Linux (GCC 13) and macOS;
+  - a fresh clone works by following the README alone.
+- **Found and fixed by the second platform:** a missing include, a
+  GCC-only warning, and test limits that were too tight. One result was
+  wrong: the jam's settling was a lucky quiet moment, and it is now
+  reported as still moving.
+- **Limits:**
+  - CI can't run the drawing checks (no GPU);
+  - the first CI run on GitHub happens when the code is pushed;
+  - the demo video needs ffmpeg and Pillow.

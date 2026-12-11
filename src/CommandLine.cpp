@@ -1,7 +1,9 @@
 #include "rubblesim/CommandLine.h"
 
+#include <algorithm>
 #include <charconv>
 #include <cstdlib>
+#include <iterator>
 
 namespace rubblesim {
 
@@ -54,6 +56,7 @@ std::string usageText() {
          "                       several times, in order\n"
          "  --view YAW PITCH D   screenshot camera: degrees, degrees, metres\n"
          "  --panel              draw the control panel in the screenshot\n"
+         "  --expand-panel       open every panel section at full size\n"
          "  --benchmark          time a scenario's run, drawn offscreen (with\n"
          "                       --headless: the simulation only); --ticks N\n"
          "                       or its run_seconds\n"
@@ -89,12 +92,24 @@ std::string usageText() {
          "                       (default 120)\n"
          "  --pixel ROWS         the pixel look: draw ROWS rows tall, scaled\n"
          "                       up (0 turns it off)\n"
+         "  --video DIR          draw the run offscreen into DIR as a picture\n"
+         "                       sequence (frame_00000.png, ...) for a video;\n"
+         "                       --ticks N, or the replay's or scenario's\n"
+         "                       length; with --view, --panel, --show\n"
+         "  --panel-sections L   the panel sections open at the start, e.g.\n"
+         "                       timing,floor (replay, contacts, floor,\n"
+         "                       timing, metrics, overlays, keys; or none)\n"
+         "  --camera NAME        start at the scene's camera preset NAME\n"
+         "                       (its panel buttons: overview, top, ...)\n"
+         "  --fps N              with --video: pictures per second of\n"
+         "                       simulated time (default 30)\n"
          "  --sensor-view MODE   show the sensor's frustum and its live view\n"
          "                       (camera, depth, ids or contacts); in a\n"
          "                       screenshot with --panel\n"
          "  --show NAME          turn a debug overlay on (bounds, contacts,\n"
          "                       graph, velocity, trails, grid, labels, axes,\n"
-         "                       occupancy)\n"
+         "                       occupancy, sensor; all start off), or debug\n"
+         "                       for bounds to axes at once\n"
          "  --hide NAME          turn one off\n"
          "  -h, --help           show this help\n"
          "\n"
@@ -128,6 +143,8 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
       options.checkDeterminism = true;
     } else if (arg == "--panel") {
       options.panel = true;
+    } else if (arg == "--expand-panel") {
+      options.expandPanel = true;
     } else if (arg == "--scenario" || arg == "--screenshot" ||
                arg == "--record" || arg == "--replay") {
       const auto file = value(1);
@@ -254,6 +271,54 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
       }
       options.checkExport = std::filesystem::path(*path);
       ++i;
+    } else if (arg == "--video") {
+      const auto path = value(1);
+      if (!path) {
+        return failWith("--video needs a folder name");
+      }
+      options.video = std::filesystem::path(*path);
+      ++i;
+    } else if (arg == "--panel-sections") {
+      const auto list = value(1);
+      if (!list) {
+        return failWith("--panel-sections needs a list, such as timing,floor");
+      }
+      constexpr std::string_view kSections[] = {
+          "replay",  "contacts", "floor", "timing",
+          "metrics", "overlays", "keys"};
+      std::vector<std::string> sections;
+      std::string_view rest = *list;
+      while (!rest.empty() && rest != "none") {
+        const std::size_t comma = rest.find(',');
+        const std::string_view name = rest.substr(0, comma);
+        if (std::find(std::begin(kSections), std::end(kSections), name) ==
+            std::end(kSections)) {
+          return failWith("--panel-sections: no section \"" +
+                          std::string(name) +
+                          "\"; the sections are replay, contacts, floor, "
+                          "timing, metrics, overlays and keys (or none)");
+        }
+        sections.emplace_back(name);
+        rest = comma == std::string_view::npos ? std::string_view{}
+                                               : rest.substr(comma + 1);
+      }
+      options.panelSections = sections;
+      ++i;
+    } else if (arg == "--camera") {
+      const auto name = value(1);
+      if (!name) {
+        return failWith("--camera needs a preset's name");
+      }
+      options.camera = std::string(*name);
+      ++i;
+    } else if (arg == "--fps") {
+      const auto text = value(1);
+      const auto fps = text ? toInteger<int>(*text) : std::nullopt;
+      if (!fps || *fps < 1) {
+        return failWith("--fps needs a whole number of 1 or more");
+      }
+      options.fps = *fps;
+      ++i;
     } else if (arg == "--output") {
       const auto path = value(1);
       if (!path) {
@@ -279,13 +344,21 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
       ++i;
     } else if (arg == "--show" || arg == "--hide") {
       const auto name = value(1);
+      if (name == "debug") { // the everyday set, all at once (P10.1)
+        for (const Overlay overlay : debugOverlays()) {
+          options.overlayChanges.emplace_back(overlay, arg == "--show");
+        }
+        ++i;
+        continue;
+      }
       const auto overlay = name ? overlayNamed(*name) : std::nullopt;
       if (!overlay) {
         std::string names;
         for (const OverlayInfo &info : overlayList()) {
           names += (names.empty() ? "" : ", ") + std::string(info.name);
         }
-        return failWith(std::string(arg) + " needs an overlay: " + names);
+        return failWith(std::string(arg) + " needs an overlay: " + names +
+                        ", or debug for the everyday set");
       }
       options.overlayChanges.emplace_back(*overlay, arg == "--show");
       ++i;
@@ -333,6 +406,29 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
         options.metadata || options.csv || options.summary) {
       return failWith("--export-frame writes every output itself: leave out "
                       "the single-file options");
+    }
+  }
+  if (options.camera && options.view) {
+    return failWith("--camera and --view both set the camera: use one");
+  }
+  if (options.fps && !options.video) {
+    return failWith("--fps goes with --video: pictures per second");
+  }
+  if (options.video) { // P10.3: a mode of its own
+    if (options.headless || options.screenshot || options.benchmark ||
+        options.checkDeterminism || !options.exportFrames.empty() ||
+        options.record || !options.seeks.empty()) {
+      return failWith("--video runs on its own: it draws every picture "
+                      "offscreen from the start to the end");
+    }
+    if (options.sensor || options.depth || options.ids || options.occupancy ||
+        options.heatmap || options.poses || options.contacts ||
+        options.metadata || options.csv || options.summary) {
+      return failWith("--video saves pictures only: leave out the "
+                      "single-file options");
+    }
+    if (!options.scenario && !options.replay && !options.ticks) {
+      return failWith("--video needs --ticks N for the demo scene: how long");
     }
   }
   if (options.record && (options.screenshot || options.checkDeterminism)) {
@@ -402,16 +498,17 @@ ParsedCommandLine parseCommandLine(std::span<const std::string_view> args) {
     return failWith("--headless and --screenshot can't be used together");
   }
   if (options.ticks && !options.headless && !options.screenshot &&
-      !options.checkDeterminism && !options.benchmark) {
-    return failWith(
-        "--ticks needs --headless, --screenshot, --check-determinism or "
-        "--benchmark");
+      !options.checkDeterminism && !options.benchmark && !options.video) {
+    return failWith("--ticks needs --headless, --screenshot, --video, "
+                    "--check-determinism or --benchmark");
   }
   if (options.seed && !options.scenario) {
     return failWith("--seed needs --scenario: the demo scene has no seed");
   }
-  if ((options.view || options.panel) && !options.screenshot) {
-    return failWith("--view and --panel only apply to --screenshot");
+  if ((options.view || options.panel) && !options.screenshot &&
+      !options.video) {
+    return failWith("--view and --panel only apply to --screenshot or "
+                    "--video");
   }
   return result;
 }
