@@ -2534,3 +2534,19 @@ like the tables. The second try:
 
 Every task in the plan is now done. To repeat the check at any time:
 `scripts/clean_machine_check.py`.
+
+## README, shorter, with a longer demo
+
+You asked for a shorter, plainer README with a longer demo up front. The
+README is now about 140 lines instead of 459. It opens with a 49-second
+animation of the robot:
+- clearing the doorway;
+- pushing balls, barrels and crates;
+- toppling a stack;
+- jamming pipes and planks;
+- then the debug view, the floor map and a replay.
+
+`python3 scripts/make_readme_gif.py` makes the animation again from the
+real simulation.
+
+![One frame from each part of the new opening animation](demos/readme-v2-gif.png)
