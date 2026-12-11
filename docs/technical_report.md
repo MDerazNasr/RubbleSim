@@ -329,7 +329,7 @@ measured in [limitations.md](limitations.md):
 ```bash
 scripts/build.sh                         # build and run every test
 scripts/run_demo.sh doorway              # watch a scenario
-scripts/run_benchmark.sh                 # Table 2 (about 2 minutes)
+scripts/run_benchmark.sh                 # Table 2 (about 15 seconds)
 scripts/results_tables.py measure        # Tables 1 and 3 (under a minute)
 scripts/export_demo_frames.sh doorway    # a sensor export
 python3 scripts/make_demo_video.py       # the 74-second demo video

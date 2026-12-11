@@ -135,7 +135,7 @@ What the rows show:
 | Table | Command | Time |
 | --- | --- | --- |
 | 1 and 3 | `scripts/results_tables.py measure` | under a minute |
-| 2 | `scripts/run_benchmark.sh`, then `scripts/results_tables.py` | about 2 minutes |
+| 2 | `scripts/run_benchmark.sh` (it rewrites the tables itself) | about 15 seconds, plus the optimised build the first time |
 
 Close other apps and plug the laptop in first: a busy machine measured
 twice as slow (lesson P8.2).
